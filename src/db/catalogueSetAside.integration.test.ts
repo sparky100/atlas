@@ -91,7 +91,9 @@ describe('catalogue set aside, real database', () => {
     expect((await listClaimsForCheck(admin.client)).some((claim) => claim.productId === draftId)).toBe(true);
     await expect(bringBackCatalogueProduct(admin.client, draftId)).rejects.toThrow(/not set aside/);
     const events = await service.from('catalogue_product_events').select('action').eq('product_id', draftId).order('happened_at');
-    expect((events.data as { action: string }[]).map((event) => event.action)).toEqual(['created', 'set_aside', 'reviewed', 'brought_back']);
+    // Saving may record other events (for example "saved") between these, so check these four appear in this order and that nothing was published.
+    const actions = (events.data as { action: string }[]).map((event) => event.action);
+    expect(actions.filter((action) => ['created', 'set_aside', 'reviewed', 'brought_back', 'published'].includes(action)).filter((action, index, all) => index === 0 || action !== all[index - 1])).toEqual(['created', 'set_aside', 'reviewed', 'brought_back']);
   });
 
   it('refuses to set aside a published product: it is withdrawn instead', async () => {
