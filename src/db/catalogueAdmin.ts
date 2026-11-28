@@ -69,12 +69,12 @@ async function setAsideProductIds(client: Client): Promise<Set<string>> {
  * instead). Nothing is deleted and searches still count it as in the library.
  */
 export async function setAsideCatalogueProduct(client: Client, productId: UUID, reason: string): Promise<void> {
-  const { error } = await client.rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'set_aside', reason: reason.trim() } } });
+  const { error } = await client.schema('atlas').rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'set_aside', reason: reason.trim() } } });
   if (error) throw new Error(error.message);
 }
 
 export async function bringBackCatalogueProduct(client: Client, productId: UUID): Promise<void> {
-  const { error } = await client.rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'bring_back' } } });
+  const { error } = await client.schema('atlas').rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'bring_back' } } });
   if (error) throw new Error(error.message);
 }
 
