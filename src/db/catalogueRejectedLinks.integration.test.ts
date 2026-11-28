@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServiceRoleClient, createSupabaseClient, type Client } from './client';
 import { loadEnv } from './env';
-import { acceptLinkProposals, finishCheckRun, listCheckRuns, listLinkProposalInputs, readCatalogueProduct, rejectLinkProposals, saveCatalogueProduct, startCheckRun } from './catalogueAdmin';
+import { acceptLinkProposals, findTokensUsedToday, finishCheckRun, listCheckRuns, listLinkProposalInputs, readCatalogueProduct, rejectLinkProposals, saveCatalogueProduct, startCheckRun } from './catalogueAdmin';
 import type { LinkProposal } from '../tools/catalogueLinkProposals';
 
 const env = loadEnv();
@@ -39,7 +39,7 @@ describe('catalogue rejected links and find-for-set runs, real database', () => 
   let mapId: string;
   let productId: string;
   const runIds: string[] = [];
-  const proposal = (code: string, name: string): LinkProposal => ({ key: `${productId}\u0000${code}`, productId, product: 'Rejected links product', vendor: 'Vendor', code, name, howItSupports: 'It supports the capability.', why: 'test' });
+  const proposal = (code: string, name: string): LinkProposal => ({ key: `${productId}\u0000${code}`, productId, product: 'Rejected links product', vendor: 'Vendor', code, name, howItSupports: 'It supports the capability.', why: 'test', origin: 'rule' });
 
   beforeAll(async () => {
     admin = await signedIn('admin');
@@ -118,5 +118,16 @@ describe('catalogue rejected links and find-for-set runs, real database', () => 
     const run = (await listCheckRuns(admin.client, 20)).find((candidate) => candidate.id === id);
     expect(run).toMatchObject({ kind: 'manual', scope: 'find_set', status: 'finished', searches: 7, productsFound: 5, tokens: 10200 });
     expect((await admin.client.from('catalogue_check_runs').insert({ kind: 'manual', scope: 'other' })).error).not.toBeNull();
+  });
+
+  it('records a suggest_links run, counts its tokens toward the daily limit, and lets only an admin start one', async () => {
+    const before = await findTokensUsedToday(admin.client);
+    const id = await startCheckRun(admin.client, 'suggest_links');
+    runIds.push(id);
+    await finishCheckRun(admin.client, id, { status: 'finished', linksChecked: 0, claimsChecked: 0, flagged: 0, searches: 0, productsFound: 4, tokens: { input: 3000, output: 500 }, note: 'Read 6 products.' });
+    const run = (await listCheckRuns(admin.client, 20)).find((candidate) => candidate.id === id);
+    expect(run).toMatchObject({ kind: 'manual', scope: 'suggest_links', status: 'finished', productsFound: 4, tokens: 3500 });
+    expect((await findTokensUsedToday(admin.client)) - before).toBeGreaterThanOrEqual(3500);
+    await expect(startCheckRun(outside.client, 'suggest_links')).rejects.toThrow();
   });
 });

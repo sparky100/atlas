@@ -10,6 +10,12 @@
  * Sent to the provider: the capability name and definition, the sector and the
  * word "product". Never organisation data.
  *
+ * A fourth kind of request, `purpose: 'suggest_links'`, asks the model (no web, no
+ * tools) which capabilities of one set a library product supports, from the
+ * product's own summary and claim sentences. Only those and the set's capability
+ * names and definitions are sent. A suggestion is kept only if its code is on the
+ * list and its quoted words are in the product text. Nothing is stored here.
+ *
  * It confirms the caller is a platform admin with the caller's own session. The
  * service role reads only the platform AI key (Vault) and the day's discovery
  * tokens from the run record.
@@ -25,6 +31,7 @@ import {
   FIND_DAILY_TOKEN_LIMIT, FIND_DEFAULT_MODEL, FIND_MAX_COMPONENTS, FIND_MAX_COMPONENT_SEARCHES, FIND_MAX_PLATFORMS, FIND_PLATFORMS_SYSTEM, findPlatformsRequestSchema, findPlatformsUserMessage, FIND_MAX_SEARCHES, FIND_SYSTEM, FIND_WEB_SEARCH_TOOL,
   FIND_COMPONENTS_SYSTEM, asComponentsOf, findComponentsRequestSchema, findComponentsUserMessage, findRequestSchema, findUserMessage, keepComponents, parseFindAnswer, verifyCandidates,
 } from '../../../../src/tools/catalogueFindProducts.ts';
+import { SUGGEST_SYSTEM, parseSuggestAnswer, suggestLinksRequestSchema, suggestLinksUserMessage } from '../../../../src/tools/catalogueSuggestLinks.ts';
 
 const ANTHROPIC_API_URL = 'https://api.anthropic.com/v1/messages';
 const ANTHROPIC_VERSION = '2023-06-01';
@@ -99,7 +106,7 @@ async function tokensUsedToday(supabaseUrl: string, serviceRoleKey: string): Pro
   const midnight = new Date();
   midnight.setUTCHours(0, 0, 0, 0);
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/catalogue_check_runs?select=input_tokens,output_tokens&scope=in.(find,find_set)&started_at=gte.${encodeURIComponent(midnight.toISOString())}&limit=5000`, {
+    const res = await fetch(`${supabaseUrl}/rest/v1/catalogue_check_runs?select=input_tokens,output_tokens&scope=in.(find,find_set,suggest_links)&started_at=gte.${encodeURIComponent(midnight.toISOString())}&limit=5000`, {
       headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
     });
     if (!res.ok) return null;
@@ -159,6 +166,21 @@ async function search(apiKey: string, model: string, system: string, user: strin
   throw new Error('too many continuations');
 }
 
+/** Ask the model once, with no tools and no web: used to suggest links from text already in the library. */
+async function ask(apiKey: string, model: string, system: string, user: string): Promise<{ text: string; inputTokens: number; outputTokens: number }> {
+  const res = await fetch(ANTHROPIC_API_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': ANTHROPIC_VERSION },
+    body: JSON.stringify({ model, max_tokens: 1500, system, messages: [{ role: 'user', content: user }], output_config: { effort: 'low' } }),
+  });
+  if (!res.ok) throw new Error(`provider ${String(res.status)}`);
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Deno runtime, no shared type-checking with src/.
+  const reply = (await res.json()) as ProviderReply;
+  if (reply.stop_reason === 'refusal') throw new Error('refused');
+  const text = (reply.content ?? []).filter((block) => block.type === 'text').map((block) => block.text ?? '').join('');
+  return { text, inputTokens: reply.usage?.input_tokens ?? 0, outputTokens: reply.usage?.output_tokens ?? 0 };
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return jsonResponse({ status: 'error', message: 'Method not allowed.' }, 405);
@@ -172,13 +194,15 @@ Deno.serve(async (req: Request) => {
 
   let body: unknown;
   try { body = await req.json(); } catch { return jsonResponse({ status: 'error', message: 'Invalid JSON.' }, 400); }
-  const parsedCapability = findRequestSchema.safeParse(body);
-  const parsedComponents = parsedCapability.success ? null : findComponentsRequestSchema.safeParse(body);
-  const parsedPlatforms = parsedCapability.success || parsedComponents?.success === true ? null : findPlatformsRequestSchema.safeParse(body);
-  const capabilityRequest = parsedCapability.success ? parsedCapability.data : null;
+  const parsedSuggest = suggestLinksRequestSchema.safeParse(body);
+  const parsedCapability = parsedSuggest.success ? null : findRequestSchema.safeParse(body);
+  const parsedComponents = parsedSuggest.success || parsedCapability?.success === true ? null : findComponentsRequestSchema.safeParse(body);
+  const parsedPlatforms = parsedSuggest.success || parsedCapability?.success === true || parsedComponents?.success === true ? null : findPlatformsRequestSchema.safeParse(body);
+  const suggestRequest = parsedSuggest.success ? parsedSuggest.data : null;
+  const capabilityRequest = parsedCapability?.success === true ? parsedCapability.data : null;
   const componentsRequest = parsedComponents?.success === true ? parsedComponents.data : null;
   const platformsRequest = parsedPlatforms?.success === true ? parsedPlatforms.data : null;
-  if (capabilityRequest === null && componentsRequest === null && platformsRequest === null) {
+  if (suggestRequest === null && capabilityRequest === null && componentsRequest === null && platformsRequest === null) {
     return jsonResponse({ status: 'error', message: 'Send the capability name, its definition and the sector, a platform name and its vendor, or a sector.' }, 400);
   }
 
@@ -200,6 +224,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const model = Deno.env.get('CATALOGUE_FIND_MODEL') || FIND_DEFAULT_MODEL;
+    if (suggestRequest !== null) {
+      let reply: Awaited<ReturnType<typeof ask>>;
+      try {
+        reply = await ask(apiKey, model, SUGGEST_SYSTEM, suggestLinksUserMessage(suggestRequest));
+      } catch {
+        return jsonResponse({ status: 'error', message: 'The AI could not be reached, so no links were suggested.' }, 502);
+      }
+      const parsed = parseSuggestAnswer(reply.text, suggestRequest);
+      return jsonResponse({ status: 'ok', suggestions: parsed?.suggestions ?? [], dropped: parsed?.dropped ?? 0, inputTokens: reply.inputTokens, outputTokens: reply.outputTokens, model, note: parsed === null ? "The AI's answer could not be read." : null }, 200);
+    }
     let answer: Awaited<ReturnType<typeof search>>;
     try {
       if (capabilityRequest !== null) answer = await search(apiKey, model, FIND_SYSTEM, findUserMessage(capabilityRequest));

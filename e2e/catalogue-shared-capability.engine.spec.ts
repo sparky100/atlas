@@ -866,6 +866,81 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   });
 }
 
+/**
+ * Suggest links for products with none. The product list, the proposals, the accept (a real edit through the guarded save) and the run record are real;
+ * only the function's answer is faked, and the fake checks that it was sent the product's own text and never anything else.
+ */
+for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+  test(`an admin suggests links for a product with none and accepts one at ${String(viewport.width)}`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const service = createServiceRoleClient(loadEnv());
+    const seed = randomUUID().slice(0, 8);
+    const suffix = seed.replace(/[0-9]/g, (digit) => String.fromCharCode(103 + Number(digit)));
+    const group = String(Number.parseInt(seed.slice(0, 6), 16) % 9000 + 1000);
+    const [fieldCode, otherCode] = [`8${group}.1`, `8${group}.2`];
+    const zero = '00000000-0000-0000-0000-000000000000';
+    const checked = (result: { error: { message: string } | null }) => { if (result.error) throw new Error(`suggest-links seed: ${result.error.message}`); };
+    const base = 700000 + (Number.parseInt(seed.slice(0, 5), 16) % 40000);
+    const mapId = randomUUID();
+    checked(await service.from('capability_maps').insert({ id: mapId, sector: 'utility', version: base, status: 'draft', title: `Suggest set ${suffix}`, summary: 'Suggest.', source_description: 'Playwright seed.' }));
+    checked(await service.from('capability_map_items').insert([
+      { id: randomUUID(), map_id: mapId, code: fieldCode, parent_code: null, name: `Field scheduling ${suffix}`, description: 'Plan and dispatch field crews.', level: 1, item_order: 10 },
+      { id: randomUUID(), map_id: mapId, code: otherCode, parent_code: null, name: `Outage reporting ${suffix}`, description: 'Report outages.', level: 1, item_order: 20 },
+    ]));
+    checked(await service.from('capability_maps').update({ status: 'published', published_at: new Date().toISOString() }).eq('id', mapId));
+    const quote = `schedules field crews across the network ${suffix}`;
+    const inserted: { data: { id: string } | null; error: { message: string } | null } = await service.from('catalogue_products').insert({
+      code: `000-suggest-${suffix}`, product: `000 Suggest ${suffix}`, vendor: `Vendor ${suffix}`, summary: `This product ${quote}.`, created_by: zero, updated_by: zero,
+    }).select('id').single();
+    if (inserted.error || !inserted.data) throw new Error(`suggest-links seed: ${inserted.error?.message ?? 'no row'}`);
+    const productId = inserted.data.id;
+
+    let sentOutside = 0;
+    await page.route('**/functions/v1/catalogue-find-products', async (route) => {
+      const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST, OPTIONS' };
+      if (route.request().method() === 'OPTIONS') { await route.fulfill({ status: 200, headers: cors, body: 'ok' }); return; }
+      const body = route.request().postDataJSON() as { purpose?: string; product?: { name: string }; capabilities?: { code: string }[] };
+      if (body.purpose !== 'suggest_links') sentOutside += 1;
+      const mine = body.product?.name === `000 Suggest ${suffix}`;
+      await route.fulfill({
+        status: 200, headers: { ...cors, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          status: 'ok', inputTokens: 1200, outputTokens: 150, model: 'test-model', note: null, dropped: 0,
+          suggestions: mine ? [{ code: fieldCode, howItSupports: 'It schedules the field crews.', quote }] : [],
+        }),
+      });
+    });
+
+    await signUpAdmin(page);
+    await page.goto('/platform-admin/catalogue/tools');
+    await openSection(page, 'set-products');
+    const section = page.getByTestId('set-products');
+    await section.getByLabel('Capability set').selectOption(mapId);
+    const suggestBlock = section.getByTestId('set-products-suggest');
+    await expect(suggestBlock).toContainText('no capability link');
+    await suggestBlock.getByRole('button', { name: 'Suggest links for products with none' }).click();
+    await expect(suggestBlock.getByTestId('set-products-suggest-result')).toContainText('suggested for 1 product');
+    expect(sentOutside).toBe(0);
+
+    // The suggestion is labelled as the Researcher's, with the words it relied on, and nothing is linked yet.
+    const proposals = section.getByTestId('set-products-proposals');
+    await expect(proposals).toContainText(`Field scheduling ${suffix}`);
+    await expect(proposals).toContainText('Suggested by the Researcher (AI), not yet reviewed.');
+    await expect(proposals).toContainText(quote);
+    await expect(page.getByTestId('check-runs')).toContainText('Suggest links: 1 link suggested');
+    expect((await service.from('catalogue_product_capabilities').select('product_id').eq('product_id', productId)).data).toEqual([]);
+
+    // Accepting is a real edit: the link now exists and the product leaves the no-link list.
+    await proposals.getByRole('checkbox', { name: new RegExp(`Field scheduling ${suffix}`) }).check();
+    await proposals.getByRole('button', { name: 'Accept 1 selected' }).click();
+    await expect(section.getByRole('status').filter({ hasText: '1 link accepted' })).toBeVisible();
+    const links = await service.from('catalogue_product_capabilities').select('capability_code,how_it_supports').eq('product_id', productId);
+    expect(links.data).toEqual([{ capability_code: fieldCode, how_it_supports: 'It schedules the field crews.' }]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+    await page.screenshot({ path: `test-results/catalogue-suggest-links-${String(viewport.width)}.png`, fullPage: true });
+  });
+}
+
 /** Results presentation: a moved link can be pointed at its new address, a gone link kept for now, each recorded with a name; groups are closed until opened. */
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
   test(`an admin acts on moved and gone source links at ${String(viewport.width)}`, async ({ page }) => {
