@@ -683,6 +683,23 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(section.getByTestId('load-research-existing')).toContainText(`${platformName} Billing`);
     await expect(section.getByTestId('load-research-new')).toHaveCount(0);
 
+    // The products list groups them by what to do next, and can show only what this person entered.
+    await page.goto('/platform-admin/catalogue');
+    await page.getByLabel('Find a product').fill(platformName);
+    await expect(page.getByTestId('section-products-needs_review')).toContainText(`${platformName} Billing`);
+    await expect(page.getByTestId('section-products-needs_review')).toContainText('2 claims to review · no capability link');
+    await expect(page.getByTestId('section-products-missing')).toContainText('no published component yet');
+    await expect(page.getByTestId('section-products-ready-count')).toHaveText('0');
+    // The platform has no claims, so it counts as added that day; the modules count as entered by this person.
+    const { data: claimRow }: { data: { drafted_by_name: string | null } | null } = await createServiceRoleClient(loadEnv())
+      .from('catalogue_product_claims').select('drafted_by_name').eq('statement', `${platformName} Field schedules field crews.`).single();
+    const enteredBy = `Entered by ${claimRow?.drafted_by_name ?? 'a platform admin'} `;
+    await page.getByTestId('came-from').getByRole('button', { name: enteredBy }).click();
+    await expect(page.getByTestId('section-products-missing-count')).toHaveText('0');
+    await expect(page.getByTestId('section-products-needs_review-count')).toHaveText('2');
+    await page.screenshot({ path: `test-results/catalogue-products-grouped-${String(viewport.width)}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+
     // The modules sit under the new platform.
     const { data: platformRow, error }: { data: { id: string } | null; error: { message: string } | null } =
       await createServiceRoleClient(loadEnv()).from('catalogue_products').select('id').eq('product', platformName).single();

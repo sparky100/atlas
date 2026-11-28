@@ -6,17 +6,50 @@ import { LinkButton } from '../components/Button/LinkButton';
 import { Loading } from '../components/Loading/Loading';
 import { supabase } from '../supabaseClient';
 import { errorText } from './adminErrorText';
-import { publicationLabelText } from './catalogueShared';
+import { cameFromText, publicationLabelText } from './catalogueShared';
+import { ReviewSection } from './ReviewSection';
+import { cameFromKey, componentGroupCounts, missingParts, PRODUCT_GROUPS, productGroup, type ProductGroup } from '../../tools/catalogueProductGroups';
 import styles from './CatalogueAdmin.module.css';
 
+const PAGE = 25;
+
+const GROUP_TEXT: Record<ProductGroup, { title: string; hint: string; empty: string }> = {
+  ready: { title: 'Ready to publish', hint: 'Every claim reviewed and a capability link, or a platform with a published component. Publishing puts it in front of users.', empty: 'Nothing is ready to publish.' },
+  needs_review: { title: 'Needs review', hint: 'Claims waiting for a person to check them against their source.', empty: 'No claims are waiting for review.' },
+  missing: { title: 'Missing something', hint: 'No claim, no capability link, or a platform none of whose components is published yet. Each row says what is missing.', empty: 'Nothing is missing a claim or a link.' },
+  published: { title: 'Published', hint: 'In front of users. Edits since are marked as unpublished changes.', empty: 'Nothing is published yet.' },
+  withdrawn: { title: 'Withdrawn', hint: 'Taken away from users, with a reason. Saved citations still read the old revision.', empty: 'Nothing has been withdrawn.' },
+};
+
+const plural = (count: number, word: string) => `${String(count)} ${word}${count === 1 ? '' : 's'}`;
+
+/** One line under a product: what state it is in and, in words, what is missing. */
+function rowText(product: CatalogueProductSummary, all: readonly CatalogueProductSummary[]): string {
+  const group = productGroup(product);
+  const links = product.capabilityCount + product.sharedCapabilityCount;
+  const parts: string[] = [];
+  if (group === 'published' || group === 'withdrawn') parts.push(publicationLabelText(product.publication));
+  if (product.claimsWaitingForReview > 0) parts.push(`${plural(product.claimsWaitingForReview, 'claim')} to review`);
+  else if (product.claimCount > 0) parts.push(plural(product.claimCount, 'claim'));
+  if (links > 0) parts.push(plural(links, 'link'));
+  if (product.componentCount > 0) {
+    const counts = componentGroupCounts(product.id, all);
+    const words: [ProductGroup, string][] = [['published', 'published'], ['ready', 'ready'], ['needs_review', 'need review'], ['missing', 'missing something'], ['withdrawn', 'withdrawn']];
+    parts.push(`components: ${words.filter(([key]) => (counts[key] ?? 0) > 0).map(([key, word]) => `${String(counts[key] ?? 0)} ${word}`).join(', ')}`);
+  }
+  parts.push(...missingParts(product));
+  return parts.join(' · ');
+}
+
 /**
- * `/platform-admin/catalogue` — the product library list. Editing is on the
+ * `/platform-admin/catalogue` — the product library, grouped by what to do
+ * next: publish, review, fill a gap, or nothing (published, withdrawn). A
+ * filter picks the products that arrived one way on one day. Editing is on the
  * product's own route; this page only searches and links.
  */
 export function CatalogueProductsAdmin() {
   const [products, setProducts] = useState<CatalogueProductSummary[]>([]);
   const [search, setSearch] = useState('');
-  const [readyOnly, setReadyOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const navigate = useNavigate();
@@ -31,14 +64,31 @@ export function CatalogueProductsAdmin() {
       .finally(() => { setLoading(false); });
   }, []);
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    const base = readyOnly
-      ? products.filter((product) => product.claimCount > 0 && product.claimsWaitingForReview === 0 && (product.capabilityCount + product.sharedCapabilityCount > 0 || product.componentCount > 0) && product.publication !== 'published')
-      : products;
-    if (term === '') return base;
-    return base.filter((product) => `${product.product} ${product.vendor} ${product.code}`.toLowerCase().includes(term));
-  }, [products, search, readyOnly]);
+  const [cameFrom, setCameFrom] = useState('');
+  const [opened, setOpened] = useState<Partial<Record<ProductGroup, boolean>>>({});
+  const [showAll, setShowAll] = useState<Partial<Record<ProductGroup, boolean>>>({});
+
+  const sources = useMemo(() => {
+    const out = new Map<string, { label: string; day: string; count: number }>();
+    for (const product of products) {
+      const key = cameFromKey(product.cameFrom);
+      const current = out.get(key);
+      out.set(key, { label: cameFromText(product.cameFrom), day: product.cameFrom.day, count: (current?.count ?? 0) + 1 });
+    }
+    return [...out].sort(([, a], [, b]) => (a.day === b.day ? a.label.localeCompare(b.label) : a.day < b.day ? 1 : -1));
+  }, [products]);
+
+  const term = search.trim().toLowerCase();
+  const filtered = useMemo(() => products.filter((product) =>
+    (cameFrom === '' || cameFromKey(product.cameFrom) === cameFrom)
+    && (term === '' || `${product.product} ${product.vendor} ${product.code}`.toLowerCase().includes(term))), [products, cameFrom, term]);
+  const grouped = useMemo(() => {
+    const out = new Map<ProductGroup, CatalogueProductSummary[]>(PRODUCT_GROUPS.map((group) => [group, []]));
+    for (const product of filtered) out.get(productGroup(product))?.push(product);
+    return out;
+  }, [filtered]);
+  const firstWithRows = PRODUCT_GROUPS.find((group) => (grouped.get(group)?.length ?? 0) > 0);
+  const isOpen = (group: ProductGroup) => opened[group] ?? (term !== '' ? (grouped.get(group)?.length ?? 0) > 0 : group === firstWithRows);
 
   const nameById = useMemo(() => new Map(products.map((product) => [product.id, product.product])), [products]);
   const waiting = products.reduce((sum, product) => sum + product.claimsWaitingForReview, 0);
@@ -50,7 +100,6 @@ export function CatalogueProductsAdmin() {
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.controls}>
         <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); }} placeholder="Name, vendor or code" /></label>
-        <label className={styles.checkLine}><input type="checkbox" checked={readyOnly} onChange={(event) => { setReadyOnly(event.target.checked); }} /> Ready to publish</label>
         <span>{String(filtered.length)} shown</span>
         <LinkButton variant="secondary" to="/platform-admin/catalogue/products/new">New product</LinkButton>
       </div>
@@ -79,21 +128,52 @@ export function CatalogueProductsAdmin() {
         </p>
       )}
       {products.length === 0 && <p>No products in the library yet.</p>}
+      {sources.length > 1 && (
+        <div>
+          <span id="came-from-label" className={styles.sectionHint}>Where it came from</span>
+          <ul className={styles.chips} aria-labelledby="came-from-label" data-testid="came-from">
+            <li><button type="button" className={styles.chipButton} aria-pressed={cameFrom === ''} onClick={() => { setCameFrom(''); }}>All ({String(products.length)})</button></li>
+            {sources.map(([key, source]) => (
+              <li key={key}><button type="button" className={styles.chipButton} aria-pressed={cameFrom === key} onClick={() => { setCameFrom(key); }}>{source.label} ({String(source.count)})</button></li>
+            ))}
+          </ul>
+        </div>
+      )}
       {products.length > 0 && filtered.length === 0 && <p>No products match.</p>}
-      <div className={styles.productList} aria-label="Products">
-        {filtered.map((product) => (
-          <Link key={product.id} to={`/platform-admin/catalogue/products/${product.id}`} className={styles.productRow}>
-            <span>
-              <strong>{product.product}</strong>{' '}
-              <small>{product.vendor} · {product.code}</small>
-              {product.componentCount > 0 && <small data-testid="platform-tag"> · platform with {String(product.componentCount)} component{product.componentCount === 1 ? '' : 's'}</small>}
-              {product.partOfProductId !== null && <small data-testid="component-tag"> · part of {nameById.get(product.partOfProductId) ?? 'a platform'}</small>}
-            </span>
-            <span>
-              {publicationLabelText(product.publication)} · {product.capabilitySetCount} capability sets · {product.capabilityCount + product.sharedCapabilityCount} links · {product.claimCount} claims{product.claimsWaitingForReview > 0 ? ` (${String(product.claimsWaitingForReview)} to review)` : ''}
-            </span>
-          </Link>
-        ))}
+      <div className={styles.sections} aria-label="Products">
+        {PRODUCT_GROUPS.map((group) => {
+          const rows = grouped.get(group) ?? [];
+          const shown = showAll[group] === true ? rows : rows.slice(0, PAGE);
+          return (
+            <ReviewSection
+              key={group} id={`products-${group}`} title={GROUP_TEXT[group].title} hint={GROUP_TEXT[group].hint} count={rows.length}
+              open={isOpen(group)} onToggle={(open) => { setOpened((current) => (current[group] === open ? current : { ...current, [group]: open })); }}
+              emptyText={GROUP_TEXT[group].empty}
+            >
+              {rows.length > 0 && (
+                <div className={styles.productList}>
+                  {shown.map((product) => (
+                    <Link key={product.id} to={`/platform-admin/catalogue/products/${product.id}`} className={styles.productRow}>
+                      <span>
+                        <strong>{product.product}</strong>{' '}
+                        <small>{product.vendor} · {product.code}</small>
+                        {product.componentCount > 0 && <small data-testid="platform-tag"> · platform with {String(product.componentCount)} component{product.componentCount === 1 ? '' : 's'}</small>}
+                        {product.partOfProductId !== null && <small data-testid="component-tag"> · part of {nameById.get(product.partOfProductId) ?? 'a platform'}</small>}
+                      </span>
+                      <span>{rowText(product, products)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+              {rows.length > shown.length && (
+                <div className={styles.actions}>
+                  <span>Showing {String(shown.length)} of {String(rows.length)}.</span>
+                  <button type="button" onClick={() => { setShowAll((current) => ({ ...current, [group]: true })); }}>Show all {String(rows.length)}</button>
+                </div>
+              )}
+            </ReviewSection>
+          );
+        })}
       </div>
     </div>
   );

@@ -184,6 +184,10 @@ export interface CatalogueProductSummary {
   partOfProductId: string | null;
   /** How many components this product has (it is a platform when above zero). */
   componentCount: number;
+  /** How many of its components are published (a platform with no claims of its own publishes once one is). */
+  publishedComponentCount: number;
+  /** How, by whom and on which day its first claim was drafted ('added' when it has no claim yet: the day the product was added). */
+  cameFrom: { origin: ClaimOrigin | 'added'; name: string | null; day: string };
 }
 
 export interface CatalogueProductClaimRow {

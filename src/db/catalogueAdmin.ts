@@ -45,6 +45,7 @@ import { proposalKey, type LinkProposal, type ProductLinkRow, type ProposalProdu
 import { buildCoverage, type CoverageInput } from '../tools/catalogueCoverage';
 import { suggestPlatforms, type PlatformSuggestion } from '../tools/cataloguePlatformSuggestions';
 import { findResultSchema, foundComponentContent, foundProductContent, nameMatchKey, type FindComponentsRequest, type FindPlatformsRequest, splitByLibrary, productCode, type FindRequest, type FindResult, type FoundProduct } from '../tools/catalogueFindProducts';
+import { cameFromByProduct } from '../tools/catalogueProductGroups';
 import { researchContent, type ResearchItem } from '../tools/catalogueResearchImport';
 import type { Client } from './client';
 import { queryInChunks } from './inFilterLimit';
@@ -128,7 +129,7 @@ export async function listCatalogueProducts(client: Client): Promise<CataloguePr
   const [products, links, claims, shared, revisions] = await Promise.all([
     client.from('catalogue_products').select('id,code,product,vendor,summary,part_of_product_id,edit_revision,created_at,updated_at').order('product'),
     client.from('catalogue_product_capabilities').select('product_id,capability_map_id'),
-    client.from('catalogue_product_claims').select('product_id,review_state'),
+    readAllRows<ListClaimRow>('listCatalogueProducts', (from, to) => client.from('catalogue_product_claims').select('product_id,review_state,origin,drafted_by_name,drafted_at').order('id').range(from, to)),
     client.from('catalogue_product_general_links').select('product_id'),
     client.from('catalogue_product_revisions').select('product_id,revision,product_edit_revision,published_by_name,published_at,withdrawn_at,withdrawn_reason,withdrawn_by_name'),
   ]);
@@ -136,7 +137,6 @@ export async function listCatalogueProducts(client: Client): Promise<CataloguePr
   if (products.error) throw new Error(`listCatalogueProducts: ${products.error.message}`);
   if (shared.error) throw new Error(`listCatalogueProducts: ${shared.error.message}`);
   if (links.error) throw new Error(`listCatalogueProducts: ${links.error.message}`);
-  if (claims.error) throw new Error(`listCatalogueProducts: ${claims.error.message}`);
 
   const capabilityCount = new Map<string, number>();
   const sets = new Map<string, Set<string>>();
@@ -165,11 +165,19 @@ export async function listCatalogueProducts(client: Client): Promise<CataloguePr
   }
   const claimCount = new Map<string, number>();
   const waitingCount = new Map<string, number>();
-  for (const row of (claims.data as { product_id: string; review_state: ClaimReviewState }[] | null) ?? []) {
+  const cameFrom = cameFromByProduct(claims);
+  for (const row of claims) {
     claimCount.set(row.product_id, (claimCount.get(row.product_id) ?? 0) + 1);
     if (row.review_state === 'drafted') waitingCount.set(row.product_id, (waitingCount.get(row.product_id) ?? 0) + 1);
   }
 
+  const publishedComponentCount = new Map<string, number>();
+  for (const row of (products.data as ProductRow[] | null) ?? []) {
+    const latest = latestRevision.get(row.id);
+    if (row.part_of_product_id !== null && !merged.has(row.id) && latest?.withdrawn_at === null) {
+      publishedComponentCount.set(row.part_of_product_id, (publishedComponentCount.get(row.part_of_product_id) ?? 0) + 1);
+    }
+  }
   return ((products.data as ProductRow[] | null) ?? []).filter((row) => !merged.has(row.id)).map((row) => ({
     id: row.id,
     code: row.code,
@@ -187,8 +195,12 @@ export async function listCatalogueProducts(client: Client): Promise<CataloguePr
     capabilityCountsByMap: countsByMap.get(row.id) ?? {},
     partOfProductId: row.part_of_product_id,
     componentCount: componentCount.get(row.id) ?? 0,
+    publishedComponentCount: publishedComponentCount.get(row.id) ?? 0,
+    cameFrom: cameFrom.get(row.id) ?? { origin: 'added', name: null, day: row.created_at.slice(0, 10) },
   }));
 }
+
+interface ListClaimRow { product_id: string; review_state: ClaimReviewState; origin: ClaimOrigin; drafted_by_name: string | null; drafted_at: string }
 
 export async function readCatalogueProduct(client: Client, productId: UUID): Promise<CatalogueProductDetail> {
   const [product, links, claims, shared, revision, componentRows] = await Promise.all([
