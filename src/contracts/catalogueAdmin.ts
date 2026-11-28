@@ -95,6 +95,9 @@ export interface CatalogueClaimReview {
 export const catalogueProductPublicationSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('publish') }).strict(),
   z.object({ action: z.literal('withdraw'), reason: text(500) }).strict(),
+  // Set aside (don't publish) and bring back change only the product's state: sent with no content, through the same guarded save.
+  z.object({ action: z.literal('set_aside'), reason: text(300) }).strict(),
+  z.object({ action: z.literal('bring_back') }).strict(),
 ]);
 export type CatalogueProductPublication = z.infer<typeof catalogueProductPublicationSchema>;
 
@@ -162,6 +165,17 @@ export interface CatalogueProductRow {
   edit_revision: number;
   created_at: string;
   updated_at: string;
+  /** Set when a platform admin decided this draft is not for the published catalogue: when, who and why. */
+  set_aside_at: string | null;
+  set_aside_by_name: string | null;
+  set_aside_reason: string | null;
+}
+
+/** A product a platform admin set aside (don't publish): when, who and why. */
+export interface ProductSetAside { at: string; byName: string | null; reason: string }
+
+export function productSetAside(row: Pick<CatalogueProductRow, 'set_aside_at' | 'set_aside_by_name' | 'set_aside_reason'>): ProductSetAside | null {
+  return row.set_aside_at === null ? null : { at: row.set_aside_at, byName: row.set_aside_by_name, reason: row.set_aside_reason ?? '' };
 }
 
 export interface CatalogueProductSummary {
@@ -188,6 +202,8 @@ export interface CatalogueProductSummary {
   publishedComponentCount: number;
   /** How, by whom and on which day its first claim was drafted ('added' when it has no claim yet: the day the product was added). */
   cameFrom: { origin: ClaimOrigin | 'added'; name: string | null; day: string };
+  /** Set aside (don't publish), or null. */
+  setAside: ProductSetAside | null;
 }
 
 export interface CatalogueProductClaimRow {

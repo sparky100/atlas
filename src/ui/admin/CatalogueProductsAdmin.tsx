@@ -6,7 +6,8 @@ import { LinkButton } from '../components/Button/LinkButton';
 import { Loading } from '../components/Loading/Loading';
 import { supabase } from '../supabaseClient';
 import { errorText } from './adminErrorText';
-import { cameFromText, publicationLabelText } from './catalogueShared';
+import { cameFromText, formatDay, publicationLabelText } from './catalogueShared';
+import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
 import { ReviewSection } from './ReviewSection';
 import { cameFromKey, componentGroupCounts, missingParts, PRODUCT_GROUPS, productGroup, type ProductGroup } from '../../tools/catalogueProductGroups';
 import styles from './CatalogueAdmin.module.css';
@@ -18,6 +19,7 @@ const GROUP_TEXT: Record<ProductGroup, { title: string; hint: string; empty: str
   needs_review: { title: 'Needs review', hint: 'Claims waiting for a person to check them against their source.', empty: 'No claims are waiting for review.' },
   missing: { title: 'Missing something', hint: 'No claim, no capability link, or a platform none of whose components is published yet. Each row says what is missing.', empty: 'Nothing is missing a claim or a link.' },
   published: { title: 'Published', hint: 'In front of users. Edits since are marked as unpublished changes.', empty: 'Nothing is published yet.' },
+  set_aside: { title: 'Set aside', hint: 'Drafts you decided not to publish. Kept out of review and the checks, never published, and not added again by searches. Bring one back at any time.', empty: 'Nothing is set aside.' },
   withdrawn: { title: 'Withdrawn', hint: 'Taken away from users, with a reason. Saved citations still read the old revision.', empty: 'Nothing has been withdrawn.' },
 };
 
@@ -27,6 +29,7 @@ const plural = (count: number, word: string) => `${String(count)} ${word}${count
 function rowText(product: CatalogueProductSummary, all: readonly CatalogueProductSummary[]): string {
   const group = productGroup(product);
   const links = product.capabilityCount + product.sharedCapabilityCount;
+  if (group === 'set_aside' && product.setAside !== null) return `Set aside ${formatDay(product.setAside.at)}${product.setAside.byName === null ? '' : ` by ${product.setAside.byName}`}: ${product.setAside.reason}`;
   const parts: string[] = [];
   if (group === 'published' || group === 'withdrawn') parts.push(publicationLabelText(product.publication));
   if (product.claimsWaitingForReview > 0) parts.push(`${plural(product.claimsWaitingForReview, 'claim')} to review`);
@@ -57,12 +60,13 @@ export function CatalogueProductsAdmin() {
   const [platformVendor, setPlatformVendor] = useState('');
   const [adding, setAdding] = useState(false);
 
-  useEffect(() => {
+  const reload = () => {
     void listCatalogueProducts(supabase)
       .then(setProducts)
       .catch((cause: unknown) => { setError(errorText(cause)); })
       .finally(() => { setLoading(false); });
-  }, []);
+  };
+  useEffect(reload, []);
 
   const [cameFrom, setCameFrom] = useState('');
   const [opened, setOpened] = useState<Partial<Record<ProductGroup, boolean>>>({});
@@ -138,6 +142,12 @@ export function CatalogueProductsAdmin() {
             ))}
           </ul>
         </div>
+      )}
+      {cameFrom !== '' && (
+        <CatalogueSetAsideBatch
+          key={cameFrom} label={sources.find(([key]) => key === cameFrom)?.[1].label ?? 'this set'}
+          products={products.filter((product) => cameFromKey(product.cameFrom) === cameFrom)} onDone={reload}
+        />
       )}
       {products.length > 0 && filtered.length === 0 && <p>No products match.</p>}
       <div className={styles.sections} aria-label="Products">

@@ -38,6 +38,7 @@ import {
   type SourceCheckInput,
   type SourceCheckRow,
   productPublicationLabel,
+  productSetAside,
   sourceCheckSchema,
 } from '../contracts/catalogueAdmin';
 import { claimCheckResultSchema, type ClaimCheckResult } from '../tools/catalogueClaimCheck';
@@ -50,16 +51,31 @@ import { researchContent, type ResearchItem } from '../tools/catalogueResearchIm
 import type { Client } from './client';
 import { queryInChunks } from './inFilterLimit';
 
-interface ProductRow {
-  id: string;
-  code: string;
-  product: string;
-  vendor: string;
-  summary: string;
-  part_of_product_id: string | null;
-  edit_revision: number;
-  created_at: string;
-  updated_at: string;
+type ProductRow = CatalogueProductRow;
+
+const PRODUCT_COLUMNS = 'id,code,product,vendor,summary,part_of_product_id,edit_revision,created_at,updated_at,set_aside_at,set_aside_by_name,set_aside_reason';
+
+/** The products a platform admin set aside: kept out of the review queue and the claim checks. A short list, read whole (rule 8). */
+async function setAsideProductIds(client: Client): Promise<Set<string>> {
+  const { data, error } = await client.from('catalogue_products').select('id').not('set_aside_at', 'is', null);
+  if (error) throw new Error(`setAsideProductIds: ${error.message}`);
+  return new Set(((data as { id: string }[] | null) ?? []).map((row) => row.id));
+}
+
+/**
+ * Set a draft aside (don't publish), with a reason, or bring it back. Only the
+ * product's state changes, through the one guarded save function, which
+ * records who, when and why and refuses a published product (withdraw it
+ * instead). Nothing is deleted and searches still count it as in the library.
+ */
+export async function setAsideCatalogueProduct(client: Client, productId: UUID, reason: string): Promise<void> {
+  const { error } = await client.schema('atlas').rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'set_aside', reason: reason.trim() } } });
+  if (error) throw new Error(error.message);
+}
+
+export async function bringBackCatalogueProduct(client: Client, productId: UUID): Promise<void> {
+  const { error } = await client.schema('atlas').rpc('save_catalogue_product', { p_id: productId, p_expected_revision: 0, p_content: { publication: { action: 'bring_back' } } });
+  if (error) throw new Error(error.message);
 }
 
 interface LinkRow {
@@ -127,7 +143,7 @@ function publicationState(row: RevisionRow, editRevision: number): ProductPublic
 export async function listCatalogueProducts(client: Client): Promise<CatalogueProductSummary[]> {
   const merged = await mergedInto(client);
   const [products, links, claims, shared, revisions] = await Promise.all([
-    client.from('catalogue_products').select('id,code,product,vendor,summary,part_of_product_id,edit_revision,created_at,updated_at').order('product'),
+    client.from('catalogue_products').select(PRODUCT_COLUMNS).order('product'),
     client.from('catalogue_product_capabilities').select('product_id,capability_map_id'),
     readAllRows<ListClaimRow>('listCatalogueProducts', (from, to) => client.from('catalogue_product_claims').select('product_id,review_state,origin,drafted_by_name,drafted_at').order('id').range(from, to)),
     client.from('catalogue_product_general_links').select('product_id'),
@@ -197,6 +213,7 @@ export async function listCatalogueProducts(client: Client): Promise<CataloguePr
     componentCount: componentCount.get(row.id) ?? 0,
     publishedComponentCount: publishedComponentCount.get(row.id) ?? 0,
     cameFrom: cameFrom.get(row.id) ?? { origin: 'added', name: null, day: row.created_at.slice(0, 10) },
+    setAside: productSetAside(row),
   }));
 }
 
@@ -204,7 +221,7 @@ interface ListClaimRow { product_id: string; review_state: ClaimReviewState; ori
 
 export async function readCatalogueProduct(client: Client, productId: UUID): Promise<CatalogueProductDetail> {
   const [product, links, claims, shared, revision, componentRows] = await Promise.all([
-    client.from('catalogue_products').select('id,code,product,vendor,summary,part_of_product_id,edit_revision,created_at,updated_at').eq('id', productId).maybeSingle(),
+    client.from('catalogue_products').select(PRODUCT_COLUMNS).eq('id', productId).maybeSingle(),
     client.from('catalogue_product_capabilities').select('product_id,capability_map_id,capability_code,capability_name,how_it_supports').eq('product_id', productId),
     client.from('catalogue_product_claims').select(CLAIM_COLUMNS)
       .eq('product_id', productId).order('position'),
@@ -270,6 +287,7 @@ export async function readCatalogueProduct(client: Client, productId: UUID): Pro
       id: row.id, code: row.code, product: row.product, vendor: row.vendor, summary: row.summary,
       part_of_product_id: row.part_of_product_id,
       edit_revision: row.edit_revision, created_at: row.created_at, updated_at: row.updated_at,
+      set_aside_at: row.set_aside_at, set_aside_by_name: row.set_aside_by_name, set_aside_reason: row.set_aside_reason,
     },
     content,
     claimReviews,
@@ -336,9 +354,10 @@ export async function listClaimsWaitingForReview(client: Client): Promise<{ clai
     .order('product_id').order('position')
     .limit(REVIEW_QUEUE_PAGE);
   if (waiting.error) throw new Error(`listClaimsWaitingForReview: ${waiting.error.message}`);
-  const merged = await mergedInto(client);
+  const [merged, setAside] = await Promise.all([mergedInto(client), setAsideProductIds(client)]);
   const allRows = (waiting.data as Omit<ClaimRow, 'review_state' | 'reviewed_by' | 'reviewed_at'>[] | null) ?? [];
-  const rows = allRows.filter((row) => !merged.has(row.product_id));
+  // Merged and set-aside products are not waiting for anyone.
+  const rows = allRows.filter((row) => !merged.has(row.product_id) && !setAside.has(row.product_id));
   const productIds = [...new Set(rows.map((row) => row.product_id))];
   const products = await queryInChunks<string, { id: string; product: string; vendor: string }>('listClaimsWaitingForReview', 'id', productIds, (chunk) =>
     client.from('catalogue_products').select('id,product,vendor').in('id', chunk));
@@ -891,14 +910,14 @@ async function functionErrorMessage(error: unknown, fallback: string): Promise<s
 
 /** Every claim with its product, for the claim check. Claims are read in pages and products in pieces of at most 50 (build rule 8). */
 export async function listClaimsForCheck(client: Client): Promise<ClaimForCheck[]> {
-  const merged = await mergedInto(client);
+  const [merged, setAside] = await Promise.all([mergedInto(client), setAsideProductIds(client)]);
   const rows: { product_id: string; statement: string; source_url: string }[] = [];
   for (let from = 0; ; from += SOURCE_PAGE) {
     const { data, error } = await client.from('catalogue_product_claims')
       .select('product_id,statement,source_url').order('id').range(from, from + SOURCE_PAGE - 1);
     if (error) throw new Error(`listClaimsForCheck: ${error.message}`);
     const page = (data as { product_id: string; statement: string; source_url: string }[] | null) ?? [];
-    rows.push(...page.filter((row) => !merged.has(row.product_id)));
+    rows.push(...page.filter((row) => !merged.has(row.product_id) && !setAside.has(row.product_id)));
     if (page.length < SOURCE_PAGE) break;
   }
   const productIds = [...new Set(rows.map((row) => row.product_id))];

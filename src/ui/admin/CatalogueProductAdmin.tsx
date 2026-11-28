@@ -8,7 +8,7 @@ import type {
   ClaimCheckRow,
   SourceCheckRow,
 } from '../../contracts/catalogueAdmin';
-import { claimCheckKey } from '../../contracts/catalogueAdmin';
+import { claimCheckKey, productSetAside } from '../../contracts/catalogueAdmin';
 import {
   listCapabilitySetItems,
   listCapabilitySets,
@@ -18,6 +18,8 @@ import {
   listSourceChecks,
   publishCatalogueProduct,
   withdrawCatalogueProduct,
+  setAsideCatalogueProduct,
+  bringBackCatalogueProduct,
   readCatalogueProduct,
   saveCatalogueProduct,
   validateCatalogueProduct,
@@ -28,7 +30,7 @@ import { Text } from '../components/Text/Text';
 import { useUnsavedChanges } from '../routes/platformAdmin/unsavedChanges';
 import { supabase } from '../supabaseClient';
 import { CatalogueFindComponents } from './CatalogueFindComponents';
-import { claimCheckSentence, claimStatusText, emptyProduct, isGeneralCapabilityCode, publicationStatusText, sameClaimText, sectorLabel, setLabel, sourceCheckSentence } from './catalogueShared';
+import { claimCheckSentence, claimStatusText, emptyProduct, formatDay, isGeneralCapabilityCode, publicationStatusText, sameClaimText, sectorLabel, setLabel, sourceCheckSentence } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
 
@@ -56,6 +58,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   const [sharedId, setSharedId] = useState('');
   const [sharedHow, setSharedHow] = useState('');
   const [withdrawReason, setWithdrawReason] = useState('');
+  const [setAsideReason, setSetAsideReason] = useState('');
   /** Products that could be this product's platform: only platforms and stand-alone products, never a component. */
   const [platformChoices, setPlatformChoices] = useState<{ id: string; product: string; vendor: string }[]>([]);
   const [issues, setIssues] = useState<string[] | null>(null);
@@ -196,6 +199,22 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     setNotice('Withdrawn from users. The revision stays readable for saved citations.');
   });
 
+  const setAside = () => void run(async () => {
+    if (detail === null || setAsideReason.trim() === '') return;
+    await setAsideCatalogueProduct(supabase, detail.product.id, setAsideReason.trim());
+    const next = await readCatalogueProduct(supabase, detail.product.id);
+    setDetail(next); setContent(next.content); setSetAsideReason('');
+    setNotice('Set aside. It is out of the review queue and will not be published. Bring it back at any time.');
+  });
+
+  const bringBack = () => void run(async () => {
+    if (detail === null) return;
+    await bringBackCatalogueProduct(supabase, detail.product.id);
+    const next = await readCatalogueProduct(supabase, detail.product.id);
+    setDetail(next); setContent(next.content);
+    setNotice('Brought back. It is back in the product list and the review queue.');
+  });
+
   const validate = () => void run(async () => {
     if (content === null) return;
     const found = await validateCatalogueProduct(supabase, content);
@@ -224,7 +243,9 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   const published = detail?.publication?.withdrawnAt === null;
   const upToDate = published && detail.publication?.unpublishedChanges === false;
   const isPlatform = (detail?.components.length ?? 0) > 0;
+  const aside = detail === null ? null : productSetAside(detail.product);
   const blocked = detail === null ? ''
+    : aside !== null ? 'This product is set aside. Bring it back before publishing it.'
     : dirty ? 'Save your changes first.'
     : waiting > 0 ? `${String(waiting)} claim${waiting === 1 ? ' is' : 's are'} waiting for review. Review ${waiting === 1 ? 'it' : 'them'} before publishing.`
     : (detail.claimReviews.length === 0 && !isPlatform) || detail.claimReviews.length > 8 ? 'A published product needs 1 to 8 claims.'
@@ -247,7 +268,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
       <div className={styles.statusPanel} data-testid="product-status">
         {detail === null ? <p>Not saved yet. Save the product to see where it stands.</p> : (
           <dl>
-            <div><dt>Publication</dt><dd data-testid="status-publication">{publicationStatusText(detail.publication)}</dd></div>
+            <div><dt>Publication</dt><dd data-testid="status-publication">{aside === null ? publicationStatusText(detail.publication) : `Set aside ${formatDay(aside.at)}${aside.byName === null ? '' : ` by ${aside.byName}`}: ${aside.reason}. Not for the published catalogue.`}</dd></div>
             <div><dt>Claims</dt><dd data-testid="status-claims">{claimTotal === 0 ? (isPlatform ? 'None needed on a platform. Claims sit on its components.' : 'No claims yet') : `${String(claimTotal - waiting)} of ${String(claimTotal)} reviewed${waiting > 0 ? `, ${String(waiting)} waiting for review` : ''}`}</dd></div>
             <div><dt>Capabilities</dt><dd data-testid="status-links">{detail.components.length > 0 ? `A platform with ${String(detail.components.length)} component${detail.components.length === 1 ? '' : 's'}. Capabilities are linked on its components.` : linkCount === 0 ? 'No capability linked yet' : `Linked to ${String(linkCount)} capabilit${linkCount === 1 ? 'y' : 'ies'}`}</dd></div>
             <div><dt>Next</dt><dd data-testid="status-next">{blocked !== '' ? <a href="#publication-section">{blocked}</a> : 'Ready to publish.'}</dd></div>
@@ -395,6 +416,17 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
                 {detail.publication?.withdrawnAt == null ? 'Publish product' : 'Publish new revision'}
               </button>
             </div>
+            {aside !== null && (
+              <div className={styles.actions}>
+                <button type="button" onClick={bringBack} disabled={busy} data-testid="bring-back">Bring back</button>
+              </div>
+            )}
+            {aside === null && !published && (
+              <div className={styles.linkForm} data-testid="set-aside-form">
+                <label>Reason for setting aside <input value={setAsideReason} onChange={(event) => { setSetAsideReason(event.target.value); }} maxLength={300} placeholder="Not needed for the electricity demo" /></label>
+                <button type="button" onClick={setAside} disabled={busy || setAsideReason.trim() === ''}>Set aside (don’t publish)</button>
+              </div>
+            )}
             {published && (
               <div className={styles.linkForm}>
                 <label>Reason for withdrawing <input value={withdrawReason} onChange={(event) => { setWithdrawReason(event.target.value); }} placeholder="Vendor sold the product" /></label>
