@@ -1,5 +1,5 @@
 import { checkRunScopeLabel, claimCheckVerdictLabel, sourceCheckLabel, type ClaimCheckRow, type SourceCheckRow } from '../../contracts/catalogueAdmin';
-import type { CapabilitySetOption, CheckRunRow, CatalogueClaimReview, CatalogueProductContent, CatalogueVersionSummary, ClaimOrigin, ProductPublicationLabel, ProductPublicationState } from '../../contracts/catalogueAdmin';
+import type { CapabilitySetOption, CheckRunRow, CatalogueClaimReview, CatalogueProductSummary, CatalogueProductContent, CatalogueVersionSummary, ClaimOrigin, ProductPublicationLabel, ProductPublicationState } from '../../contracts/catalogueAdmin';
 
 /** The label this admin UI uses everywhere for a sector id. */
 export function sectorLabel(sector: string): string {
@@ -118,4 +118,15 @@ export function checkRunSentence(run: CheckRunRow): string {
   const found = run.scope === 'links' ? `${String(run.flagged)} not working` : `${String(run.flagged)} need a look`;
   const tokens = run.tokens > 0 ? `, ${run.tokens.toLocaleString('en-GB')} AI tokens` : '';
   return `${checkRunScopeLabel(run.scope)}: ${parts.join(' and ')} checked, ${found}${tokens}.`;
+}
+
+/** Where a product came from, as a filter label: "Loaded from a file 26 Nov 2026", "Entered by Simon 28 Nov 2026". */
+export function cameFromText(from: CatalogueProductSummary['cameFrom']): string {
+  const day = formatDay(from.day);
+  switch (from.origin) {
+    case 'imported': return `Loaded from a file ${day}`;
+    case 'researcher': return `Found by the Researcher ${day}`;
+    case 'person': return `Entered by ${from.name ?? 'a platform admin'} ${day}`;
+    case 'added': return `Added ${day}, no claims yet`;
+  }
 }
