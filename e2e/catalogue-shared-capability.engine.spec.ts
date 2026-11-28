@@ -700,6 +700,40 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.screenshot({ path: `test-results/catalogue-products-grouped-${String(viewport.width)}.png`, fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 
+    // Set aside: one draft from its page, then the rest of this person's loaded set from the list.
+    await page.goto('/platform-admin/catalogue');
+    await page.getByLabel('Find a product').fill(platformName);
+    await page.getByTestId('section-products-needs_review').getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
+    await page.getByLabel('Reason for setting aside').fill('Not needed for this test.');
+    await page.getByRole('button', { name: 'Set aside (don’t publish)' }).click();
+    await expect(page.getByTestId('status-publication')).toContainText('Set aside');
+    await expect(page.getByTestId('status-publication')).toContainText('Not needed for this test.');
+    await expect(page.getByTestId('publish-blocked')).toContainText('set aside');
+    await page.getByRole('link', { name: '← Product catalogue' }).click();
+    await page.getByLabel('Find a product').fill(platformName);
+    await expect(page.getByTestId('section-products-set_aside')).toContainText(`${platformName} Field`);
+    await expect(page.getByTestId('section-products-set_aside-count')).toHaveText('1');
+    // Waiting for review no longer lists it.
+    await page.goto('/platform-admin/catalogue/review');
+    await expect(page.getByText(`${platformName} Field`)).toHaveCount(0);
+    // The rest of the set: the Billing module is set aside from the list, with one reason.
+    await page.goto('/platform-admin/catalogue');
+    await page.getByLabel('Find a product').fill(platformName);
+    await page.getByTestId('came-from').getByRole('button', { name: enteredBy }).click();
+    const batch = page.getByTestId('set-aside-batch');
+    await batch.getByRole('button', { name: /^Set aside drafts from / }).click();
+    const form = batch.getByTestId('set-aside-form');
+    await form.getByLabel('Reason (recorded on each one)').fill('Set aside with its set.');
+    await page.screenshot({ path: `test-results/catalogue-set-aside-batch-${String(viewport.width)}.png`, fullPage: true });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+    await form.getByRole('button', { name: /^Set aside \d+ draft/ }).click();
+    await expect(batch.getByTestId('set-aside-result')).toContainText('Set aside');
+    // Bring one back from its page.
+    await page.getByTestId('section-products-set_aside').locator(':scope > summary').click().catch(() => undefined);
+    await page.getByTestId('section-products-set_aside').getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
+    await page.getByTestId('bring-back').click();
+    await expect(page.getByTestId('status-publication')).not.toContainText('Set aside');
+
     // The modules sit under the new platform.
     const { data: platformRow, error }: { data: { id: string } | null; error: { message: string } | null } =
       await createServiceRoleClient(loadEnv()).from('catalogue_products').select('id').eq('product', platformName).single();

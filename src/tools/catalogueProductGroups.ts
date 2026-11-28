@@ -7,12 +7,14 @@
  */
 import type { CatalogueProductSummary } from '../contracts/catalogueAdmin';
 
-export const PRODUCT_GROUPS = ['ready', 'needs_review', 'missing', 'published', 'withdrawn'] as const;
+export const PRODUCT_GROUPS = ['ready', 'needs_review', 'missing', 'published', 'withdrawn', 'set_aside'] as const;
 export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
 
-type GroupInput = Pick<CatalogueProductSummary, 'publication' | 'claimCount' | 'claimsWaitingForReview' | 'capabilityCount' | 'sharedCapabilityCount' | 'componentCount' | 'publishedComponentCount'>;
+type GroupInput = Pick<CatalogueProductSummary, 'setAside' | 'publication' | 'claimCount' | 'claimsWaitingForReview' | 'capabilityCount' | 'sharedCapabilityCount' | 'componentCount' | 'publishedComponentCount'>;
 
 export function productGroup(product: GroupInput): ProductGroup {
+  // A published product cannot be set aside (the server refuses), so set aside only ever applies to a draft.
+  if (product.setAside !== null && product.publication === 'not_published') return 'set_aside';
   if (product.publication === 'published' || product.publication === 'published_with_changes') return 'published';
   if (product.publication === 'withdrawn') return 'withdrawn';
   if (product.claimsWaitingForReview > 0) return 'needs_review';

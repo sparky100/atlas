@@ -28,6 +28,14 @@ describe('catalogue admin contracts', () => {
     expect(catalogueProductContentSchema.safeParse({ ...product, generalCapabilities: [{ ...link, extra: 1 }], claims: [claim] }).success).toBe(false);
   });
 
+  it('accepts set aside only with a reason, bring back with none, and nobody can name who set it aside', () => {
+    expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'set_aside', reason: 'Not needed.' } }).success).toBe(true);
+    expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'set_aside' } }).success).toBe(false);
+    expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'set_aside', reason: 'x'.repeat(301) } }).success).toBe(false);
+    expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'set_aside', reason: 'Not needed.', setAsideBy: 'Someone' } }).success).toBe(false);
+    expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'bring_back' } }).success).toBe(true);
+  });
+
   it('accepts publish, and withdraw only with a reason; nobody can name an approver', () => {
     expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'publish' } }).success).toBe(true);
     expect(catalogueProductContentSchema.safeParse({ ...product, claims: [claim], publication: { action: 'withdraw', reason: 'Vendor sold it.' } }).success).toBe(true);

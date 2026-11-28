@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cameFromByProduct, cameFromKey, componentGroupCounts, missingParts, productGroup } from './catalogueProductGroups';
 
-const base = { publication: 'not_published' as const, claimCount: 1, claimsWaitingForReview: 0, capabilityCount: 1, sharedCapabilityCount: 0, componentCount: 0, publishedComponentCount: 0 };
+const base = { setAside: null, publication: 'not_published' as const, claimCount: 1, claimsWaitingForReview: 0, capabilityCount: 1, sharedCapabilityCount: 0, componentCount: 0, publishedComponentCount: 0 };
 
 describe('productGroup', () => {
   it('puts each product where its next step is', () => {
@@ -11,6 +11,9 @@ describe('productGroup', () => {
     expect(productGroup({ ...base, capabilityCount: 0, sharedCapabilityCount: 1 })).toBe('ready');
     expect(productGroup({ ...base, publication: 'published_with_changes', claimsWaitingForReview: 2 })).toBe('published');
     expect(productGroup({ ...base, publication: 'withdrawn' })).toBe('withdrawn');
+    const setAside = { at: '2026-11-28T10:00:00Z', byName: 'Simon', reason: 'Not needed' };
+    expect(productGroup({ ...base, setAside })).toBe('set_aside');
+    expect(productGroup({ ...base, setAside, claimsWaitingForReview: 3 })).toBe('set_aside');
   });
   it('treats a platform with no claims as ready once one of its components is published, like the publish rule', () => {
     expect(productGroup({ ...base, claimCount: 0, capabilityCount: 0, componentCount: 3 })).toBe('missing');
