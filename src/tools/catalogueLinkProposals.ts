@@ -25,6 +25,8 @@ export interface LinkProposal {
   name: string;
   howItSupports: string;
   why: string;
+  /** Who proposed it: a rule, or the Researcher (the AI). Shown beside every proposal (rule A1). */
+  origin: 'rule' | 'researcher';
 }
 
 const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -78,7 +80,7 @@ export function proposeLinks(
       const why = sameName !== undefined
         ? `The same name as the link in ${from}.`
         : `The same code (${item.code}) as “${basis.name}” in ${from}, where this product is linked.`;
-      out.push({ key: proposalKey(product.id, item.code), productId: product.id, product: product.product, vendor: product.vendor, code: item.code, name: item.name, howItSupports: basis.howItSupports, why });
+      out.push({ key: proposalKey(product.id, item.code), productId: product.id, product: product.product, vendor: product.vendor, code: item.code, name: item.name, howItSupports: basis.howItSupports, why, origin: 'rule' });
     }
   }
   return out.sort((a, b) => a.product.localeCompare(b.product) || a.code.localeCompare(b.code));
@@ -113,5 +115,6 @@ export function proposalFromFound(
     key: proposalKey(found.productId, capability.code), productId: found.productId, product: found.product, vendor: found.vendor,
     code: capability.code, name: capability.name, howItSupports: found.howItSupports,
     why: 'The Researcher found this product again while searching for this capability.',
+    origin: 'researcher',
   };
 }

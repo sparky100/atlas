@@ -45,6 +45,7 @@ import { claimCheckResultSchema, type ClaimCheckResult } from '../tools/catalogu
 import { proposalKey, type LinkProposal, type ProductLinkRow, type ProposalProduct, type RejectedLinkRow } from '../tools/catalogueLinkProposals';
 import { buildCoverage, type CoverageInput } from '../tools/catalogueCoverage';
 import { suggestPlatforms, type PlatformSuggestion } from '../tools/cataloguePlatformSuggestions';
+import { suggestLinksResultSchema, productsWithNoLink, type ProductForSuggestion, type SuggestLinksRequest, type SuggestLinksResult } from '../tools/catalogueSuggestLinks';
 import { findResultSchema, foundComponentContent, foundProductContent, nameMatchKey, type FindComponentsRequest, type FindPlatformsRequest, splitByLibrary, productCode, type FindRequest, type FindResult, type FoundProduct } from '../tools/catalogueFindProducts';
 import { cameFromByProduct } from '../tools/catalogueProductGroups';
 import { researchContent, type ResearchItem } from '../tools/catalogueResearchImport';
@@ -1424,6 +1425,44 @@ export async function listLinkProposalInputs(client: Client): Promise<{ products
 }
 
 /** Record that proposed links were turned down, with a reason. The server stamps who and when. Nothing in the library changes. */
+/**
+ * The products with no capability link at all (no sector link, no shared link),
+ * with the text the AI is allowed to read: summary and claim sentences. Platforms
+ * (their components carry the links), set-aside and merged products are left out.
+ */
+export async function listProductsWithNoLink(client: Client): Promise<ProductForSuggestion[]> {
+  const [rows, linked, general, claims, merged, aside] = await Promise.all([
+    readAllRows<{ id: string; product: string; vendor: string; summary: string; part_of_product_id: string | null }>('listProductsWithNoLink products', (from, to) =>
+      client.from('catalogue_products').select('id,product,vendor,summary,part_of_product_id').order('id').range(from, to)),
+    readAllRows<{ product_id: string }>('listProductsWithNoLink links', (from, to) => client.from('catalogue_product_capabilities').select('product_id').order('product_id').order('capability_map_id').order('capability_code').range(from, to)),
+    readAllRows<{ product_id: string }>('listProductsWithNoLink shared links', (from, to) => client.from('catalogue_product_general_links').select('product_id').order('product_id').order('capability_id').range(from, to)),
+    readAllRows<{ product_id: string; statement: string }>('listProductsWithNoLink claims', (from, to) => client.from('catalogue_product_claims').select('product_id,statement').order('id').range(from, to)),
+    mergedInto(client),
+    setAsideProductIds(client),
+  ]);
+  const platformIds = new Set(rows.map((row) => row.part_of_product_id).filter((id): id is string => id !== null));
+  const claimsByProduct = new Map<string, string[]>();
+  for (const claim of claims) claimsByProduct.set(claim.product_id, [...(claimsByProduct.get(claim.product_id) ?? []), claim.statement]);
+  const linkedIds = new Set([...linked, ...general].map((row) => row.product_id));
+  return productsWithNoLink(
+    rows.filter((row) => !merged.has(row.id)).map((row) => ({ id: row.id, product: row.product, vendor: row.vendor, summary: row.summary, claims: claimsByProduct.get(row.id) ?? [], isPlatform: platformIds.has(row.id), setAside: aside.has(row.id) })),
+    linkedIds,
+  );
+}
+
+/** Ask the AI which capabilities of one set a product supports, from the product's own text. Writes nothing. */
+export async function suggestLinksForProduct(client: Client, request: SuggestLinksRequest): Promise<SuggestLinksResult> {
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- untyped Supabase function response
+  const { data, error } = await client.functions.invoke('catalogue-find-products', { body: request });
+  if (error) throw new Error(await functionErrorMessage(error, 'Suggesting links is not available right now. If it has not been deployed yet, deploy catalogue-find-products, then try again.'));
+  const result = data as { status?: string; message?: string } | null;
+  if (!result) throw new Error('The link suggester gave no answer.');
+  if (result.status === 'error') throw new Error(result.message ?? 'Suggesting links failed.');
+  const parsed = suggestLinksResultSchema.safeParse(result);
+  if (!parsed.success) throw new Error('The link suggester gave an answer this page does not understand.');
+  return parsed.data;
+}
+
 export async function rejectLinkProposals(client: Client, mapId: UUID, proposals: readonly LinkProposal[], reason: string): Promise<void> {
   const trimmed = reason.trim().slice(0, 300);
   if (trimmed === '') throw new Error('Say briefly why these links are rejected.');
@@ -1471,7 +1510,7 @@ export async function findTokensUsedToday(client: Client): Promise<number> {
   const midnight = new Date();
   midnight.setUTCHours(0, 0, 0, 0);
   const { data, error }: { data: { input_tokens: number; output_tokens: number }[] | null; error: { message: string } | null } =
-    await client.from('catalogue_check_runs').select('input_tokens,output_tokens').in('scope', ['find', 'find_set']).gte('started_at', midnight.toISOString()).limit(5000);
+    await client.from('catalogue_check_runs').select('input_tokens,output_tokens').in('scope', ['find', 'find_set', 'suggest_links']).gte('started_at', midnight.toISOString()).limit(5000);
   if (error) throw new Error(`findTokensUsedToday: ${error.message}`);
   return (data ?? []).reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0);
 }

@@ -106,6 +106,10 @@ export function claimCheckSentence(check: ClaimCheckRow | undefined): string {
 
 /** One line for a run in the history: what it covered and what it found. */
 export function checkRunSentence(run: CheckRunRow): string {
+  if (run.scope === 'suggest_links') {
+    const used = run.tokens > 0 ? `, ${run.tokens.toLocaleString('en-GB')} AI tokens` : '';
+    return `Suggest links: ${String(run.productsFound)} link${run.productsFound === 1 ? '' : 's'} suggested${used}.${run.note === null ? '' : ` ${run.note}`}`;
+  }
   if (run.scope === 'find' || run.scope === 'find_set') {
     const used = run.tokens > 0 ? `, ${run.tokens.toLocaleString('en-GB')} AI tokens` : '';
     const label = run.scope === 'find' ? 'Find products' : 'Find products for a set';
