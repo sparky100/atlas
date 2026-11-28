@@ -729,8 +729,11 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await form.getByRole('button', { name: /^Set aside \d+ draft/ }).click();
     await expect(batch.getByTestId('set-aside-result')).toContainText('Set aside');
     // Bring one back from its page.
-    await openSection(page, 'products-set_aside');
-    await page.getByTestId('section-products-set_aside').getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
+    const asideBlock = page.getByTestId('section-products-set_aside');
+    await expect(asideBlock).toBeVisible();
+    if ((await asideBlock.getAttribute('open')) === null) await asideBlock.locator(':scope > summary').click();
+    await expect(asideBlock).toHaveAttribute('open', '');
+    await asideBlock.getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
     await page.getByTestId('bring-back').click();
     await expect(page.getByTestId('status-publication')).not.toContainText('Set aside');
 
