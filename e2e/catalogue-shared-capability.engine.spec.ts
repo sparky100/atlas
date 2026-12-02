@@ -925,7 +925,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     // The suggestion is labelled as the Researcher's, with the words it relied on, and nothing is linked yet.
     const proposals = section.getByTestId('set-products-proposals');
     await expect(proposals).toContainText(`Field scheduling ${suffix}`);
-    await expect(proposals).toContainText('Suggested by the Researcher (AI), not yet reviewed.');
+    await expect(section.getByTestId('set-products-ai-note')).toContainText('Suggested by the Researcher (AI). Nothing is saved until you accept it.');
+    await expect(proposals).not.toContainText('Suggested by the Researcher');
+    await expect(proposals).toContainText('From the product text:');
     await expect(proposals).toContainText(quote);
     await expect(page.getByTestId('check-runs')).toContainText('Suggest links: 1 link suggested');
     expect((await service.from('catalogue_product_capabilities').select('product_id').eq('product_id', productId)).data).toEqual([]);

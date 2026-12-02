@@ -141,6 +141,6 @@ export function suggestionToProposal(product: ProductForSuggestion, suggestion: 
   return {
     key: proposalKey(product.id, capability.code), productId: product.id, product: product.product, vendor: product.vendor,
     code: capability.code, name: capability.name, howItSupports: suggestion.howItSupports, origin: 'researcher',
-    why: `The Researcher read this product's summary and claims. It relied on: “${suggestion.quote}”.`,
+    why: `${suggestion.howItSupports} From the product text: “${suggestion.quote}”`,
   };
 }

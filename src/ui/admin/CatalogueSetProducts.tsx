@@ -298,6 +298,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
           )}
 
           <h3>Proposed links</h3>
+          {proposals.some((row) => row.origin === 'researcher') && <p data-testid="set-products-ai-note"><small>Suggested by the Researcher (AI). Nothing is saved until you accept it.</small></p>}
           {proposals.length === 0 ? <p>No links to propose. Products already linked by code or name are not shown again.</p> : (
             <div data-testid="set-products-proposals">
               {groups.map(([productId, group]) => (
@@ -306,7 +307,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
                   {group.rows.map((row) => (
                     <label key={row.key} className={styles.checkLine}>
                       <input type="checkbox" aria-label={`${row.name} (${row.code})`} checked={pickedLinks.has(row.key)} onChange={(event) => { toggleLink(row.key, event.target.checked); }} disabled={busy || running || suggesting} />
-                      <span><strong>{row.name}</strong> <small>{row.code}</small><br /><small>{row.origin === 'rule' ? 'Proposed by a rule.' : 'Suggested by the Researcher (AI), not yet reviewed.'} {row.why}</small></span>
+                      <span><strong>{row.name}</strong> <small>{row.code}</small><br /><small>{row.origin === 'rule' ? 'Proposed by a rule. ' : ''}{row.why}</small></span>
                     </label>
                   ))}
                 </div>
