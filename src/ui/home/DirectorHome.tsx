@@ -17,8 +17,8 @@ import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding
 import { StartDecisionLink } from '../decisions/StartDecisionLink';
 import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
 import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
-import { importanceLabel } from './capabilityImportance';
-import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileSeverity, weakFitPillTone } from './capabilityTileFit';
+import { capabilityMetaLine } from './capabilityImportance';
+import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileMatchesFocus, tileSeverity, weakFitPillTone, type FocusFilter } from './capabilityTileFit';
 import { ValueStreamsOutcomeView } from '../valueStreams/ValueStreamsOutcomeView';
 import { canStartDecision } from '../orgs/useMembership';
 import { canStartProject } from '../orgs/roleGates';
@@ -26,7 +26,7 @@ import { StartProjectLink } from '../projects/StartProjectLink';
 import type { CapabilityTileData } from '../../db/modelHome';
 import type { DirectorHomeData } from './useDirectorHome';
 import type { OpenDecisionSummary, ProjectSummary, RecentRecord } from './whatWeAreDoing';
-import { isNothingInHand, type TileInHand } from './tileInHand';
+import { isNothingInHand, NOTHING_IN_HAND, type TileInHand } from './tileInHand';
 import { formatProjectProgress, projectStatusLabel, projectStatusTone } from '../projects/projectModel';
 import styles from './DirectorHome.module.css';
 
@@ -66,9 +66,26 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
   const [weaknessView, setWeaknessView] = useState<'capability' | 'outcome'>('capability');
   // Only the most urgent few cards show at first so Work in progress and What's recent stay in view; "Show all" opens the rest.
   const [showAllTiles, setShowAllTiles] = useState(false);
+  // The same glance rule for the side column: a few rows of work at first,
+  // then "Show all" — otherwise every extra project in hand lengthens the
+  // page and pushes "What's recent" out of view.
+  const [showAllWork, setShowAllWork] = useState(false);
+  // Which counter in "Where to focus" is filtering the cards — `null` shows
+  // every weak tile. One at a time; pressing the active one clears it.
+  const [focusFilter, setFocusFilter] = useState<FocusFilter | null>(null);
   const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
   const { whatWeAreDoing } = data;
   const openDecisionCount = whatWeAreDoing.decisionsOutsideProjects.length + whatWeAreDoing.projects.reduce((n, p) => n + p.progress.openDecisions, 0);
+  // One cap per list, the same glance rule as the focus tiles: a long tail
+  // of projects (or of portfolio decisions) lengthens the page and pushes
+  // "What's recent" out of view, so each list shows a few rows and the rest
+  // sit behind "Show all". Kept per list so neither kind can disappear.
+  const workItemCount = whatWeAreDoing.projects.length + whatWeAreDoing.decisionsOutsideProjects.length;
+  const hasMoreWork = whatWeAreDoing.projects.length > WORK_ROWS_SHOWN || whatWeAreDoing.decisionsOutsideProjects.length > WORK_ROWS_SHOWN;
+  const shownProjects = showAllWork ? whatWeAreDoing.projects : whatWeAreDoing.projects.slice(0, WORK_ROWS_SHOWN);
+  const shownDecisionsOutsideProjects = showAllWork
+    ? whatWeAreDoing.decisionsOutsideProjects
+    : whatWeAreDoing.decisionsOutsideProjects.slice(0, WORK_ROWS_SHOWN);
 
   if (data.tiles.length === 0) {
     return (
@@ -94,8 +111,13 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
   // the capability map shows every capability; this list is only the
   // ones a director is actually deciding what to do about.
   const weakTiles = data.tiles.filter((t) => isCapabilityTileWeak(t)).sort(compareWeakTiles);
+  const weakFitCount = weakTiles.filter((t) => t.weakFitCapabilities.length > 0).length;
 
-  const shownTiles = showAllTiles ? weakTiles : weakTiles.slice(0, FOCUS_TILES_SHOWN);
+  // The counters filter the cards rather than sitting above them as a
+  // caption: a pressed counter shows every tile it counted (that is what
+  // asking for it means), while the unfiltered view keeps its glance cap.
+  const focusedTiles = focusFilter === null ? weakTiles : weakTiles.filter((t) => tileMatchesFocus(t, focusFilter));
+  const shownTiles = focusFilter !== null || showAllTiles ? focusedTiles : focusedTiles.slice(0, FOCUS_TILES_SHOWN);
 
   return (
     <div className={styles.door}>
@@ -126,25 +148,34 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
             {/* Visual pass item 4: these are the first thing a director should
                 read, so they get the same big-number/muted-label stat
                 treatment ArchitectHome.tsx's own Review queue count already
-                uses — a Chip communicates state at a glance, not "read me
-                first". Colour still carries the tone (green/plain when 0). */}
+                uses. They are also the way into the cards: each is a toggle
+                that filters the grid to the capabilities it counted, so a
+                director never has to scan every card to find "the 3". */}
             <div className={styles.statsRow}>
-              <div className={styles.stat}>
-                <Text as="span" size="2xl" className={data.exposedCount > 0 ? styles.statWarn : undefined}>
-                  {data.exposedCount}
-                </Text>{' '}
-                <Text as="span" tone="muted" size="sm">
-                  {data.exposedCount === 1 ? 'capability depends' : 'capabilities depend'} on a system at end of life
-                </Text>
-              </div>
-              <div className={styles.stat}>
-                <Text as="span" size="2xl" className={data.unrecordedCount > 0 ? styles.statNeutral : undefined}>
-                  {data.unrecordedCount}
-                </Text>{' '}
-                <Text as="span" tone="muted" size="sm">
-                  with no system recorded
-                </Text>
-              </div>
+              <FocusStat
+                count={data.exposedCount}
+                tone={data.exposedCount > 0 ? 'warn' : 'plain'}
+                label={`${data.exposedCount === 1 ? 'capability depends' : 'capabilities depend'} on a system at end of life`}
+                active={focusFilter === 'exposed'}
+                disabled={data.exposedCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'exposed' ? null : 'exposed'); }}
+              />
+              <FocusStat
+                count={data.unrecordedCount}
+                tone={data.unrecordedCount > 0 ? 'neutral' : 'plain'}
+                label={`${data.unrecordedCount === 1 ? 'capability' : 'capabilities'} with no system recorded`}
+                active={focusFilter === 'unrecorded'}
+                disabled={data.unrecordedCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'unrecorded' ? null : 'unrecorded'); }}
+              />
+              <FocusStat
+                count={weakFitCount}
+                tone={weakFitCount > 0 ? 'warn' : 'plain'}
+                label={`${weakFitCount === 1 ? 'capability' : 'capabilities'} with a weak fit`}
+                active={focusFilter === 'fit'}
+                disabled={weakFitCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'fit' ? null : 'fit'); }}
+              />
             </div>
 
             {weakTiles.length === 0 && (
@@ -154,10 +185,16 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
             )}
             <div className={styles.tileGrid}>
               {shownTiles.map((tile) => (
-                <CapabilityTile key={tile.capability.element_id} tile={tile} orgSlug={orgSlug} modelSlug={modelSlug} emphasised role={role} inHand={data.inHandByTile.get(tile.capability.element_id) ?? NO_IN_HAND} />
+                <CapabilityTile key={tile.capability.element_id} tile={tile} orgSlug={orgSlug} modelSlug={modelSlug} emphasised role={role} inHand={data.inHandByTile.get(tile.capability.element_id) ?? NOTHING_IN_HAND} />
               ))}
             </div>
-            {weakTiles.length > FOCUS_TILES_SHOWN && (
+            {focusFilter !== null ? (
+              <div className={styles.showAll}>
+                <Button variant="ghost" onClick={() => { setFocusFilter(null); }}>
+                  Show all capabilities
+                </Button>
+              </div>
+            ) : weakTiles.length > FOCUS_TILES_SHOWN ? (
               <div className={styles.showAll}>
                 <Button
                   variant="ghost"
@@ -169,7 +206,7 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
                   {showAllTiles ? 'Show fewer' : `Show all ${String(weakTiles.length)} →`}
                 </Button>
               </div>
-            )}
+            ) : null}
           </>
         )}
         {weaknessView === 'outcome' && (
@@ -208,24 +245,37 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
             <EmptyState>No projects or open decisions right now.</EmptyState>
           ) : (
             <>
-              {whatWeAreDoing.projects.length > 0 && (
+              {shownProjects.length > 0 && (
                 <ul className={styles.workList} aria-label="Projects in hand">
-                  {whatWeAreDoing.projects.map((summary) => (
+                  {shownProjects.map((summary) => (
                     <ProjectWorkRow key={summary.project.id} summary={summary} modelHref={modelHref} />
                   ))}
                 </ul>
               )}
-              {whatWeAreDoing.decisionsOutsideProjects.length > 0 && (
+              {shownDecisionsOutsideProjects.length > 0 && (
                 <>
                   <Text as="h3" size="lg" className={styles.subsectionTitle}>
                     Decisions outside a project
                   </Text>
                   <ul className={styles.workList} aria-label="Decisions outside a project">
-                    {whatWeAreDoing.decisionsOutsideProjects.map((summary) => (
+                    {shownDecisionsOutsideProjects.map((summary) => (
                       <DecisionWorkRow key={summary.decision.id} summary={summary} modelHref={modelHref} />
                     ))}
                   </ul>
                 </>
+              )}
+              {hasMoreWork && (
+                <div className={styles.showAll}>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setShowAllWork((open) => !open);
+                    }}
+                    aria-expanded={showAllWork}
+                  >
+                    {showAllWork ? 'Show fewer' : `Show all ${String(workItemCount)} →`}
+                  </Button>
+                </div>
               )}
             </>
           )}
@@ -301,6 +351,9 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
 /** How many weak capability cards "Where to focus" shows before "Show all". */
 const FOCUS_TILES_SHOWN = 6;
 
+/** How many rows each list in "Work in progress" shows before "Show all" — the same glance rule as the focus tiles, so the side column cannot grow without limit. */
+const WORK_ROWS_SHOWN = 5;
+
 /** How many recent records "What's recent" lists before "+N more". */
 const RECENT_SHOWN = 5;
 
@@ -312,6 +365,21 @@ const RECENT_OUTCOME_LABEL: Record<RecentRecord['outcome'], string> = {
 
 function plural(count: number, one: string, many: string): string {
   return `${String(count)} ${count === 1 ? one : many}`;
+}
+
+/** One "Where to focus" counter: a big number and a muted label that together filter the cards to what they counted. */
+function FocusStat({ count, label, tone, active, disabled, onToggle }: { count: number; label: string; tone: 'warn' | 'neutral' | 'plain'; active: boolean; disabled: boolean; onToggle: () => void }) {
+  const numberClass = tone === 'warn' ? styles.statWarn : tone === 'neutral' ? styles.statNeutral : undefined;
+  return (
+    <button type="button" className={styles.statButton} aria-pressed={active} aria-label={`${String(count)} ${label}`} disabled={disabled} onClick={onToggle}>
+      <Text as="span" size="2xl" className={numberClass}>
+        {count}
+      </Text>
+      <Text as="span" tone="muted" size="sm" className={styles.statLabel}>
+        {label}
+      </Text>
+    </button>
+  );
 }
 
 /** One project in hand: title (to its page), status when not simply active, owner, target date, progress counts, and its decisions' timing — overdue ones flagged in words, never colour alone. */
@@ -370,7 +438,6 @@ function DecisionWorkRow({ summary, modelHref }: { summary: OpenDecisionSummary;
   );
 }
 
-const NO_IN_HAND: TileInHand = { projects: [], decisions: [] };
 /** How many in-hand items a tile names before "+N more" — a tile is a glance, the project page and the decision list hold the rest. */
 const IN_HAND_SHOWN = 2;
 
@@ -486,17 +553,33 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
   // start a decision about.
   const fitPrefill =
     tile.weakFitCapabilities.length > 0 && !tile.weakFitAllReplacementPlanned && canStartDecision(role)
-      ? prefillFromWeakFitCapabilities(tile.capability.name, tile.weakFitCapabilities.map((c) => ({ id: c.element_id, name: c.name })))
+      ? prefillFromWeakFitCapabilities(tile.capability.name, tile.weakFitCapabilities.map((entry) => ({ id: entry.capability.element_id, name: entry.capability.name })))
       : null;
   const startFitDecisionHref = fitPrefill ? `${decisionsBase}${decisionPrefillToSearchParams(fitPrefill).toString()}` : null;
-  // UI-principles §3 (2026-10-04): once a project or decision is already
-  // addressing this tile, it says so instead of offering to start another.
-  const nothingInHand = isNothingInHand(inHand);
-  const fitActionHref = nothingInHand ? startFitDecisionHref : null;
+  // UI-principles §3 (2026-10-04): once work is already addressing this
+  // tile, it says so instead of offering to start another. The two kinds of
+  // work differ, though: a project scoped to the capability covers the
+  // tile as a whole (fit concerns included), while one scoped only to an
+  // exposed system covers just that system's row — so the fit action stays
+  // available until capability-scoped work exists.
+  const fitActionHref = inHand.capabilityCovered ? null : startFitDecisionHref;
   const fitActionProjectHref = fitActionHref !== null && fitPrefill !== null && canStartProject(role)
     ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(fitPrefill)).toString()}`
     : null;
-  const rowActions = (decisionHref: string | null, projectHref: string | null) => (nothingInHand && decisionHref !== null ? { decision: decisionHref, project: canStartProject(role) ? projectHref : null } : null);
+  // A row defers only to work about its own system (or about the capability
+  // itself): one retiring system's project must not hide another system's
+  // "Start a decision". A null systemId is the "nothing recorded" row,
+  // which only capability-scoped work covers.
+  const rowActions = (systemId: UUID | null, decisionHref: string | null, projectHref: string | null) =>
+    decisionHref !== null && !inHand.capabilityCovered && (systemId === null || !inHand.systemsInHand.has(systemId))
+      ? { decision: decisionHref, project: canStartProject(role) ? projectHref : null }
+      : null;
+  // One meta line, above the tile's problems: importance (or its "not set"
+  // prompt) and, on a flagged tile, the missing owner. Ownership is a
+  // precondition for acting on anything below it ("who do I chase for the
+  // renewal?"), and it is a record-keeping gap, not a finding with an action
+  // — so it never sits in the issue rows with the retiring system.
+  const metaLine = capabilityMetaLine({ importance: tile.importance, emphasised, isOwned: tile.isOwned });
   const content = (
     <>
       <span className={styles.statusBar} data-tone={severity.tone} aria-hidden="true" />
@@ -514,10 +597,11 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
       {/* The task's own rule: a real level shows on every tile; the
           gentle "Importance not set" prompt shows only on a flagged
           (emphasised) tile — a healthy tile with nothing assessed isn't
-          worth nudging about. */}
-      {(tile.importance !== null || emphasised) && (
+          worth nudging about. The missing owner shares this one faint line
+          (see `capabilityMetaLine`), above the pill and the issue rows. */}
+      {metaLine !== '' && (
         <Text as="p" tone={tile.importance === null ? 'faint' : 'muted'} size="xs" className={styles.tileImportance}>
-          {importanceLabel(tile.importance)}
+          {metaLine}
         </Text>
       )}
       {/* F6.1: a second, visually distinct pill — its own glyph shape (a
@@ -562,30 +646,34 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
                 key={system.element_id}
                 item={{ name: system.name, to: `/o/${orgSlug}/m/${modelSlug}/e/${system.element_id}` }}
                 problem={`${typeof lifecycleStatus === 'string' && lifecycleStatus !== '' ? lifecycleStatus : 'at end of life'}, ${replacementPlanned ? 'replacement planned' : 'no replacement'}`}
-                actions={rowActions(href, projectHref)}
+                actions={rowActions(system.element_id, href, projectHref)}
               />
             );
           })}
-          {tile.tone === 'neutral' && <IssueRow item={{ name: tile.capability.name, to: href }} problem="has no system supporting it" actions={rowActions(noSystemHref, noSystemProjectHref)} />}
+          {tile.tone === 'neutral' && <IssueRow item={{ name: tile.capability.name, to: href }} problem="has no system supporting it" actions={rowActions(null, noSystemHref, noSystemProjectHref)} />}
         </ul>
-      )}
-      {emphasised && !tile.isOwned && (
-        <Text as="p" size="xs" tone="muted" className={styles.tileImportance}>
-          <Link to={href}>No owner recorded</Link>
-        </Text>
       )}
       {tile.weakFitCapabilities.length > 0 && (
-        <ul className={styles.fitCapabilityList}>
-          {tile.weakFitCapabilities.map((capability) => (
-            <li key={capability.element_id}>
-              <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${capability.element_id}`}>
-                <Text as="span" size="xs">
-                  {capability.name}
+        <div className={styles.fitCapabilityList}>
+          <Text as="p" tone="muted" size="xs" className={styles.fitCapabilityLabel}>
+            Fit ratings
+          </Text>
+          <ul aria-label="Capabilities rated poor or adequate">
+            {tile.weakFitCapabilities.map(({ capability, rating }) => (
+              <li key={capability.element_id}>
+                <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${capability.element_id}`}>
+                  <Text as="span" size="xs">
+                    {capability.name}
+                  </Text>
+                </Link>
+                <Text as="span" tone="muted" size="xs">
+                  {' — '}
+                  {rating} fit
                 </Text>
-              </Link>
-            </li>
-          ))}
-        </ul>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {emphasised && <TileInHandLine inHand={inHand} modelHref={`/o/${orgSlug}/m/${modelSlug}`} />}
       {fitActionHref !== null && (

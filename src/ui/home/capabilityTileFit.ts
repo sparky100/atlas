@@ -39,6 +39,27 @@ export function tileSeverity(tile: Pick<CapabilityTileData, 'tone' | 'exposedSys
   }
 }
 
+/** The three "Where to focus" counters, each a filter over the same weak-tile list the cards render — so a count always opens exactly the cards it counted. */
+export type FocusFilter = 'exposed' | 'unrecorded' | 'fit';
+
+/**
+ * Whether a weak tile belongs to one counter. These are filters, not a
+ * partition: `exposed` is the tone the first counter counts (`warn` or
+ * `info` — at end of life, with or without a planned replacement),
+ * `unrecorded` is `neutral`, and `fit` is any tile with a capability rated
+ * poor or adequate — so one tile can match two of them.
+ */
+export function tileMatchesFocus(tile: Pick<CapabilityTileData, 'tone' | 'weakFitCapabilities'>, filter: FocusFilter): boolean {
+  switch (filter) {
+    case 'exposed':
+      return tile.tone === 'warn' || tile.tone === 'info';
+    case 'unrecorded':
+      return tile.tone === 'neutral';
+    case 'fit':
+      return tile.weakFitCapabilities.length > 0;
+  }
+}
+
 const SEVERITY_RANK: Record<ChipTone, number> = { danger: 0, warn: 1, neutral: 2, info: 3, ok: 4 };
 
 /** `importance` treated as least-important (ranks after `'low'`) when unset — "not assessed" is never mistaken for "assessed as low," it's simply the last thing Director home surfaces among weak tiles. */

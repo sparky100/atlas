@@ -196,8 +196,8 @@ test('director door: weakness grid (warn/info/healthy/unrecorded), what we\'re d
   await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
   // Two capabilities are exposed (warn + info both count), one has
   // nothing recorded.
-  await expect(page.getByText('2 capabilities depend on a system at end of life')).toBeVisible();
-  await expect(page.getByText('1 with no system recorded')).toBeVisible();
+  await expect(page.getByRole('button', { name: '2 capabilities depend on a system at end of life' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 capability with no system recorded' })).toBeVisible();
 
   const revenuesTile = page.getByRole('link', { name: /Revenues and Benefits/ });
   await expect(revenuesTile).toBeVisible();
@@ -345,8 +345,8 @@ test('director door: a capability supported only by a container (a platform modu
   // here at all: it isn't "nothing recorded".
   await expect(page.getByText('No capability needs attention.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Customer Contact/ })).toHaveCount(0);
-  await expect(page.getByText('0 with no system recorded')).toBeVisible();
-  await expect(page.getByText('1 with no system recorded')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '0 capabilities with no system recorded' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 capability with no system recorded' })).toHaveCount(0);
 });
 
 test('director door: the empty-model state offers the real starter-map picker, not a hard-coded sector list', async ({ page }) => {

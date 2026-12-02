@@ -280,6 +280,12 @@ export async function loadPlannedReplacementsForBranches(supabase: Client, appro
  * door's tile can show them the same way the capability map and
  * capability-scoped landscape do.
  */
+export interface WeakFitCapability {
+  capability: ElementsHeadRow;
+  /** Its own worst rating across every `supports` edge (`worstFitForPurpose`) — the tile names each capability with its rating, so "poor fit: 1" can be read as *which* one. */
+  rating: 'poor' | 'adequate';
+}
+
 export interface CapabilityTileData {
   capability: ElementsHeadRow;
   supportingSystems: ElementsHeadRow[];
@@ -307,7 +313,7 @@ export interface CapabilityTileData {
    * pill and its links need the individual rows. Empty when nothing in
    * the subtree is rated poor or adequate.
    */
-  weakFitCapabilities: ElementsHeadRow[];
+  weakFitCapabilities: WeakFitCapability[];
   /** How many of `weakFitCapabilities` are rated `adequate` at worst (the rest are `poor`) — Overview's fit pill names each rating separately, so "adequate" never reads as "poor". */
   adequateFitCount: number;
   /**
@@ -409,11 +415,14 @@ export function buildCapabilityTiles(
     // query and no new calculation beyond a filter over data already in hand.
     const worstFitById = new Map(rollup.subtreeCapabilityIds.map((id) => [id, worstFitForPurpose(id, rollup.subtreeSupportsEdges)]));
     const weakFitCapabilityIds = rollup.subtreeCapabilityIds.filter((id) => worstFitById.get(id) === 'poor' || worstFitById.get(id) === 'adequate');
-    const adequateFitCount = weakFitCapabilityIds.filter((id) => worstFitById.get(id) === 'adequate').length;
-    const weakFitCapabilities = weakFitCapabilityIds
-      .map((id) => capabilitiesById.get(id))
-      .filter((c): c is ElementsHeadRow => c !== undefined)
-      .sort((a, b) => a.name.localeCompare(b.name) || a.element_id.localeCompare(b.element_id));
+    const weakFitCapabilities: WeakFitCapability[] = weakFitCapabilityIds.flatMap((id) => {
+      const capability = capabilitiesById.get(id);
+      const rating = worstFitById.get(id);
+      if (capability === undefined || (rating !== 'poor' && rating !== 'adequate')) return [];
+      return [{ capability, rating }];
+    });
+    weakFitCapabilities.sort((a, b) => a.capability.name.localeCompare(b.capability.name) || a.capability.element_id.localeCompare(b.capability.element_id));
+    const adequateFitCount = weakFitCapabilities.filter((entry) => entry.rating === 'adequate').length;
     const weakFitEdges = weakFitCapabilityIds.flatMap((id) => weakFitSupportsEdges(id, rollup.subtreeSupportsEdges));
     const weakFitAllReplacementPlanned = weakFitEdges.length > 0 && weakFitEdges.every((edge) => replacementsByCapability.get(edge.to_element_id)?.has(edge.from_element_id) ?? false);
 

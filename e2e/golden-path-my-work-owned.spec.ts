@@ -21,7 +21,7 @@ test('My work lists the decisions and projects you own, each opening its own pag
 
   // Nothing owned yet.
   await showView(page, 'My work');
-  await expect(page.getByRole('heading', { name: 'My decisions' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Decisions outside a project' })).toBeVisible();
   await expect(page.getByText('No open decisions of yours.')).toBeVisible();
   await expect(page.getByText('No projects of yours in hand.')).toBeVisible();
 
@@ -51,7 +51,7 @@ test('My work lists the decisions and projects you own, each opening its own pag
 
   // Both are on My work, under your name.
   await showView(page, 'My work');
-  const myDecisions = page.getByRole('list', { name: 'My decisions' });
+  const myDecisions = page.getByRole('list', { name: 'Decisions outside a project' });
   const myProjects = page.getByRole('list', { name: 'My projects' });
   await expect(myDecisions.getByRole('link', { name: decisionTitle })).toBeVisible();
   const projectRow = myProjects.getByRole('listitem').filter({ hasText: projectTitle });

@@ -53,10 +53,41 @@
   margin-bottom: var(--space-3);
 }
 
-.stat {
+/* A "Where to focus" counter: the same big-number/muted-label shape the
+   stat row always had, but a real button — it filters the cards to what it
+   counted, so it must be operable and say so on hover, focus and press. */
+.statButton {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  margin: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+
+.statButton:disabled {
+  cursor: default;
+}
+
+.statButton:not(:disabled):hover .statLabel {
+  text-decoration: underline;
+}
+
+.statButton:focus-visible,
+.statButton[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.statLabel {
+  min-width: 0;
 }
 
 .statWarn {
@@ -172,12 +203,22 @@
    visually grouped with the card above it. Compact enough to stay
    readable at ~380px without widening the single-column tile grid. */
 .fitCapabilityList {
+  margin: var(--space-2) 0 0;
+}
+
+.fitCapabilityList ul {
   list-style: none;
-  margin: var(--space-1) 0 0;
+  margin: 0;
   padding: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-2);
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* The list's own small heading, so a reader knows the names below answer
+   the fit pill above rather than continuing the system's row. */
+.fitCapabilityLabel {
+  margin: 0;
 }
 
 /* A triangle, not the tone chip's round `.dot` — the fit pill must read

@@ -58,6 +58,19 @@ export function buildMyWorkRows(
   return [...[...projectRows.values()].sort(byTitle), ...[...decisionRows.values()].sort(byTitle), ...changeRows.sort(byTitle)];
 }
 
+/** Where the viewer's open changes sit, as one muted line — the counts folded into project and decision rows, plus the standalone ones. Empty when there are none. The headline count is the total, so this line is what lets it add up without listing every change. */
+export function myChangesBreakdown(rows: readonly MyWorkRow[]): string {
+  const total = (kind: MyWorkRow['kind']) => rows.filter((r) => r.kind === kind).reduce((n, r) => n + r.changeCount, 0);
+  const inProjects = total('project');
+  const inDecisions = total('decision');
+  const alone = total('change');
+  return [
+    inProjects > 0 ? `${String(inProjects)} inside your ${inProjects === 1 ? 'project' : 'projects'}` : null,
+    inDecisions > 0 ? `${String(inDecisions)} inside your ${inDecisions === 1 ? 'decision' : 'decisions'}` : null,
+    alone > 0 ? `${String(alone)} on ${alone === 1 ? 'its own' : 'their own'}` : null,
+  ].filter((part): part is string => part !== null).join(' · ');
+}
+
 /** The muted line under a row: what it holds, in words. */
 export function myWorkDetail(row: MyWorkRow): string {
   const n = row.changeCount;
