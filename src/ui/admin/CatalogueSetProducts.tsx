@@ -307,7 +307,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
                   {group.rows.map((row) => (
                     <label key={row.key} className={styles.checkLine}>
                       <input type="checkbox" aria-label={`${row.name} (${row.code})`} checked={pickedLinks.has(row.key)} onChange={(event) => { toggleLink(row.key, event.target.checked); }} disabled={busy || running || suggesting} />
-                      <span><strong>{row.name}</strong> <small>{row.code}</small><br /><small>{row.why}</small></span>
+                      <span><strong>{row.name}</strong> <small>{row.code}</small><br /><small>{row.origin === 'rule' ? 'Proposed by a rule. ' : ''}{row.why}</small></span>
                     </label>
                   ))}
                 </div>
