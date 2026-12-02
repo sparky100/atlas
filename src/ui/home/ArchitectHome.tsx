@@ -2,6 +2,7 @@ import { HomeViewLink } from './HomeViewLink';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 import { Chip } from '../components/Chip/Chip';
+import { Button } from '../components/Button/Button';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { FindingCard, type FindingCardAction } from '../components/HealthFinding/FindingCard';
@@ -16,7 +17,7 @@ import { formatDate, formatRelativeTime } from '../time';
 import { formatProjectProgress, projectStatusLabel, projectStatusTone, projectsWaitingForAcceptance } from '../projects/projectModel';
 import { useAuth } from '../auth/useAuth';
 import { branchStatusTone } from '../changes/branchStatus';
-import { buildMyWorkRows, decisionOptions, myWorkDetail, projectChildren } from './myWork';
+import { buildMyWorkRows, decisionOptions, myChangesBreakdown, myWorkDetail, projectChildren } from './myWork';
 import {
   decisionPrefillToSearchParams,
   prefillFromCriticalExposedFinding,
@@ -209,6 +210,10 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   // "Loading…" instead, rather than an empty/misleadingly-clear state.
   const insightsData = insights.status === 'ready' ? insights.data : null;
   const myWorkRows = buildMyWorkRows(data.myOpenBranches, data.allDecisions, data.allProjects, data.options);
+  // Where the headline "open changes of mine" sits, shown only while that
+  // count is filtering the page (it is the total, so the panels alone do
+  // not account for every change once project cards stop listing them).
+  const changesBreakdown = myChangesBreakdown(myWorkRows);
   // Three sections, in this order, nothing listed twice (Simon, 2026-11-19): projects (with their decisions and changes inside), decisions outside a project, changes outside both.
   const ownedDecisionsOutside = data.myOwnedWork.decisions.filter(({ projectTitle }) => projectTitle === null);
   const standaloneChangeRows = myWorkRows.filter((row) => row.kind === 'change');
@@ -219,6 +224,11 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   const DECISION_CARD_LIMIT = 4;
   const shownOwnedDecisions = ownedDecisionsOutside.slice(0, DECISION_CARD_LIMIT);
   const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
+  // Headline counts filter the page to what they counted — the same
+  // approach as the director door's "Where to focus": pressing one shows
+  // only the panels holding those items, so nothing has to be hunted for
+  // below the fold. One at a time; pressing the active one clears it.
+  const [statFilter, setStatFilter] = useState<'findings' | 'assurance' | 'changes' | null>(null);
   const elementHref = (elementId: string) => `/o/${orgSlug}/m/${modelSlug}/e/${elementId}`;
   // A commit's diff against its own parent (Sprint U4-1 B2) — main's genesis
   // commit has no parent to diff against, so it stays plain text below
@@ -539,6 +549,14 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   // informational checks which are folded out of "needing attention".
   const findingsNeedingAttentionCount = gridHealthChecks.length;
   const assuranceItemsCount = activeAssuranceChecks.length;
+  // What each pressed count isolates: findings and assurance each show
+  // their own part of the health panel; "my open changes" shows the three
+  // panels that between them hold every open change of the viewer's.
+  const showReviewQueue = statFilter === null;
+  const showMyWorkPanels = statFilter === null || statFilter === 'changes';
+  const showHealthPanel = statFilter === null || statFilter === 'findings' || statFilter === 'assurance';
+  const showHealthFindings = statFilter === null || statFilter === 'findings';
+  const showAssurance = statFilter === null || statFilter === 'assurance';
 
   function findingGrid(checks: readonly HealthCheck[]) {
     if (checks.length === 0) return null;
@@ -680,31 +698,31 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
             </Text>
           </Link>
         </div>
-        <div className={styles.stat}>
-          <Text as="span" size="2xl" className={insightsData && findingsNeedingAttentionCount > 0 ? styles.statWarn : undefined}>
-            {insightsData ? findingsNeedingAttentionCount : '…'}
-          </Text>{' '}
-          <Text as="span" tone="muted" size="sm">
-            finding{findingsNeedingAttentionCount === 1 ? '' : 's'} needing attention
-          </Text>
-        </div>
-        <div className={styles.stat}>
-          <Text as="span" size="2xl" className={insightsData && assuranceItemsCount > 0 ? styles.statWarn : undefined}>
-            {insightsData ? assuranceItemsCount : '…'}
-          </Text>{' '}
-          <Text as="span" tone="muted" size="sm">
-            assurance item{assuranceItemsCount === 1 ? '' : 's'}
-          </Text>
-        </div>
-        <div className={styles.stat}>
-          <Text as="span" size="2xl">
-            {data.myOpenBranches.length}
-          </Text>{' '}
-          <Text as="span" tone="muted" size="sm">
-            open change{data.myOpenBranches.length === 1 ? '' : 's'} of mine
-          </Text>
-        </div>
-        {/* F4 (ADR-019 "Amended (F4, ...)"): the fifth stat — the standing
+        {/* The same doorway rule as the director door: a count that names a
+            problem filters the page to the items behind it. */}
+        <StatButton
+          count={insightsData ? findingsNeedingAttentionCount : '…'}
+          warn={insightsData !== null && findingsNeedingAttentionCount > 0}
+          label={`finding${findingsNeedingAttentionCount === 1 ? '' : 's'} needing attention`}
+          active={statFilter === 'findings'}
+          disabled={insightsData === null || findingsNeedingAttentionCount === 0}
+          onToggle={() => { setStatFilter(statFilter === 'findings' ? null : 'findings'); }}
+        />
+        <StatButton
+          count={insightsData ? assuranceItemsCount : '…'}
+          warn={insightsData !== null && assuranceItemsCount > 0}
+          label={`assurance item${assuranceItemsCount === 1 ? '' : 's'}`}
+          active={statFilter === 'assurance'}
+          disabled={insightsData === null || assuranceItemsCount === 0}
+          onToggle={() => { setStatFilter(statFilter === 'assurance' ? null : 'assurance'); }}
+        />
+        <StatButton
+          count={data.myOpenBranches.length}
+          label={`open change${data.myOpenBranches.length === 1 ? '' : 's'} of mine`}
+          active={statFilter === 'changes'}
+          disabled={data.myOpenBranches.length === 0}
+          onToggle={() => { setStatFilter(statFilter === 'changes' ? null : 'changes'); }}
+        />        {/* F4 (ADR-019 "Amended (F4, ...)"): the fifth stat — the standing
             duplicates report's own open-candidate count, real from here on
             (previously a permanent "wired to 0" placeholder line below the
             grid instead of a stat at all). */}
@@ -721,8 +739,23 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
         </div>
       </div>
 
+      {statFilter === 'changes' && changesBreakdown !== '' && (
+        <Text as="p" tone="muted" size="sm" className={styles.filterNote}>
+          {changesBreakdown}
+        </Text>
+      )}
+
+      {statFilter !== null && (
+        <div className={styles.filterClear}>
+          <Button variant="ghost" onClick={() => { setStatFilter(null); }}>
+            Show everything
+          </Button>
+        </div>
+      )}
+
       <div className={styles.columns}>
         <div className={styles.main}>
+          {showReviewQueue && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               Waiting for review
@@ -747,15 +780,21 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               <EmptyState>Nothing in review right now.</EmptyState>
             )}
           </Panel>
+          )}
 
-          <GoalsWithoutCapabilityNote modelId={modelId} goalsHref={`${modelHref}/goals`} />
-          <PrincipleDeparturesNote modelId={modelId} principlesHref={`${modelHref}/principles`} />
+          {statFilter === null && (
+            <>
+              <GoalsWithoutCapabilityNote modelId={modelId} goalsHref={`${modelHref}/goals`} />
+              <PrincipleDeparturesNote modelId={modelId} principlesHref={`${modelHref}/principles`} />
+            </>
+          )}
 
           {/* UI-principles §3 (2026-10-04, step 3): what's waiting on this
               user as an owner — their open decisions (overdue first) and
               the projects they're accountable for. In the main column,
               straight after the review queue, so a phone (where the side
               column stacks last) reaches them before the health findings. */}
+          {showMyWorkPanels && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               My projects
@@ -783,7 +822,7 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
                       {project.target_date !== null ? `target ${formatDate(project.target_date)} · ` : ''}
                       {formatProjectProgress(progress)}
                     </Text>
-                    <ProjectChildren modelHref={modelHref} children={projectChildren(project.id, data.allOpenBranches, data.allDecisions, data.options)} />
+                    <ProjectChildren modelHref={modelHref} projectHref={`${modelHref}/projects/${project.id}`} children={projectChildren(project.id, data.allOpenBranches, data.allDecisions, data.options)} />
                   </li>
                 ))}
               </ul>
@@ -794,15 +833,17 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               </Text>
             )}
           </Panel>
+          )}
 
+          {showMyWorkPanels && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
-              My decisions
+              Decisions outside a project
             </Text>
             {ownedDecisionsOutside.length === 0 ? (
               <EmptyState>No open decisions of yours.</EmptyState>
             ) : (
-              <ul className={styles.workCardGrid} aria-label="My decisions">
+              <ul className={styles.workCardGrid} aria-label="Decisions outside a project">
                 {shownOwnedDecisions.map(({ decision, overdue, projectTitle }) => (
                   <li key={decision.id} className={styles.workCard}>
                     <div className={styles.branchRow}>
@@ -829,10 +870,12 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               </Text>
             )}
           </Panel>
+          )}
 
+          {showMyWorkPanels && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
-              My changes
+              Changes outside a project or decision
             </Text>
             {standaloneChangeRows.length === 0 ? (
               <EmptyState>No open changes of yours outside a decision or project.</EmptyState>
@@ -856,7 +899,9 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               </ul>
             )}
           </Panel>
+          )}
 
+          {showHealthPanel && (
           <Panel data-testid="health-findings-panel">
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               Health findings
@@ -895,21 +940,30 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               </Text>
             ) : (
               <>
-                {findingGrid(gridHealthChecks)}
-                {infoHealthChecks.length > 0 && <div className={styles.infoRows}>{infoRows(infoHealthChecks)}</div>}
-                {clearChecksSection(clearHealthChecks)}
+                {showHealthFindings && (
+                  <>
+                    {findingGrid(gridHealthChecks)}
+                    {infoHealthChecks.length > 0 && <div className={styles.infoRows}>{infoRows(infoHealthChecks)}</div>}
+                    {clearChecksSection(clearHealthChecks)}
+                  </>
+                )}
 
                 {/* Item 5: Assurance keeps its own heading but uses the same
                     grid/info-rows shape as Health findings above. */}
-                <Text as="h3" size="lg" className={styles.subsectionTitle}>
-                  Assurance
-                </Text>
-                {findingGrid(gridAssuranceChecks)}
-                {infoRows(infoAssuranceChecks)}
-                {clearChecksSection(clearAssuranceChecks)}
+                {showAssurance && (
+                  <>
+                    <Text as="h3" size="lg" className={styles.subsectionTitle}>
+                      Assurance
+                    </Text>
+                    {findingGrid(gridAssuranceChecks)}
+                    {infoRows(infoAssuranceChecks)}
+                    {clearChecksSection(clearAssuranceChecks)}
+                  </>
+                )}
               </>
             )}
           </Panel>
+          )}
         </div>
 
         <div className={styles.side}>
@@ -943,6 +997,20 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   );
 }
 
+/** One headline count on My work: a big number and a muted label that together filter the page to what they counted — the same doorway the director door's "Where to focus" counters are. */
+function StatButton({ count, label, warn = false, active, disabled, onToggle }: { count: number | string; label: string; warn?: boolean; active: boolean; disabled: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className={styles.statButton} aria-pressed={active} aria-label={`${String(count)} ${label}`} disabled={disabled} onClick={onToggle}>
+      <Text as="span" size="2xl" className={warn ? styles.statWarn : undefined}>
+        {count}
+      </Text>
+      <Text as="span" tone="muted" size="sm" className={styles.statLabel}>
+        {label}
+      </Text>
+    </button>
+  );
+}
+
 /** The candidates of one decision, one level below it. A worked option links to its change; a candidate links to the decision. */
 function OptionList({ modelHref, options }: { modelHref: string; options: DecisionOptionRow[] }) {
   if (options.length === 0) return null;
@@ -961,44 +1029,48 @@ function OptionList({ modelHref, options }: { modelHref: string; options: Decisi
   );
 }
 
-/** What sits inside a project: its decisions (each with its option changes beneath), and changes linked straight to the project at the same level as the decisions. */
-function ProjectChildren({ modelHref, children }: { modelHref: string; children: ReturnType<typeof projectChildren> }) {
-  if (children.decisions.length === 0 && children.changes.length === 0) return null;
+/** How many of a project's own decisions its card names before "+N more" — a portfolio card shows what is waiting, not the whole tree. */
+const PROJECT_DECISIONS_SHOWN = 2;
+
+/**
+ * What sits inside a project on its card: its open decisions, at most two
+ * (`PROJECT_DECISIONS_SHOWN`), each a single line — plus the chosen-option
+ * state when one is being delivered. Candidate options belong on the
+ * decision page, and the changes are already counted in the progress line
+ * above, so neither is listed here: at portfolio level the card answers
+ * "what is waiting on me and what is late", not "what is in the tree".
+ */
+function ProjectChildren({ modelHref, projectHref, children }: { modelHref: string; projectHref: string; children: ReturnType<typeof projectChildren> }) {
+  if (children.decisions.length === 0) return null;
+  const shown = children.decisions.slice(0, PROJECT_DECISIONS_SHOWN);
+  const more = children.decisions.length - shown.length;
   return (
-    <ul className={styles.branchList} aria-label="Inside this project">
-      {children.decisions.map(({ decision, options, chosenPhrase }) => (
+    <ul className={styles.branchList} aria-label="Decisions in this project">
+      {shown.map(({ decision, options, chosenPhrase }) => (
         <li key={decision.id}>
-          <Text as="span" size="xs" tone="muted">
-            Decision:{' '}
-          </Text>
           <Link to={`${modelHref}/decisions/${decision.id}`}>
             <Text as="span" size="xs">
               {decision.title}
             </Text>
           </Link>
-          {chosenPhrase !== undefined && options[0] !== undefined ? (
+          {chosenPhrase !== undefined && options[0] !== undefined && (
             <span data-testid="home-chosen-option">
               <Text as="p" size="xs" tone="muted">
                 Option chosen: {options[0].title}, {chosenPhrase}
               </Text>
             </span>
-          ) : (
-            <OptionList modelHref={modelHref} options={options} />
           )}
         </li>
       ))}
-      {children.changes.map((c) => (
-        <li key={c.id}>
-          <Text as="span" size="xs" tone="muted">
-            Change:{' '}
-          </Text>
-          <Link to={`${modelHref}/changes/${c.id}`}>
-            <Text as="span" size="xs">
-              {c.title ?? c.name}
+      {more > 0 && (
+        <li>
+          <Link to={projectHref}>
+            <Text as="span" size="xs" tone="muted">
+              +{more} more {more === 1 ? 'decision' : 'decisions'} →
             </Text>
           </Link>
         </li>
-      ))}
+      )}
     </ul>
   );
 }

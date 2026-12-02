@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ElementsHeadRow } from '../../contracts/rows';
 import type { CapabilityTileData } from '../../db/modelHome';
 import type { DecisionRow } from '../../db/types';
-import { computeTileInHand, isNothingInHand } from './tileInHand';
+import { computeTileInHand, isNothingInHand, NOTHING_IN_HAND } from './tileInHand';
 
 function capability(id: string, parentId: string | null = null): ElementsHeadRow {
   return { element_id: id, element_type: 'capability', name: id, parent_id: parentId, attributes: {}, exists_delta_id: `delta-${id}` };
@@ -65,7 +65,10 @@ describe('computeTileInHand', () => {
     const tiles = [tile('revenues'), tile('waste')];
     const result = computeTileInHand(tiles, CAPABILITIES, [{ elementId: 'invoicing', projectId: 'p1', projectTitle: 'Revenues replacement' }], [], []);
     expect(result.get('revenues')?.projects).toEqual([{ id: 'p1', title: 'Revenues replacement' }]);
-    expect(isNothingInHand(result.get('waste') ?? { projects: [], decisions: [] })).toBe(true);
+    // Scoped to a capability beneath the tile, so it covers the tile as a
+    // whole, not just one system's row.
+    expect(result.get('revenues')?.capabilityCovered).toBe(true);
+    expect(isNothingInHand(result.get('waste') ?? NOTHING_IN_HAND)).toBe(true);
   });
 
   it("names a project scoped to a system the tile is exposed by, but not one scoped to a merely supporting system", () => {
@@ -83,6 +86,27 @@ describe('computeTileInHand', () => {
       [],
     );
     expect(result.get('revenues')?.projects.map((p) => p.id)).toEqual(['p-replace']);
+    // Named through a system, so it covers that system's row only.
+    expect([...(result.get('revenues')?.systemsInHand ?? [])]).toEqual(['northgate']);
+    expect(result.get('revenues')?.capabilityCovered).toBe(false);
+  });
+
+  it('records each exposed system a project names separately — one covered system never stands for another', () => {
+    const a = system('sys-a');
+    const b = system('sys-b');
+    const tiles = [tile('revenues', { exposedSystems: [a, b], supportingSystems: [a, b] })];
+    const result = computeTileInHand(tiles, CAPABILITIES, [{ elementId: 'sys-a', projectId: 'p-a', projectTitle: 'Replace A' }], [], []);
+    expect(result.get('revenues')?.systemsInHand.has('sys-a')).toBe(true);
+    expect(result.get('revenues')?.systemsInHand.has('sys-b')).toBe(false);
+    expect(result.get('revenues')?.capabilityCovered).toBe(false);
+  });
+
+  it('counts an open decision linked to a capability as covering the tile, not just a system row', () => {
+    const tiles = [tile('revenues', { exposedSystems: [system('sys-a')] })];
+    const decisions = [decision('d-cap', { title: 'Retire the billing stack?' })];
+    const result = computeTileInHand(tiles, CAPABILITIES, [], [{ decisionId: 'd-cap', elementId: 'billing' }], decisions);
+    expect(result.get('revenues')?.capabilityCovered).toBe(true);
+    expect(result.get('revenues')?.systemsInHand.size).toBe(0);
   });
 
   it('names an open decision linked to the tile; a decided or cancelled one never', () => {
@@ -126,5 +150,7 @@ describe('computeTileInHand', () => {
     const result = computeTileInHand([tile('revenues'), tile('waste')], CAPABILITIES, [], [], []);
     expect([...result.keys()].sort()).toEqual(['revenues', 'waste']);
     for (const inHand of result.values()) expect(isNothingInHand(inHand)).toBe(true);
+    expect([...(result.get('revenues')?.systemsInHand ?? [])]).toEqual([]);
+    expect(result.get('revenues')?.capabilityCovered).toBe(false);
   });
 });

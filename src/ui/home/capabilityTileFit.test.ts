@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Importance } from '../../contracts/delta';
 import type { CapabilityTileData } from '../../db/modelHome';
-import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileSeverity, weakFitPillTone } from './capabilityTileFit';
+import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileMatchesFocus, tileSeverity, weakFitPillTone } from './capabilityTileFit';
 import type { ElementsHeadRow } from '../../contracts/rows';
 
 function capability(id: string, name = `Capability ${id}`): ElementsHeadRow {
@@ -31,7 +31,7 @@ describe('isCapabilityTileWeak (F6.1: display rule only, fit stays out of tone p
   });
 
   it('is weak when a capability rolls up to poor fit, even though tone is ok', () => {
-    expect(isCapabilityTileWeak({ tone: 'ok', weakFitCapabilities: [capability('cap-1')] })).toBe(true);
+    expect(isCapabilityTileWeak({ tone: 'ok', weakFitCapabilities: [{ capability: capability('cap-1'), rating: 'poor' }] })).toBe(true);
   });
 
   it('is not weak when tone is ok and nothing is rated poor (good/adequate/unrated all read as healthy)', () => {
@@ -39,7 +39,29 @@ describe('isCapabilityTileWeak (F6.1: display rule only, fit stays out of tone p
   });
 
   it('is weak when both tone and fit flag it (a mixed domain)', () => {
-    expect(isCapabilityTileWeak({ tone: 'neutral', weakFitCapabilities: [capability('cap-1')] })).toBe(true);
+    expect(isCapabilityTileWeak({ tone: 'neutral', weakFitCapabilities: [{ capability: capability('cap-1'), rating: 'adequate' }] })).toBe(true);
+  });
+});
+
+describe('tileMatchesFocus (the counters are filters, not a partition)', () => {
+  const withFit = (rating: 'poor' | 'adequate'): CapabilityTileData['weakFitCapabilities'] => [{ capability: capability('c'), rating }];
+
+  it('exposed counts warn and info, matching the first counter', () => {
+    expect(tileMatchesFocus({ tone: 'warn', weakFitCapabilities: [] }, 'exposed')).toBe(true);
+    expect(tileMatchesFocus({ tone: 'info', weakFitCapabilities: [] }, 'exposed')).toBe(true);
+    expect(tileMatchesFocus({ tone: 'neutral', weakFitCapabilities: [] }, 'exposed')).toBe(false);
+    expect(tileMatchesFocus({ tone: 'ok', weakFitCapabilities: [] }, 'exposed')).toBe(false);
+  });
+
+  it('unrecorded is the neutral tone only', () => {
+    expect(tileMatchesFocus({ tone: 'neutral', weakFitCapabilities: [] }, 'unrecorded')).toBe(true);
+    expect(tileMatchesFocus({ tone: 'warn', weakFitCapabilities: [] }, 'unrecorded')).toBe(false);
+  });
+
+  it('fit matches any tile with a poor or adequate capability, whatever its tone', () => {
+    expect(tileMatchesFocus({ tone: 'ok', weakFitCapabilities: withFit('poor') }, 'fit')).toBe(true);
+    expect(tileMatchesFocus({ tone: 'warn', weakFitCapabilities: withFit('adequate') }, 'fit')).toBe(true);
+    expect(tileMatchesFocus({ tone: 'warn', weakFitCapabilities: [] }, 'fit')).toBe(false);
   });
 });
 

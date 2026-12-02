@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BranchRow, DecisionOptionRow, DecisionRow, ProjectRow } from '../../db/types';
-import { buildMyWorkRows, myWorkDetail } from './myWork';
+import { buildMyWorkRows, myChangesBreakdown, myWorkDetail } from './myWork';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const branch = (n: number, over: Partial<BranchRow> = {}) => ({ id: id(n), name: `b${String(n)}`, title: `Change ${String(n)}`, status: 'draft', project_id: null, ...over }) as BranchRow;
@@ -37,5 +37,22 @@ describe('buildMyWorkRows', () => {
   it('says a lone change is on its own', () => {
     const rows = buildMyWorkRows([branch(9)], [], [], []);
     expect(myWorkDetail(rows[0] as never)).toMatch(/on its own/);
+  });
+});
+
+describe('myChangesBreakdown', () => {
+  it('accounts for every open change by where it sits', () => {
+    const rows = buildMyWorkRows(
+      [branch(1, { project_id: id(100) }), branch(2), branch(3), branch(4), branch(5)],
+      [decision(200), decision(201, { project_id: id(100) })],
+      [project(100)],
+      [option(id(200), id(2), 'Change 2'), option(id(200), id(3), 'Change 3'), option(id(201), id(4), 'Change 4')],
+    );
+    expect(myChangesBreakdown(rows)).toBe('2 inside your projects · 2 inside your decisions · 1 on its own');
+  });
+
+  it('leaves out the parts that are empty', () => {
+    expect(myChangesBreakdown(buildMyWorkRows([branch(9)], [], [], []))).toBe('1 on its own');
+    expect(myChangesBreakdown([])).toBe('');
   });
 });

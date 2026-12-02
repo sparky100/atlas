@@ -35,16 +35,16 @@ test('My work lists the project, not the decision options inside it', async ({ p
   // The project is listed once, under My projects; its decision and option are not listed again on their own.
   const projects = page.getByRole('list', { name: 'My projects' });
   await expect(projects.getByRole('link', { name: 'Meet Housing Repairs', exact: true })).toHaveCount(1);
-  // The hierarchy is project, decision, change: the decision sits inside the project and its option inside the decision.
-  const inside = projects.getByRole('list', { name: 'Inside this project' });
+  // The card names the project and its open decisions (at most two); a
+  // decision's options live on the decision page, not on the portfolio card.
+  const inside = projects.getByRole('list', { name: 'Decisions in this project' });
   await expect(inside.getByRole('link', { name: 'How should we meet Housing Repairs?' })).toHaveCount(1);
-  await expect(inside.getByRole('list', { name: 'Options' }).getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(1);
-  await expect(page.getByRole('list', { name: 'My decisions' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
+  await expect(page.getByRole('list', { name: 'Decisions outside a project' })).toHaveCount(0);
   // Projects come before decisions on the page.
   const order = await page.getByRole('heading', { level: 2 }).allTextContents();
   expect(order.indexOf('My projects')).toBeGreaterThanOrEqual(0);
-  expect(order.indexOf('My projects')).toBeLessThan(order.indexOf('My decisions'));
+  expect(order.indexOf('My projects')).toBeLessThan(order.indexOf('Decisions outside a project'));
 
   // The Work overview lists the same open items: the project, not its decision or option.
   await clickNavItem(page, 'Work');

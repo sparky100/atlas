@@ -205,7 +205,7 @@ describe('buildCapabilityTiles', () => {
       const systemsById = new Map([['sys-1', sys]]);
       const caps = [capability('cap-1')];
       const tiles = buildCapabilityTiles(caps, caps, [supportsEdge('sys-1', 'cap-1', { role: 'primary', fitForPurpose: 'poor' })], systemsById, [], new Set());
-      expect(tiles[0]?.weakFitCapabilities.map((c) => c.element_id)).toEqual(['cap-1']);
+      expect(tiles[0]?.weakFitCapabilities.map((c) => c.capability.element_id)).toEqual(['cap-1']);
       expect(tiles[0]?.weakFitAllReplacementPlanned).toBe(false);
     });
 
@@ -214,7 +214,7 @@ describe('buildCapabilityTiles', () => {
       const systemsById = new Map([['sys-1', sys]]);
       const caps = [capability('cap-1')];
       const tiles = buildCapabilityTiles(caps, caps, [supportsEdge('sys-1', 'cap-1', { role: 'secondary', fitForPurpose: 'poor' })], systemsById, [], new Set());
-      expect(tiles[0]?.weakFitCapabilities.map((c) => c.element_id)).toEqual(['cap-1']);
+      expect(tiles[0]?.weakFitCapabilities.map((c) => c.capability.element_id)).toEqual(['cap-1']);
     });
 
     it('does not flag a capability whose fit is good, or unrated', () => {
@@ -233,8 +233,13 @@ describe('buildCapabilityTiles', () => {
       const caps = [parent, { ...capability('cap-a'), parent_id: 'cap-p' }, { ...capability('cap-b'), parent_id: 'cap-p' }];
       const edges = [supportsEdge('sys-1', 'cap-a', { fitForPurpose: 'adequate' }), supportsEdge('sys-1', 'cap-b', { fitForPurpose: 'poor' })];
       const tiles = buildCapabilityTiles([parent], caps, edges, systemsById, [], new Set());
-      expect(tiles[0]?.weakFitCapabilities.map((c) => c.element_id).sort()).toEqual(['cap-a', 'cap-b']);
+      expect(tiles[0]?.weakFitCapabilities.map((c) => c.capability.element_id).sort()).toEqual(['cap-a', 'cap-b']);
       expect(tiles[0]?.adequateFitCount).toBe(1);
+      // Each name carries its own rating, so the tile can say which one is adequate.
+      expect(tiles[0]?.weakFitCapabilities.map((c) => [c.capability.element_id, c.rating])).toEqual([
+        ['cap-a', 'adequate'],
+        ['cap-b', 'poor'],
+      ]);
     });
 
     it('a mixed subtree flags only its own poor-rated descendant, not the whole subtree', () => {
@@ -244,7 +249,7 @@ describe('buildCapabilityTiles', () => {
       const systemsById = new Map([['sys-1', system('sys-1', 'active')]]);
       const edges = [supportsEdge('sys-1', 'cap-l2-good', { fitForPurpose: 'good' }), supportsEdge('sys-1', 'cap-l2-poor', { fitForPurpose: 'poor' })];
       const tiles = buildCapabilityTiles([l1], [l1, l2Good, l2Poor], edges, systemsById, [], new Set());
-      expect(tiles[0]?.weakFitCapabilities.map((c) => c.element_id)).toEqual(['cap-l2-poor']);
+      expect(tiles[0]?.weakFitCapabilities.map((c) => c.capability.element_id)).toEqual(['cap-l2-poor']);
     });
 
     it('weakFitAllReplacementPlanned is true only once every poor-fit edge has its own planned replacement recorded', () => {
