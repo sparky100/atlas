@@ -8,6 +8,7 @@ export type DecisionStage = 'add' | 'compare' | 'choosing' | 'settled';
 
 export interface DecisionStageInput {
   status: 'proposed' | 'accepted' | 'rejected' | 'superseded';
+  /** Whether an outcome is written. Does not change the stage: it only changes what the card asks for. */
   hasOutcome: boolean;
   /** Options other than the "stay as we are" baseline. */
   optionCount: number;
@@ -18,7 +19,8 @@ export interface DecisionStageInput {
 export function decisionStage(i: DecisionStageInput): DecisionStage {
   if (i.status !== 'proposed') return 'settled';
   if (i.choosing) return 'choosing';
-  if (!i.hasOutcome || i.optionCount === 0) return 'add';
+  // A missing outcome is the card's job to ask for; it must not hide options that already exist.
+  if (i.optionCount === 0) return 'add';
   return 'compare';
 }
 

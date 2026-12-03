@@ -3,9 +3,9 @@ import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection
 
 describe('decisionStage', () => {
   const base = { status: 'proposed' as const, hasOutcome: true, optionCount: 3, choosing: false };
-  it('is add until there is an outcome and an option', () => {
-    expect(decisionStage({ ...base, hasOutcome: false })).toBe('add');
+  it('is add until there is an option; a missing outcome does not hide existing options', () => {
     expect(decisionStage({ ...base, optionCount: 0 })).toBe('add');
+    expect(decisionStage({ ...base, hasOutcome: false })).toBe('compare');
   });
   it('is compare with options, choosing while the confirm panel is open, settled once decided', () => {
     expect(decisionStage(base)).toBe('compare');
