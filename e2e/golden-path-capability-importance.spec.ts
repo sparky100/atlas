@@ -3,7 +3,7 @@
  * both 1280 and 390 like every `golden-path-*` spec: set `importance` on a
  * couple of capabilities (a third left unset), see Director home's own
  * weak-tile order change to match (high first, unset last), and see the
- * gentle "Importance not set" prompt on the unset one.
+ * one-line "has no importance set" summary above the tiles.
  *
  * A capability with no supporting systems at all already reads as a weak
  * ("neutral") tile (`isCapabilityTileWeak`) — no need to retire anything to
@@ -71,8 +71,9 @@ test('setting importance on weak capabilities reorders Director home\'s weak til
   expect(lowIndex).toBeGreaterThan(highIndex);
   expect(unsetIndex).toBeGreaterThan(lowIndex);
 
-  // The gentle prompt shows only on the unset, flagged tile.
-  await expect(page.getByText('Importance not set')).toBeVisible();
+  // What is not recorded is said once above the tiles, not on each tile.
+  await expect(page.getByTestId('unrecorded-facts-summary')).toContainText('1 has no importance set');
+  await expect(page.getByText('Importance not set')).toHaveCount(0);
 
   // No horizontal overflow (meaningful at 390).
   const hasHorizontalOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);

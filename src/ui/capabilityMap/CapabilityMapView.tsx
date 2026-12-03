@@ -215,10 +215,18 @@ export function CapabilityMapView({
   const enablesCountById = new Map<UUID, number>();
   for (const edge of enablesEdges) enablesCountById.set(edge.from_element_id, (enablesCountById.get(edge.from_element_id) ?? 0) + 1);
 
+  // When no group has an owner recorded, flagging every one makes none stand out: say it once above the map instead (Simon, 2026-12-03). With a mix, each unowned group is still marked.
+  const noGroupOwned = tree.l1.length > 1 && tree.l1.every((column) => !computeCapabilityRollup(column.capability, capabilities, capabilitiesById, supportsEdges, selfOwnedIds).isOwned);
+
   return (
     <ChangedByDateContext.Provider value={changedCapabilityIds ?? NO_CHANGES}>
     <GoalFocusContext.Provider value={goalCapabilityIds ?? null}>
     <div>
+      {noGroupOwned && (
+        <Text as="p" tone="muted" size="sm" data-testid="no-owner-rollup">
+          No owner is recorded for any of these {tree.l1.length} groups. Open a group to add one.
+        </Text>
+      )}
       {tree.l1.length > 0 && (
         <div className={styles.domains} role="list" aria-label="Capability domains">
           {tree.l1.map((column, index) => (
@@ -247,6 +255,7 @@ export function CapabilityMapView({
               onCommentMarkerClick={onCommentMarkerClick}
               onInspectClick={onInspectClick}
               enablesCountById={enablesCountById}
+              showOwnerFlag={!noGroupOwned}
             />
           ))}
         </div>
@@ -390,6 +399,7 @@ function DomainSection({
   onCommentMarkerClick,
   onInspectClick,
   enablesCountById,
+  showOwnerFlag,
 }: {
   column: L1Column;
   colourBy: ColourByMode;
@@ -415,6 +425,8 @@ function DomainSection({
   onCommentMarkerClick: ((capabilityId: UUID) => void) | undefined;
   onInspectClick: ((capabilityId: UUID) => void) | undefined;
   enablesCountById: ReadonlyMap<UUID, number>;
+  /** False when the map says once that no group has an owner, so the group does not repeat it. */
+  showOwnerFlag: boolean;
 }) {
   const panelId = useId();
   // Capability rollup (Sprint U4-2, "capability rollup", decided): a
@@ -474,7 +486,7 @@ function DomainSection({
         </Text>
         {/* Coverage mode's own aggregate label is always this same "capabilities supported"/"no capabilities supported" non-value — already fully covered by the fraction/mini-bar/count above, so it's never shown for that one mode; every other colour-by mode's label is a real, distinct fact (a lifecycle stage, "exposed", a criticality level, an OT-share fraction, a fit rating) and still shows here. */}
         {colourBy !== 'metric:supportingSystemCount' && (aggregateColour.tone !== undefined || aggregateColour.amount !== undefined) && aggregateColour.label !== undefined && <FactIndicator tone={aggregateColour.tone} amount={aggregateColour.amount} label={aggregateColour.label} />}
-        {!rollup.isOwned && <FactIndicator tone="warn" label="no owner recorded" />}
+        {showOwnerFlag && !rollup.isOwned && <FactIndicator tone="warn" label="no owner recorded" />}
         {servingGoal > 0 && (
           <Text as="span" size="sm" className={styles.goalMark}>
             {servingGoal === 1 ? '1 serves this goal' : `${String(servingGoal)} serve this goal`}

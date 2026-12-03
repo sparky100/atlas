@@ -17,7 +17,7 @@ import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding
 import { StartDecisionLink } from '../decisions/StartDecisionLink';
 import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
 import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
-import { capabilityMetaLine } from './capabilityImportance';
+import { capabilityMetaLine, unrecordedFactsSummary } from './capabilityImportance';
 import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileMatchesFocus, tileSeverity, weakFitPillTone, type FocusFilter } from './capabilityTileFit';
 import { ValueStreamsOutcomeView } from '../valueStreams/ValueStreamsOutcomeView';
 import { canStartDecision } from '../orgs/useMembership';
@@ -178,6 +178,11 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
               />
             </div>
 
+            {unrecordedFactsSummary(shownTiles) !== '' && (
+              <Text as="p" tone="muted" size="sm" data-testid="unrecorded-facts-summary">
+                {unrecordedFactsSummary(shownTiles)}
+              </Text>
+            )}
             {weakTiles.length === 0 && (
               <Text as="p" tone="muted" size="sm">
                 No capability needs attention. The capability map shows all of them.
@@ -579,7 +584,7 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
   // precondition for acting on anything below it ("who do I chase for the
   // renewal?"), and it is a record-keeping gap, not a finding with an action
   // — so it never sits in the issue rows with the retiring system.
-  const metaLine = capabilityMetaLine({ importance: tile.importance, emphasised, isOwned: tile.isOwned });
+  const metaLine = capabilityMetaLine({ importance: tile.importance });
   const content = (
     <>
       <span className={styles.statusBar} data-tone={severity.tone} aria-hidden="true" />

@@ -31,18 +31,22 @@ export function importanceLabel(importance: Importance | null): string {
 }
 
 /**
- * The tile's one faint meta line: the importance (or its "not set" prompt)
- * and, on a flagged tile whose capability has no owner, "No owner recorded"
- * — the two are the same kind of statement ("a fact about this capability
- * nobody has recorded yet"), so they share one line above the tile's
- * problems rather than the owner sitting in the problem list, where it read
- * as another finding with an action to start. Empty when the tile has
- * nothing to say: a healthy tile shows its real importance level but never
- * the owner nudge (missing owners are My work's finding — UI-principles §3).
+ * The tile's one faint meta line: a real importance level, nothing else.
+ * "Importance not set" and "No owner recorded" used to repeat on every
+ * flagged tile, which hid the tiles with real problems; Overview now says
+ * once, above the tiles, how many have neither (`unrecordedFactsSummary`).
  */
-export function capabilityMetaLine(input: { importance: Importance | null; emphasised: boolean; isOwned: boolean }): string {
+export function capabilityMetaLine(input: { importance: Importance | null }): string {
+  return input.importance === null ? '' : importanceLabel(input.importance);
+}
+
+/** One line for the whole set of flagged tiles — what nobody has recorded yet — or `''` when everything is recorded. */
+export function unrecordedFactsSummary(tiles: readonly { importance: Importance | null; isOwned: boolean }[]): string {
+  const noImportance = tiles.filter((t) => t.importance === null).length;
+  const noOwner = tiles.filter((t) => !t.isOwned).length;
   const parts: string[] = [];
-  if (input.importance !== null || input.emphasised) parts.push(importanceLabel(input.importance));
-  if (input.emphasised && !input.isOwned) parts.push('No owner recorded');
-  return parts.join(' · ');
+  if (noImportance > 0) parts.push(`${String(noImportance)} ${noImportance === 1 ? 'has' : 'have'} no importance set`);
+  if (noOwner > 0) parts.push(`${String(noOwner)} ${noOwner === 1 ? 'has' : 'have'} no owner recorded`);
+  if (parts.length === 0) return '';
+  return `Of the ${String(tiles.length)} below, ${parts.join(' and ')}.`;
 }
