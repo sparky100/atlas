@@ -775,10 +775,12 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
                   </Text>
                 </Link>
                 {!canApproveOrMergeRequest(role) && (
-                  <Text as="span" tone="muted" size="sm" data-testid="overdue-who-can-act">
+                  <span data-testid="overdue-who-can-act">
                     {' '}
-                    Only an owner or architect can approve{approverNames.length > 0 ? `: ${approverNames.join(', ')}` : ''}.
-                  </Text>
+                    <Text as="span" tone="muted" size="sm">
+                      Only an owner or architect can approve{approverNames.length > 0 ? `: ${approverNames.join(', ')}` : ''}.
+                    </Text>
+                  </span>
                 )}
               </p>
             )}

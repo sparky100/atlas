@@ -44,7 +44,8 @@ test('My work lists the project, not the decision options inside it', async ({ p
   // Projects come before decisions on the page.
   const order = await page.getByRole('heading', { level: 2 }).allTextContents();
   expect(order.indexOf('My projects')).toBeGreaterThanOrEqual(0);
-  expect(order.indexOf('My projects')).toBeLessThan(order.indexOf('Decisions outside a project'));
+  // Empty boxes are hidden, so there is no decisions box at all here.
+  expect(order).not.toContain('Decisions outside a project');
 
   // The Work overview lists the same open items: the project, not its decision or option.
   await clickNavItem(page, 'Work');

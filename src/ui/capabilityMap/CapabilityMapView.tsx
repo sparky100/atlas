@@ -223,9 +223,11 @@ export function CapabilityMapView({
     <GoalFocusContext.Provider value={goalCapabilityIds ?? null}>
     <div>
       {noGroupOwned && (
-        <Text as="p" tone="muted" size="sm" data-testid="no-owner-rollup">
-          No owner is recorded for any of these {tree.l1.length} groups. Open a group to add one.
-        </Text>
+        <div data-testid="no-owner-rollup">
+          <Text as="p" tone="muted" size="sm">
+            No owner is recorded for any of these {tree.l1.length} groups. Open a group to add one.
+          </Text>
+        </div>
       )}
       {tree.l1.length > 0 && (
         <div className={styles.domains} role="list" aria-label="Capability domains">

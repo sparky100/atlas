@@ -121,7 +121,8 @@ test('front doors and browse: both doors render for a seeded model, switching pe
 
   // The org's creator is its owner, so the default door is architect
   // (UI-principles §3: "Owners and Architects get the architect door").
-  await expect(page.getByRole('heading', { name: 'My projects' })).toBeVisible();
+  // Nothing of the owner's own is in hand, so My work shows its one prompt rather than empty boxes.
+  await expect(page.getByText('Nothing of yours is in hand yet.')).toBeVisible();
 
   // Switching to the director door renders the weakness grid (Handoff 7d):
   // the exposed capability's own tile, naming the retiring system that

@@ -179,9 +179,11 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
             </div>
 
             {unrecordedFactsSummary(shownTiles) !== '' && (
-              <Text as="p" tone="muted" size="sm" data-testid="unrecorded-facts-summary">
-                {unrecordedFactsSummary(shownTiles)}
-              </Text>
+              <div data-testid="unrecorded-facts-summary">
+                <Text as="p" tone="muted" size="sm">
+                  {unrecordedFactsSummary(shownTiles)}
+                </Text>
+              </div>
             )}
             {weakTiles.length === 0 && (
               <Text as="p" tone="muted" size="sm">
