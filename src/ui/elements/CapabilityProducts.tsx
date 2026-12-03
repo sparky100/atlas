@@ -60,7 +60,7 @@ function Entry({ entry, makeOption, modelElements }: { entry: CitableCatalogueEn
  * options: each product then gets "Make it an option" (Simon, 2026-11-25:
  * "listing the products doesn't help create an option").
  */
-export function CapabilityProducts({ templateRef, title = 'Products that can support this', makeOption, modelId = null }: { templateRef: string | null; title?: string; makeOption?: MakeProductOptionProps | undefined; modelId?: string | null }) {
+export function CapabilityProducts({ templateRef, title = 'Products that can support this', makeOption, modelId = null, section }: { templateRef: string | null; title?: string; makeOption?: MakeProductOptionProps | undefined; modelId?: string | null; /** When given, the parent owns open/closed (the decision page remembers it). */ section?: { open: boolean; onOpenChange: (open: boolean) => void } }) {
   const modelElements = useModelElementNames(modelId);
   const match = useQuery({
     queryKey: ['capabilityCatalogueMatch', templateRef],
@@ -83,7 +83,7 @@ export function CapabilityProducts({ templateRef, title = 'Products that can sup
   if (entries.data === undefined || entries.data.length === 0) return null;
   return (
     <Panel data-testid="capability-products">
-      <CollapsibleSection title={title} defaultOpen>
+      <CollapsibleSection title={title} meta={`${String(entries.data.length)} products`} defaultOpen {...(section !== undefined ? { open: section.open, onOpenChange: section.onOpenChange } : {})}>
         <Text as="p" size="sm" tone="muted">
           Reviewed products from the published catalogue, for a replacement or build option. They are candidates, not a procurement decision.
         </Text>

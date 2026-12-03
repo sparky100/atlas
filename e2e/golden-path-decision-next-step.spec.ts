@@ -42,7 +42,25 @@ test('a decision tells the owner what to do next, and Home says it is open', asy
   }
   await expect(card).toContainText('Choose an option');
   await expect(card).toContainText('0 of 2 options rated');
-  await expect(card.getByRole('button', { name: 'Review what changes' })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Go to the options' })).toBeVisible();
+  // The card comes before the outcome, and its button opens Options even if it was closed.
+  const cardFirst = await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="decision-next-step"]');
+    const o = document.querySelector('[data-testid="decision-outcome"]');
+    return c !== null && o !== null && Boolean(c.compareDocumentPosition(o) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  expect(cardFirst).toBe(true);
+  await page.locator('#decision-options').getByRole('button', { name: /^Options/ }).click();
+  await expect(page.locator('#decision-compare')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Go to the options' }).click();
+  await expect(page.locator('#decision-compare')).toBeVisible();
+  // Closed on purpose stays closed after a reload (per person, per decision, in this browser).
+  await page.locator('#decision-options').getByRole('button', { name: /^Options/ }).click();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
+  await expect(page.locator('#decision-compare')).toHaveCount(0);
+  await card.getByRole('button', { name: 'Go to the options' }).click();
+  await expect(page.locator('#decision-compare')).toBeVisible();
   // The comparison leads with whether each option reaches the outcome.
   await expect(page.locator('#decision-compare').getByText('Reaches the outcome').first()).toBeVisible();
   // Read the option, then its effect, then the optional AI questions.

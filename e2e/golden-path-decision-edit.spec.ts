@@ -18,7 +18,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What to replce BW with' })).toBeVisible();
   await expect(page.getByText('No context recorded.')).toBeVisible();
-  await page.getByRole('button', { name: /Concerns/ }).click();
+  // Concerns starts open while it is empty, so the picker is already there.
   await expect(page.getByPlaceholder(/Add a capability or system this decision concerns/)).toBeVisible();
 
   // Fix the title, add context and a needed-by date.

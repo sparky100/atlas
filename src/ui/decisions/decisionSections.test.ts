@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection, optionsSummary } from './decisionSections';
+
+describe('decisionStage', () => {
+  const base = { status: 'proposed' as const, hasOutcome: true, optionCount: 3, choosing: false };
+  it('is add until there is an outcome and an option', () => {
+    expect(decisionStage({ ...base, hasOutcome: false })).toBe('add');
+    expect(decisionStage({ ...base, optionCount: 0 })).toBe('add');
+  });
+  it('is compare with options, choosing while the confirm panel is open, settled once decided', () => {
+    expect(decisionStage(base)).toBe('compare');
+    expect(decisionStage({ ...base, choosing: true })).toBe('choosing');
+    expect(decisionStage({ ...base, status: 'accepted' })).toBe('settled');
+  });
+});
+
+describe('decisionSectionDefault', () => {
+  it('opens Options and What each option changes together while comparing, never effects without options', () => {
+    expect(decisionSectionDefault('options', 'compare', { concernCount: 3 })).toBe(true);
+    expect(decisionSectionDefault('effects', 'compare', { concernCount: 3 })).toBe(true);
+    expect(decisionSectionDefault('effects', 'add', { concernCount: 3 })).toBe(false);
+  });
+  it('opens Products only while adding options', () => {
+    expect(decisionSectionDefault('products', 'add', { concernCount: 1 })).toBe(true);
+    expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(false);
+  });
+  it('opens Concerns only while empty', () => {
+    expect(decisionSectionDefault('concerns', 'compare', { concernCount: 0 })).toBe(true);
+    expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);
+  });
+  it('closes everything once settled', () => {
+    for (const id of ['concerns', 'options', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+  });
+});
+
+describe('nextStepSection', () => {
+  it('points choosing and comparing at Options, not at the effects', () => {
+    expect(nextStepSection('choose')).toBe('options');
+    expect(nextStepSection('compare')).toBe('options');
+    expect(nextStepSection('add-outcome')).toBeNull();
+  });
+});
+
+describe('summaries', () => {
+  it('says facts, not a bare count', () => {
+    expect(optionsSummary({ total: 7, compared: 6, rated: 2 })).toBe('(7) 2 rated');
+    expect(optionsSummary({ total: 1, compared: 0, rated: 0 })).toBe('(1)');
+    expect(concernsSummary(['A', 'B', 'C', 'D'], 0)).toBe('(4) A · B · C · and 1 more');
+    expect(concernsSummary(['A'], 1)).toBe('(2) A · 1 no longer in the live model');
+  });
+});
