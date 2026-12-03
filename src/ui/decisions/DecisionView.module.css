@@ -176,8 +176,9 @@
   gap: var(--space-2);
   margin: var(--space-3) 0;
   padding: var(--space-2) var(--space-3);
-  border-left: 3px solid var(--border-strong);
-  background: var(--bg-subtle);
+  border-left: 4px solid var(--accent);
+  background: var(--hint-bg);
+  border-radius: var(--radius-md);
 }
 .nextStep p { margin: 0; }
 .mobileChangeCards { display: none; }
