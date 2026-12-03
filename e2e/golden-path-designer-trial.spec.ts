@@ -14,6 +14,7 @@
  * `src/contracts/trialAllowance.test.ts`), that the Designer's suggestions are
  * good, or that a business user finds the path unaided.
  */
+import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -94,11 +95,11 @@ test('with no key: the trial is offered, counts down as it is used, and a run fi
   await expect(page.getByTestId('designer-hint')).toContainText('Draft options with the Designer');
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
 
-  await expect(page.getByTestId('designer-trial-line')).toContainText('Free trial: 3 drafts left');
+  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(TRIAL_RUNS - 2)} drafts left`);
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
-  await expect(page.getByTestId('designer-trial-line')).toContainText('Free trial: 2 drafts left');
+  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(TRIAL_RUNS - 3)} drafts left`);
   await expect(page.getByText(/tokens in|lookups/)).toHaveCount(0);
   await noOverflow(page);
 });
@@ -107,7 +108,7 @@ test('with no key and the trial used up: the Designer is not offered, the page s
   test.slow();
   await toDecisionFormFromFinding(page, 'trialspent');
   await agentsOnNoKey(page);
-  await trialRunsUsed(page, 5);
+  await trialRunsUsed(page, TRIAL_RUNS);
   await page.reload();
 
   const health = page.getByTestId('health-findings-panel');
