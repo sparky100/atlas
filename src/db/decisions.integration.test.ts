@@ -816,11 +816,21 @@ describe('decisions/decision_links/decision_arguments/assumptions/evidence again
       const decision = await createDecision(alice.client, { id: randomUUID(), orgId, modelId, title: 'Sign me', statement: 'context', outcome: 'Sign-off recorded before go-ahead', ownerId: alice.id, createdBy: alice.id });
       const first = await freezeDecisionPack(alice.client, decision.id, '# ADR: Sign me\n\nFirst.', null);
 
-      // Rule P2: while alice is the only owner or architect, she may sign the pack she froze (named and dated on the row).
-      const soloDecision = await createDecision(alice.client, { id: randomUUID(), orgId, modelId, title: 'Sign me alone', statement: 'context', outcome: 'Sole approver can sign', ownerId: alice.id, createdBy: alice.id });
-      const soloPack = await freezeDecisionPack(alice.client, soloDecision.id, '# ADR: Solo\n\nOnly approver.', null);
-      const soloSigned = await recordDecisionApproval(alice.client, { packId: soloPack.id, lens: 'business_owner', verdict: 'approve' });
-      expect(soloSigned.decided_by).toBe(alice.id);
+      // Rule P2: a person who is the only owner or architect of their own organisation may sign the pack they froze (named and dated on the row).
+      // (alice's shared org has had an architect added by earlier tests, so this uses its own organisation.)
+      const solo = await createSignedInUser('decisions-solo');
+      try {
+        const soloOrg = randomUUID();
+        await createOrganisation(solo.client, { id: soloOrg, name: 'Solo Org', slug: `solo-${soloOrg.slice(0, 8)}`, createdBy: solo.id });
+        const soloModel = randomUUID();
+        await createModel(solo.client, { id: soloModel, orgId: soloOrg, name: 'Solo Model', slug: `solo-model-${soloModel.slice(0, 8)}`, createdBy: solo.id });
+        const soloDecision = await createDecision(solo.client, { id: randomUUID(), orgId: soloOrg, modelId: soloModel, title: 'Sign me alone', statement: 'context', outcome: 'Sole approver can sign', ownerId: solo.id, createdBy: solo.id });
+        const soloPack = await freezeDecisionPack(solo.client, soloDecision.id, '# ADR: Solo\n\nOnly approver.', null);
+        const soloSigned = await recordDecisionApproval(solo.client, { packId: soloPack.id, lens: 'business_owner', verdict: 'approve' });
+        expect(soloSigned.decided_by).toBe(solo.id);
+      } finally {
+        await service.auth.admin.deleteUser(solo.id);
+      }
 
       const reviewer = await createSignedInUser('decisions-reviewer');
       const viewer = await createSignedInUser('decisions-viewer');
