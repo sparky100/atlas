@@ -10,8 +10,8 @@ import type { OptionApproach } from '../../contracts/optionApproach';
  *   - keep      : nothing. "Keep and tidy up" starts from the existing system, so there is no obvious first edit.
  *   - configure : "Extend X to cover C" for a system that supports (or is named by) the decision.
  *   - use       : the same first edit as buy: the replacement is a system or module already in the model, found first in the Retire panel.
- *   - buy       : "Retire X and replace it with a new system" for the system the decision names or the capability's supporter.
- *   - build     : "Retire X and replace it with a custom-built app" for the same systems; "Create a new system for C" only when no existing system is known.
+ *   - buy       : "Add a new system for C" first (a new product need not replace anything), then "Retire X and replace it with a new system" for the system the decision names or the capability's supporter.
+ *   - build     : "Add a new system for C" first, then "Retire X and replace it with a custom-built app" for the same systems.
  * An option whose approach is not decided yet gets nothing rather than a wrong suggestion.
  * Pure, so it is easy to test and never writes anything: each action only opens
  * the existing Retire panel, edit form or add-a-system box on this change.
@@ -42,6 +42,11 @@ export interface DraftSystem {
 
 const MAX_PER_KIND = 3;
 
+/** Opens the add-a-system box on this change: it searches names first (I1) and asks which capability the system supports (M4). Retires nothing. */
+function createAction(capabilityName: string | null): OptionDraftAction {
+  return { kind: 'create', systemId: null, systemName: '', capabilityName };
+}
+
 export function optionDraftActions(kind: OptionKind | null, concernedSystems: readonly DraftSystem[], supporters: readonly DraftSystem[], capabilityNames: readonly string[], product: string | null = null): OptionDraftAction[] {
   const capability = capabilityNames[0] ?? null;
   const unique = (systems: readonly DraftSystem[]) => [...new Map(systems.map((s) => [s.id, s])).values()];
@@ -52,15 +57,13 @@ export function optionDraftActions(kind: OptionKind | null, concernedSystems: re
   const candidates = () => unique(concernedSystems.length > 0 ? concernedSystems : supporters.filter((s) => s.module !== true));
   switch (kind) {
     case 'buy':
+      return [createAction(capability), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, ...(product === null ? {} : { product }) }))];
     case 'use':
       return candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, ...(product === null ? {} : { product }) }));
     case 'configure':
       return capability === null ? [] : candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'extend', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability }));
-    case 'build': {
-      const existing = candidates().slice(0, MAX_PER_KIND);
-      if (existing.length > 0) return existing.map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, custom: true }));
-      return [{ kind: 'create', systemId: null, systemName: '', capabilityName: capability }];
-    }
+    case 'build':
+      return [createAction(capability), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, custom: true }))];
     case 'keep':
     case 'no_change':
     case null:
@@ -75,6 +78,6 @@ export function optionDraftLabel(action: OptionDraftAction): string {
     case 'extend':
       return `Extend ${action.module === true ? 'the ' : ''}${action.systemName}${action.module === true ? ' module' : ''} to cover ${action.capabilityName ?? 'this'}`;
     case 'create':
-      return action.capabilityName === null ? 'Create a new system' : `Create a new system for ${action.capabilityName}`;
+      return action.capabilityName === null ? 'Add a new system' : `Add a new system for ${action.capabilityName}`;
   }
 }

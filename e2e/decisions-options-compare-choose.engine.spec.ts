@@ -77,7 +77,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
     await page.getByRole('button', { name: '+ Add an option' }).click();
     await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(`Option ${String(i + 1)}`);
     await page.getByRole('button', { name: 'Add option' }).click();
-    await expect(page.getByText('Option ' + String(i + 1))).toBeVisible();
+    await expect(page.getByText('Option ' + String(i + 1)).first()).toBeVisible();
   }
 
   // 3. Give option B a real, distinguishing commit — a second system

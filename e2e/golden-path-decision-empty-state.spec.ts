@@ -47,7 +47,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
 
   // Neither option has a commit of its own — each header reads the same
   // muted placeholder, never a blank cell or a fabricated summary.
-  await expect(page.getByText('No changes recorded yet')).toHaveCount(2);
+  await expect(page.getByTestId('decision-criteria-grid').getByText('No changes recorded yet')).toHaveCount(2);
 
   // Each option says it is an option and offers the way in to edit it.
   const grid = page.getByTestId('decision-criteria-grid');
@@ -60,7 +60,14 @@ test('two like-for-like options with no commits of their own show the empty-stat
   // nothing changed on either option (not even the always-present
   // boundary-crossings row), every row collapses and the table's own
   // empty-state sentence shows instead of an empty table.
-  await expect(page.getByText("These options don't change the structure of anything in scope.")).toBeVisible();
+  // It must not claim the options change nothing: no detail is recorded, so each option says so and
+  // (its kind being undecided) says Atlas cannot yet say what it will change, with a way to record it.
+  const notes = page.getByTestId('option-effect-note');
+  await expect(notes).toHaveCount(2);
+  await expect(notes.first()).toContainText('No changes recorded yet');
+  await expect(notes.first()).toContainText('not decided yet');
+  await expect(notes.first().getByRole('button', { name: 'Record the change' })).toBeVisible();
+  await expect(page.getByText("These options don't change the structure of anything in scope.")).toHaveCount(0);
 
   // Item 10 (sticky column, phone width): at a narrow viewport, the
   // criteria grid's own two option-header columns (`DecisionCriteriaGrid.module.css`'s

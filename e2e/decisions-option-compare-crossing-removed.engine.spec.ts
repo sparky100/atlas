@@ -90,7 +90,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
   await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Option 1');
   await page.getByRole('button', { name: 'Add option' }).click();
-  await expect(page.getByText('Option 1')).toBeVisible();
+  await expect(page.getByText('Option 1').first()).toBeVisible();
 
   // 3. Retract the crossing edge on the option's own branch, plus an
   // `element.update` on the OT system itself — the latter is what makes
