@@ -117,9 +117,11 @@ export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, ba
           )}
         </div>
         {data.systemsWithoutCapability.map((s) => (
-          <Text as="p" key={s.id} data-testid="stand-gap">
-            <Link to={`${base}/e/${s.id}`}>{s.name}</Link> is linked, but it supports no capability, so Atlas cannot say what it is for. <Chip tone="warn">Visible gap</Chip>
-          </Text>
+          <div key={s.id} data-testid="stand-gap">
+            <Text as="p">
+              <Link to={`${base}/e/${s.id}`}>{s.name}</Link> is linked, but it supports no capability, so Atlas cannot say what it is for. <Chip tone="warn">Visible gap</Chip>
+            </Text>
+          </div>
         ))}
         {data.capabilities.map((capability) => {
           const picture = data.diagram.find((d) => d.id === capability.id);

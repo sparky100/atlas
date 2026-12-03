@@ -46,9 +46,11 @@ export function CapabilitySupportPanel({ modelId, mainHeadCommitId, capability, 
   } else if (entry.systems.length === 0) {
     body = (
       <>
-        <Text as="p" data-testid="support-gap">
-          No supporting system is recorded for {capability.name}. <Chip tone="warn">Visible gap</Chip>
-        </Text>
+        <div data-testid="support-gap">
+          <Text as="p">
+            No supporting system is recorded for {capability.name}. <Chip tone="warn">Visible gap</Chip>
+          </Text>
+        </div>
         <Text as="p" size="sm" tone="muted">Add the system that meets this need, or start a project to find one.</Text>
         {canAdd && <div><a href="#relationships">Add a supporting system under Relationships</a></div>}
       </>
