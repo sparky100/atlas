@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import type { BranchStatus } from '../../db/types';
 import type { Ref } from '../../db/ref';
@@ -45,17 +45,26 @@ interface BranchStatusRow {
 export function useBranchStatusReset(ref: Ref, clearRef: () => void): void {
   const branchId = ref.kind === 'branch' ? ref.branchId : null;
 
+  // The handler below can run after this tab has already moved on: the submitting
+  // tab clears the ref and navigates to the review page itself, and the realtime
+  // event for the same status change often lands a moment later. The closure the
+  // channel was created with still holds the old page's `clearRef`, and running it
+  // pushes that old page's URL back over the review page. So the handler reads the
+  // latest branch and `clearRef` instead, and does nothing once the ref is already gone.
+  const latest = useRef({ branchId, clearRef });
+  latest.current = { branchId, clearRef };
+
   useEffect(() => {
     if (!branchId) return undefined;
     const channel = supabase
       .channel(`branch-status:${branchId}`)
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'branches', filter: `id=eq.${branchId}` }, (payload: RealtimePostgresChangesPayload<BranchStatusRow>) => {
-        if (payload.eventType === 'UPDATE' && payload.new.status !== 'draft') clearRef();
+        if (payload.eventType === 'UPDATE' && payload.new.status !== 'draft' && latest.current.branchId === branchId) latest.current.clearRef();
       })
       .subscribe();
 
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [branchId, clearRef]);
+  }, [branchId]);
 }
