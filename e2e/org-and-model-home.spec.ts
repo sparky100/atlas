@@ -33,11 +33,12 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   await expect(page.getByRole('heading', { name: 'Your organisations' })).toBeVisible();
   await expect(page.getByText("You're not a member of any organisation yet")).toBeVisible();
 
-  // A brand-new user with zero orgs sees one "Create your organisation" step, its name
-  // already offered (editable) from their email. This spec wants a specific, named org.
+  // A brand-new user with zero orgs sees one "Create your organisation" step with a blank
+  // name field (the button stays off until a name is typed).
   await expect(page.getByRole('heading', { name: 'Create your organisation' })).toBeVisible();
-  await expect(page.getByPlaceholder('Organisation name')).toHaveValue(/'s organisation$/);
-  await page.getByPlaceholder('Organisation name').fill(orgName);
+  await expect(page.getByLabel('Organisation name')).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Create organisation' })).toBeDisabled();
+  await page.getByLabel('Organisation name').fill(orgName);
   await page.getByRole('button', { name: 'Create' }).click();
 
   // Prompt 7h bug fix: creating this, this account's first organisation,
