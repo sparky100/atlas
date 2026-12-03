@@ -599,7 +599,7 @@ async function loadVaultApiKey(supabaseUrl: string, serviceRoleKey: string): Pro
  * reconcile.
  */
 /** Designer free trial (src/contracts/trialAllowance.ts): runs and tokens per organisation, and a platform-wide daily token cap. */
-const TRIAL_RUNS = 5;
+const TRIAL_RUNS = 10;
 const TRIAL_TOKENS = 300_000;
 const DEFAULT_TRIAL_DAILY_TOKENS = 2_000_000;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

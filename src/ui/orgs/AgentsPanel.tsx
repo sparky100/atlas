@@ -60,7 +60,7 @@ export function AgentsPanel({ organisation, canManage, onToggleAgents, onToggleW
   }
 
   const keySet = organisation.ai_agent_key_set;
-  // Agents can be switched on without a key: the Designer then runs on Atlas's free trial until an owner adds the organisation's own key.
+  // Switching agents on also switches Ask Atlas on (Simon, 2026-12-03), so the free trial starts after one click; the Designer then runs on the trial until an owner adds the organisation's own key.
   const ready = organisation.ai_assistant_enabled;
   return (
     <>
@@ -102,11 +102,16 @@ export function AgentsPanel({ organisation, canManage, onToggleAgents, onToggleW
         </form>
       )}
       <label className={styles.checkRow}>
-        <input type="checkbox" checked={organisation.ai_agents_enabled} disabled={!canManage || saving || busy || !ready} onChange={(e) => { onToggleAgents(e.target.checked); }} />
+        <input type="checkbox" checked={organisation.ai_agents_enabled} disabled={!canManage || saving || busy} onChange={(e) => { onToggleAgents(e.target.checked); }} />
         <Text as="span" size="sm">
           Allow agents for this organisation
         </Text>
       </label>
+      {!organisation.ai_agents_enabled && (
+        <Text as="p" tone="muted" size="sm">
+          Switching this on also switches on Ask Atlas, because agents need it. Your organisation's model data can then be sent to the hosted AI model, which is what the free trial uses too. Cost is never sent unless an owner shares it.
+        </Text>
+      )}
       <Text as="p" tone="muted" size="sm">
         Web research is a separate switch. When it is on, an owner, architect or contributor can use the Researcher on a proposed decision to search the public web with the exact text they approve. The search is recorded, and a page is saved only after the person says what it supports and confirms they checked it. It uses the organisation&apos;s own AI key and is off by default.
       </Text>
@@ -126,9 +131,9 @@ export function AgentsPanel({ organisation, canManage, onToggleAgents, onToggleW
           Needs agents on and the organisation&apos;s own AI key.
         </Text>
       ) : null}
-      {!ready && (
+      {!keySet && (
         <Text as="p" tone="muted" size="sm">
-          Needs Ask Atlas switched on. An AI key is not needed to start, but without one only the free trial is available.
+          An AI key is not needed to start, but without one only the free trial is available.
         </Text>
       )}
       {!canManage && (
