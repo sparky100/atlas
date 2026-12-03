@@ -134,5 +134,7 @@ test('a Buy option offers to retire only the system the decision names, not the 
   const card = page.getByTestId('option-draft-card');
   await expect(card.getByRole('link', { name: 'Retire Quote Tool and replace it with a new system' })).toBeVisible();
   await expect(card.getByRole('link', { name: /Billing Tool/ })).toHaveCount(0);
-  await expect(card.getByRole('link')).toHaveCount(1);
+  // The only other start is adding a new system, which retires nothing.
+  await expect(card.getByRole('link')).toHaveCount(2);
+  await expect(card.getByRole('link', { name: /^Add a new system/ })).toBeVisible();
 });

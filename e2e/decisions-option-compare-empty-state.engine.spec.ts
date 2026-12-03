@@ -71,7 +71,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
     await page.getByRole('button', { name: '+ Add an option' }).click();
     await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(`Option ${String(i + 1)}`);
     await page.getByRole('button', { name: 'Add option' }).click();
-    await expect(page.getByText('Option ' + String(i + 1))).toBeVisible();
+    await expect(page.getByText('Option ' + String(i + 1)).first()).toBeVisible();
   }
 
   // 3. Both criteria-grid headers read "No changes recorded yet" — the
