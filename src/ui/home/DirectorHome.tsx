@@ -562,7 +562,7 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
   // tile as a whole (fit concerns included), while one scoped only to an
   // exposed system covers just that system's row — so the fit action stays
   // available until capability-scoped work exists.
-  const fitActionHref = inHand.capabilityCovered ? null : startFitDecisionHref;
+  const fitActionHref = inHand.fitCovered ? null : startFitDecisionHref;
   const fitActionProjectHref = fitActionHref !== null && fitPrefill !== null && canStartProject(role)
     ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(fitPrefill)).toString()}`
     : null;

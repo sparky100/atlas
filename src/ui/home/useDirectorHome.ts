@@ -175,7 +175,7 @@ export function useDirectorHome(
 
       const today = new Date().toISOString().slice(0, 10);
       const whatWeAreDoing = buildWhatWeAreDoing(projects, decisions, changeBranches, new Map(memberProfiles.map((p) => [p.user_id, p])), today, decisionOptions);
-      const inHandByTile = computeTileInHand(tiles, capabilities, projectScope, decisionElementLinks, decisions);
+      const inHandByTile = computeTileInHand(tiles, projectScope, decisionElementLinks, decisions, supportsInForce);
 
       const allSortedTags = sortedTagsOf(tags);
       const recentTags = allSortedTags.slice(0, 3);
