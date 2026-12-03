@@ -1,0 +1,58 @@
+import type { DecisionNextAction } from './decisionNextStep';
+
+/** The sections of the decision page that open and close. Principles, Packs, Comments and Second opinion keep their own defaults. */
+export type DecisionSectionId = 'concerns' | 'options' | 'products' | 'effects';
+
+/** Where the decision is, for deciding which sections start open. */
+export type DecisionStage = 'add' | 'compare' | 'choosing' | 'settled';
+
+export interface DecisionStageInput {
+  status: 'proposed' | 'accepted' | 'rejected' | 'superseded';
+  /** Whether an outcome is written. Does not change the stage: it only changes what the card asks for. */
+  hasOutcome: boolean;
+  /** Options other than the "stay as we are" baseline. */
+  optionCount: number;
+  /** True while the Confirm the choice panel is open. */
+  choosing: boolean;
+}
+
+export function decisionStage(i: DecisionStageInput): DecisionStage {
+  if (i.status !== 'proposed') return 'settled';
+  if (i.choosing) return 'choosing';
+  // A missing outcome is the card's job to ask for; it must not hide options that already exist.
+  if (i.optionCount === 0) return 'add';
+  return 'compare';
+}
+
+/** Open or closed when the person has not touched the section: the step they are on is open, finished or optional sections are closed. */
+export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, input: { concernCount: number }): boolean {
+  switch (id) {
+    case 'concerns':
+      return stage !== 'settled' && input.concernCount === 0;
+    case 'options':
+      return stage !== 'settled';
+    case 'products':
+      return stage === 'add';
+    case 'effects':
+      return stage === 'compare' || stage === 'choosing';
+  }
+}
+
+/** The section the "What to do next" card points at, or null when it points at no section. */
+export function nextStepSection(action: DecisionNextAction): DecisionSectionId | null {
+  return action === 'add-option' || action === 'compare' || action === 'choose' || action === 'ask-to-choose' ? 'options' : null;
+}
+
+/** One line of facts for a closed Options header: "(7) 2 rated". */
+export function optionsSummary(i: { total: number; compared: number; rated: number }): string {
+  const base = `(${String(i.total)})`;
+  return i.compared > 0 ? `${base} ${String(i.rated)} rated` : base;
+}
+
+/** One line of facts for a closed Concerns header: the names, so nothing is hidden behind a bare count. */
+export function concernsSummary(names: readonly string[], unresolved: number): string {
+  const shown = names.slice(0, 3).join(' · ');
+  const more = names.length > 3 ? ` · and ${String(names.length - 3)} more` : '';
+  const gone = unresolved > 0 ? ` · ${String(unresolved)} no longer in the live model` : '';
+  return `(${String(names.length + unresolved)}) ${shown}${more}${gone}`.trim();
+}

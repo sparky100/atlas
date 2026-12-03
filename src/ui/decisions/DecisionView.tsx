@@ -1,6 +1,7 @@
 import { Loading } from '../components/Loading/Loading';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -26,6 +27,8 @@ import { profileLabel } from '../comments/profileLabel';
 import { chooseNote } from './chooseNote';
 import { askToChooseComment, decisionNextStep } from './decisionNextStep';
 import { DecisionNextStepCard } from './DecisionNextStepCard';
+import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection, optionsSummary } from './decisionSections';
+import { useDecisionSectionsState } from './useDecisionSectionsState';
 import { createComment } from '../../db/comments';
 import { canAddDecisionConcern, canCancelDecision, canChooseDecisionOption, canCreateChangeBranch, canEditDecision, canRateDecisionOption } from '../orgs/useMembership';
 import { useMembers } from '../orgs/useMembers';
@@ -188,6 +191,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [askBusy, setAskBusy] = useState(false);
   const [askError, setAskError] = useState<string | null>(null);
   const [commentsKey, setCommentsKey] = useState(0);
+  const sections = useDecisionSectionsState(decisionId);
   useEffect(() => {
     if (choosing !== null) requestAnimationFrame(() => document.getElementById('decision-confirm-choice')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   }, [choosing]);
@@ -381,6 +385,12 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
       : null,
   });
 
+  const stage = decisionStage({ status: decision.status, hasOutcome: decision.outcome.trim() !== '', optionCount: scoredOptions.length, choosing: choosing !== null });
+  const concernCount = elementLinks.length;
+  const sectionOpen = (id: 'concerns' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
+  const nextSection = nextStep !== null ? nextStepSection(nextStep.action) : null;
+  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <Chip tone="neutral">Next</Chip> : null);
+
   function onNextStepAction() {
     if (!nextStep) return;
     if (nextStep.action === 'add-outcome') {
@@ -404,7 +414,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
       return;
     }
     if (nextStep.action === 'compare' || nextStep.action === 'choose') {
-      document.getElementById(nextStep.action === 'choose' && comparisonOptions.length > 0 ? 'decision-effects' : 'decision-compare')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // The choices come first: open Options if it was closed, then go there (not to the effects below it).
+      sections.setOpen('options', true);
+      requestAnimationFrame(() => document.getElementById('decision-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       return;
     }
     if (nextStep.action === 'ask-to-choose' && userId !== null) {
@@ -534,6 +546,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           {adrCopied ? 'Copied' : 'Copy as ADR markdown'}
         </Button>
       </div>
+      {nextStep !== null && (
+        <div className={styles.nextStep}>
+          <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} onSecondOpinion={() => { setSecondOpinionRequest((n) => n + 1); }} />
+        </div>
+      )}
       {/* F10 step 4 (ADR-024 P1): moving a proposed decision moves its draft options with it. */}
       <ProjectAssignment
         modelId={modelId}
@@ -664,7 +681,12 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
       )}
 
       <Panel>
-        <CollapsibleSection title="Concerns" meta={`(${String(elementLinks.length)})`} defaultOpen={elementLinks.length > 0}>
+        <CollapsibleSection
+          title="Concerns"
+          meta={concernsSummary(elementLinks.flatMap((l) => { const e = linkedElementsById.get(l.linked_id); return e ? [e.name] : []; }), elementLinks.filter((l) => !linkedElementsById.has(l.linked_id)).length)}
+          open={sectionOpen('concerns')}
+          onOpenChange={(open) => { sections.setOpen('concerns', open); }}
+        >
         {elementLinks.length === 0 ? null : (
           <ul className={styles.linkList}>
             {elementLinks.map((link) => {
@@ -720,14 +742,14 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </Text>
       )}
 
-      {nextStep !== null && (
-        <div className={styles.nextStep}>
-          <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} onSecondOpinion={() => { setSecondOpinionRequest((n) => n + 1); }} />
-        </div>
-      )}
       {(options.length > 0 || canAddOption) && (
-        <Panel>
-          <CollapsibleSection title="Options" meta={`(${String(options.length)})`}>
+        <div id="decision-options"><Panel>
+          <CollapsibleSection
+            title="Options"
+            meta={<>{optionsSummary({ total: options.length, compared: scoredOptions.length, rated: scoredOptions.filter((o) => ratedOptionIds.has(o.id)).length })} {nextTag('options')}</>}
+            open={sectionOpen('options', pendingOptions.waiting > 0)}
+            onOpenChange={(open) => { sections.setOpen('options', open); }}
+          >
           {pendingOptions.waiting > 0 && (
             <div role={pendingOptions.status === 'failed' ? 'alert' : 'status'} data-testid="pending-options">
               {pendingOptions.status === 'failed' ? (
@@ -926,19 +948,24 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           )}
           {optionsState.error !== null && <Text as="p">{optionsState.error}</Text>}
           </CollapsibleSection>
-        </Panel>
+        </Panel></div>
       )}
 
       {hasReplaceOrBuildOption && capabilityConcerns.map((capability) => {
         const templateRef = attributesRecord(capability.attributes).templateRef;
         if (typeof templateRef !== 'string') return null;
-        return <CapabilityProducts key={capability.element_id} templateRef={templateRef} title={`Products that can support ${capability.name}`} makeOption={makeProductOption} modelId={modelId} />;
+        return <CapabilityProducts key={capability.element_id} templateRef={templateRef} title={`Products that can support ${capability.name}`} makeOption={makeProductOption} modelId={modelId} section={{ open: sections.isOpen('products', decisionSectionDefault('products', stage, { concernCount })), onOpenChange: (open) => { sections.setOpen('products', open); } }} />;
       })}
 
       {(comparisonOptions.length > 0 || scoredOptions.length > 0) && (
         <div id="decision-effects">
         <Panel>
-          <CollapsibleSection title="What each option changes" meta="per option">
+          <CollapsibleSection
+            title="What each option changes"
+            meta="per option"
+            open={sectionOpen('effects')}
+            onOpenChange={(open) => { sections.setOpen('effects', open); }}
+          >
 
           {(comparison.status === 'empty' || comparison.status === 'ready') && scoredOptions.length > 0 && (
             <ul className={styles.linkList} data-testid="option-effect-notes">
@@ -1098,43 +1125,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </div>
       )}
 
-      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} startRequest={secondOpinionRequest} />}
-
-      <KeptQuestions
-        decisionId={decisionId}
-        nameOfUser={(id) => {
-          const member = members.find((m) => m.member.user_id === id);
-          return member ? profileLabel(member.profile) : 'a former member';
-        }}
-      />
-
-      <DecisionGaps
-        decisionId={decisionId}
-        userId={userId}
-        role={role}
-        canRemove={canAddOption}
-        nameOfUser={(id) => {
-          const member = members.find((m) => m.member.user_id === id);
-          return member ? profileLabel(member.profile) : 'a former member';
-        }}
-        optionNameFor={(gap) => {
-          if (gap.branchId === null) return null;
-          return optionByBranchId.get(gap.branchId)?.title ?? linkedBranchesById.get(gap.branchId)?.title ?? null;
-        }}
-      />
-
-      {decision.status === 'accepted' && chosenBranch !== undefined && (
-        <DecisionGoLive
-          branch={chosenBranch}
-          canEdit={canCreateChangeBranch(role)}
-          onSaved={refreshOptionsAndArguments}
-          onWorkOnChange={(branchId) => {
-            setRef({ kind: 'branch', branchId });
-            void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`);
-          }}
-        />
-      )}
-
       {choosing !== null && (
         <div id="decision-confirm-choice"><Panel>
           <Text as="h2" size="lg">Confirm the choice</Text>
@@ -1201,6 +1191,44 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </div>
         </Panel></div>
       )}
+
+      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} startRequest={secondOpinionRequest} />}
+
+      <KeptQuestions
+        decisionId={decisionId}
+        nameOfUser={(id) => {
+          const member = members.find((m) => m.member.user_id === id);
+          return member ? profileLabel(member.profile) : 'a former member';
+        }}
+      />
+
+      <DecisionGaps
+        decisionId={decisionId}
+        userId={userId}
+        role={role}
+        canRemove={canAddOption}
+        nameOfUser={(id) => {
+          const member = members.find((m) => m.member.user_id === id);
+          return member ? profileLabel(member.profile) : 'a former member';
+        }}
+        optionNameFor={(gap) => {
+          if (gap.branchId === null) return null;
+          return optionByBranchId.get(gap.branchId)?.title ?? linkedBranchesById.get(gap.branchId)?.title ?? null;
+        }}
+      />
+
+      {decision.status === 'accepted' && chosenBranch !== undefined && (
+        <DecisionGoLive
+          branch={chosenBranch}
+          canEdit={canCreateChangeBranch(role)}
+          onSaved={refreshOptionsAndArguments}
+          onWorkOnChange={(branchId) => {
+            setRef({ kind: 'branch', branchId });
+            void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`);
+          }}
+        />
+      )}
+
 
       <div id="decision-principles">
         <DecisionPrinciplesPanel
