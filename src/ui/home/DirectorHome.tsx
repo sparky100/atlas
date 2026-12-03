@@ -381,7 +381,7 @@ function FocusStat({ count, label, tone, active, disabled, onToggle }: { count: 
     <button type="button" className={styles.statButton} aria-pressed={active} aria-label={`${String(count)} ${label}`} disabled={disabled} onClick={onToggle}>
       <Text as="span" size="2xl" className={numberClass}>
         {count}
-      </Text>
+      </Text>{' '}
       <Text as="span" tone="muted" size="sm" className={styles.statLabel}>
         {label}
       </Text>

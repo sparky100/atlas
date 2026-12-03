@@ -57,10 +57,7 @@
    stat row always had, but a real button — it filters the cards to what it
    counted, so it must be operable and say so on hover, focus and press. */
 .statButton {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  display: block;
   padding: 0;
   border: 0;
   margin: 0;

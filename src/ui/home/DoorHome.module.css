@@ -58,10 +58,7 @@
 /* A headline count that filters the page: the stat's own big-number/label
    shape on a real button, with a visible pressed/focus frame. */
 .statButton {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  display: block;
   padding: 0;
   border: 0;
   margin: 0;
