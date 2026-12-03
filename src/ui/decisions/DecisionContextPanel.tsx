@@ -1,12 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
+import type { GoalCapabilityRow, GoalRow } from '../../contracts/goals';
+import { goalTitlesServedBy } from '../../engine/decisionDigest/relatedContext';
 import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { ProjectDiagram } from '../projects/ProjectDiagram';
+import { openWorkKindWord } from './openWorkTouching';
+import { useOpenWork, type WorkState } from './useOpenWork';
 import { usePictureToggle, useWhereThingsStand } from './useWhereThingsStand';
 import { fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
 import styles from './DecisionContextPanel.module.css';
@@ -19,6 +23,12 @@ export interface DecisionContextPanelProps {
   base: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** This decision, the project it sits in, and the changes that are its own options: not listed as "already under way". */
+  decisionId: UUID;
+  projectId: UUID | null;
+  ownBranchIds: readonly UUID[];
+  /** The model's goals, read once by the page; `null` while they load. */
+  goals: { goals: readonly GoalRow[]; links: readonly GoalCapabilityRow[] } | null;
 }
 
 function Row({ label, children, missing = false }: { label: string; children: ReactNode; missing?: boolean }) {
@@ -30,7 +40,24 @@ function Row({ label, children, missing = false }: { label: string; children: Re
   );
 }
 
-export function SystemFacts({ system, base, now }: { system: StandSystem; base: string; now: Date }) {
+function WorkList({ work, base }: { work: WorkState; base: string }) {
+  if (work === 'loading') return <>Checking…</>;
+  if (work === 'failed') return <>Could not check just now.</>;
+  if (work.length === 0) return <>None found</>;
+  const segment = { project: 'projects', decision: 'decisions', change: 'changes' } as const;
+  return (
+    <>
+      {work.map((w) => (
+        <div key={`${w.kind}:${w.id}`}>
+          {openWorkKindWord(w.kind)}: <Link to={`${base}/${segment[w.kind]}/${w.id}`}>{w.title}</Link>
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** `work` is given only by the decision page; the capability page shows the same facts without it. */
+export function SystemFacts({ system, base, now, work }: { system: StandSystem; base: string; now: Date; work?: WorkState }) {
   const ended = system.plannedEnd !== null && system.plannedEnd.getTime() <= now.getTime();
   return (
     <div className={styles.system} data-testid="stand-system">
@@ -50,12 +77,13 @@ export function SystemFacts({ system, base, now }: { system: StandSystem; base: 
         <Row label="Also supports">
           {system.alsoSupports.length === 0 ? 'Nothing else' : system.alsoSupports.map((c, i) => <span key={c.id}>{i > 0 ? ', ' : ''}<Link to={`${base}/e/${c.id}`}>{c.name}</Link></span>)}
         </Row>
+        {work !== undefined && <Row label="Other open work"><WorkList work={work} base={base} /></Row>}
       </dl>
     </div>
   );
 }
 
-function CapabilityBlock({ capability, base, now, showOthers, children }: { capability: StandCapability; base: string; now: Date; showOthers: boolean; children?: ReactNode }) {
+function CapabilityBlock({ capability, base, now, showOthers, workOf, goalsServed, children }: { capability: StandCapability; base: string; now: Date; showOthers: boolean; workOf: (id: UUID) => WorkState; goalsServed: string[] | null; children?: ReactNode }) {
   const shown = capability.systems.filter((s) => s.inScope || showOthers);
   return (
     <section className={styles.capability} aria-label={capability.name} data-testid="stand-capability">
@@ -68,9 +96,13 @@ function CapabilityBlock({ capability, base, now, showOthers, children }: { capa
           {capability.problems.length === 0 ? 'None recorded' : capability.problems.map((p) => <div key={`${p.kind}:${p.systemId ?? ''}`}>{p.text}{p.reason !== null ? ` “${p.reason}”` : ''}</div>)}
         </Row>
         <Row label="Supported by" missing={shown.length === 0}>{shown.length === 0 ? 'No system recorded' : shown.map((s) => s.name).join(', ')}</Row>
+        <Row label="Goals served" missing={goalsServed !== null && goalsServed.length === 0}>
+          {goalsServed === null ? 'Checking…' : goalsServed.length === 0 ? 'No goal is linked to this capability' : goalsServed.join('; ')}
+        </Row>
+        <Row label="Already under way"><WorkList work={workOf(capability.id)} base={base} /></Row>
         <Row label="Not recorded" missing>{capability.notRecorded.length === 0 ? 'Nothing important is missing' : capability.notRecorded.join('; ')}</Row>
       </dl>
-      {shown.map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} />)}
+      {shown.map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} work={workOf(s.id)} />)}
     </section>
   );
 }
@@ -80,10 +112,12 @@ function CapabilityBlock({ capability, base, now, showOthers, children }: { capa
  * as a picture and plain facts, so nobody leaves the page to find it. Read-only, no AI, no cost.
  * "Not recorded" is said in words, never left blank.
  */
-export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, base, open, onOpenChange }: DecisionContextPanelProps) {
+export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, base, open, onOpenChange, decisionId, projectId, ownBranchIds, goals }: DecisionContextPanelProps) {
   const { showPicture, toggle } = usePictureToggle();
   const [showAllOthers, setShowAllOthers] = useState(false);
   const { data, isPending, isError, refetch } = useWhereThingsStand(modelId, mainHeadCommitId, concernIds, open);
+  const shownIds = data === undefined || data === null ? [] : [...new Set([...data.capabilities.map((c) => c.id), ...data.capabilities.flatMap((c) => c.systems.map((x) => x.id))])].sort();
+  const workOf = useOpenWork({ modelId, mainHeadCommitId, decisionId, projectId, ownBranchIds, shownIds, enabled: open });
   const now = new Date();
   const meta = concernIds.length === 0 ? undefined : data ? `(${String(data.capabilities.length)} ${data.capabilities.length === 1 ? 'capability' : 'capabilities'}, ${String(new Set(data.capabilities.flatMap((c) => c.systems.filter((s) => s.inScope).map((s) => s.id))).size)} in scope)` : undefined;
 
@@ -126,7 +160,7 @@ export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, ba
         {data.capabilities.map((capability) => {
           const picture = data.diagram.find((d) => d.id === capability.id);
           return (
-            <CapabilityBlock key={capability.id} capability={capability} base={base} now={now} showOthers={showAllOthers}>
+            <CapabilityBlock key={capability.id} capability={capability} base={base} now={now} showOthers={showAllOthers} workOf={workOf} goalsServed={goals === null ? null : goalTitlesServedBy([capability.id], goals.goals.filter((g) => g.status === 'active'), goals.links)}>
               {showPicture && picture !== undefined && (
                 <ProjectDiagram
                   capability={{ id: capability.id, name: capability.name }}

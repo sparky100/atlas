@@ -762,6 +762,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         base={`/o/${orgSlug}/m/${modelSlug}`}
         open={sectionOpen('context')}
         onOpenChange={(open) => { sections.setOpen('context', open); }}
+        decisionId={decision.id}
+        projectId={decision.project_id}
+        ownBranchIds={branchLinks.map((l) => l.linked_id)}
+        goals={modelGoals}
       />
 
       {principlesFollowed + principlesDeparted > 0 && (

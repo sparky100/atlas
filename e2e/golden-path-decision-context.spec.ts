@@ -44,6 +44,10 @@ test('a decision page shows what the model already holds about what it concerns'
   await expect(panel).toContainText('No owner recorded');
   await expect(panel).toContainText('No end of support recorded');
   await expect(panel).toContainText('Atlas cannot see capacity or data fit.');
+  // Work already under way: the project this decision sits in is not listed against itself, so nothing is found.
+  await expect(panel.getByText('Already under way')).toBeVisible();
+  await expect(panel).toContainText('None found');
+  await expect(panel).toContainText('No goal is linked to this capability');
   await expect(panel).not.toContainText(/cost/i);
 
   // The picture: shown on a wide screen, one press away on a phone; the box links on to the system.

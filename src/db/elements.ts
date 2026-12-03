@@ -359,6 +359,50 @@ export async function listInFlightBranchesTouchingSubject(supabase: Client, mode
   return branchRows as BranchRow[];
 }
 
+/** An open change and which of the asked-about elements it touches. */
+export interface OpenChangeTouching {
+  branch: BranchRow;
+  touchedElementIds: UUID[];
+}
+
+/**
+ * Open changes (draft, proposed, in review, approved) whose own deltas touch any of `wanted`: an element edit, or
+ * either end of a relationship edit. Used by the decision page's "Where things stand today" so a person sees work
+ * already under way. Same model-scoped reads as `listOpenChangesSharingElements`, narrowed in memory, so no id list
+ * ever goes into an `.in()` filter (CLAUDE.md rule 8). `exclude` drops branches the caller already shows (a decision's
+ * own options). Read-only.
+ */
+export async function listOpenChangesTouchingElements(supabase: Client, modelId: UUID, wanted: ReadonlySet<UUID>, exclude: ReadonlySet<UUID> = new Set()): Promise<OpenChangeTouching[]> {
+  if (wanted.size === 0) return [];
+  const deltasQuery = supabase.from('deltas').select('commit_id, subject_type, subject_id, from_element_id, to_element_id', { count: 'exact' }).eq('model_id', modelId).order('id');
+  const commitsQuery = supabase.from('commits').select('id, branch_id', { count: 'exact' }).eq('model_id', modelId).order('id');
+  const [deltaRows, commitRows, branchResult] = await Promise.all([
+    selectAll<{ commit_id: UUID; subject_type: 'element' | 'relationship'; subject_id: UUID; from_element_id: UUID | null; to_element_id: UUID | null }>(deltasQuery),
+    selectAll<{ id: UUID; branch_id: UUID }>(commitsQuery),
+    supabase.from('branches').select('*').eq('model_id', modelId).neq('kind', 'main').in('status', ['draft', 'proposed', 'in_review', 'approved']),
+  ]);
+  if (branchResult.error) throw new Error(`listOpenChangesTouchingElements: ${branchResult.error.message}`);
+  const openBranches = (branchResult.data as BranchRow[]).filter((b) => !exclude.has(b.id));
+  const open = new Set(openBranches.map((b) => b.id));
+  const branchByCommitId = new Map(commitRows.map((c) => [c.id, c.branch_id]));
+  const relationshipEnds = new Map<UUID, { fromElementId: UUID; toElementId: UUID }>();
+  const rows: DeltaTouchRow[] = [];
+  for (const row of deltaRows) {
+    if (row.subject_type === 'relationship' && row.from_element_id !== null && row.to_element_id !== null) {
+      relationshipEnds.set(row.subject_id, { fromElementId: row.from_element_id, toElementId: row.to_element_id });
+    }
+    const rowBranchId = branchByCommitId.get(row.commit_id);
+    if (rowBranchId !== undefined && open.has(rowBranchId)) rows.push({ branchId: rowBranchId, subjectType: row.subject_type, subjectId: row.subject_id });
+  }
+  const touched = touchedElementsByBranch(rows, relationshipEnds);
+  const result: OpenChangeTouching[] = [];
+  for (const branch of openBranches) {
+    const hits = [...(touched.get(branch.id) ?? new Set<UUID>())].filter((id) => wanted.has(id)).sort();
+    if (hits.length > 0) result.push({ branch, touchedElementIds: hits });
+  }
+  return result.sort((a, b) => (a.branch.title ?? a.branch.name).localeCompare(b.branch.title ?? b.branch.name));
+}
+
 /** Another open change and the elements it shares with the change being looked at (`sharedElements`, `src/engine/changeOverlap.ts`). */
 export interface OverlappingChange {
   branch: BranchRow;
