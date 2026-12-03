@@ -113,7 +113,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await page.reload();
 
   // The box the Designer reads is on the page, in plain words, and what is typed there is what it is sent.
-  const brief = page.getByLabel('What the options need to solve');
+  const brief = page.getByLabel('What is the problem or need?');
   await expect(brief).toHaveValue(/no capability link recorded/);
   await brief.fill('Quotes for new connections take two days. We want them the same day.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
@@ -167,7 +167,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   // Agents are off: the form says why instead of going quiet, and the brief box is still there.
   await expect(nextStep.getByRole('button', { name: 'Suggest options' })).toHaveCount(0);
   await expect(nextStep.getByTestId('designer-unavailable')).toContainText('Turn on Ask Atlas');
-  await expect(nextStep.getByLabel('What the options need to solve')).toBeVisible();
+  await expect(nextStep.getByLabel('What is the problem or need?')).toBeVisible();
 
   await switchAgentsOn(page);
   let incomplete = false;
@@ -177,7 +177,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   });
   await page.reload();
 
-  const brief = nextStep.getByLabel('What the options need to solve');
+  const brief = nextStep.getByLabel('What is the problem or need?');
   await brief.fill('Repairs are logged twice, once by phone and once online.');
   // First run fails: a plain reason, the brief and the page are untouched.
   await nextStep.getByRole('button', { name: 'Suggest options' }).click();
