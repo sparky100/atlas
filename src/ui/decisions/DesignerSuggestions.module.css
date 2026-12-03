@@ -8,8 +8,11 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  /* At most three across, so a wide screen never squeezes four options into narrow columns. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, calc((100% - 2 * var(--space-3)) / 3))), 1fr));
   gap: var(--space-3);
+  /* Each card is as tall as its own content: one option with catalogue products must not stretch the others. */
+  align-items: start;
 }
 
 .card {
@@ -20,6 +23,8 @@
   border-radius: var(--radius-sm);
   background: var(--surface);
   min-width: 0;
+  /* Keep the fields packed at the top of the card; never spread them to fill spare height. */
+  align-content: start;
 }
 
 .cardLeftOut {
@@ -78,5 +83,7 @@
 
 /* The option text is what a person edits, so give it room to read: several lines, not a two-line slot. */
 .card textarea {
-  min-height: calc(var(--row-height) * 4);
+  min-height: calc(var(--row-height) * 3);
+  /* Grow with the text where the browser supports it, so there is no big empty box. */
+  field-sizing: content;
 }
