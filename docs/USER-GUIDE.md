@@ -53,10 +53,7 @@ The core ideas:
 
 ## Signing in, organisations and roles
 
-The first time you sign in, Atlas asks how you want to start:
-
-- **Just me** — a personal workspace for working alone.
-- **My organisation** — a named organisation you can invite colleagues into.
+The first time you sign in, Atlas shows one step, **Create your organisation**. The name is filled in for you from your email (for example "Stephen's organisation") and you can change it. Use your team or company name if you will invite people. You can rename it later in Organisation settings and invite colleagues when you are ready, and working alone is the same thing with one member.
 
 **Signing in with Microsoft.** The sign-in page has a **Sign in with Microsoft** button for work or school accounts. If your company's owner has recorded its Microsoft tenant ID (Organisation settings, **Microsoft sign-in**), you join that organisation as a **Viewer** the first time you sign in, and the owner can change your role afterwards. If no organisation has set it up yet, Home tells you your company hasn't set up Atlas and to ask your Atlas owner. Personal Microsoft accounts are not supported, and your Microsoft account needs an email address. Nobody is removed automatically: when someone leaves, their Microsoft account stops working, and an owner removes them from Members.
 
@@ -135,7 +132,7 @@ On a phone, the bar at the bottom shows Home, Capabilities, Landscape and Change
 
 **What needs attention.** A capability page opens with a **What needs attention** band, only when there is something to say: a supporting system rated a poor fit (with the reason if one is recorded, or a line saying none is), no system recorded as supporting it, a supporting system whose fit has not been rated, and the key facts still missing. Up to three show, then "N more". It reports what is recorded and never says replace or retire. Beside it is one visible **Start a project** button (**Propose a project** if you can only propose one) with the capability already as its scope; a viewer sees the band and a line saying who can start one. The form opens with a purpose already written: the poor-fit reasons someone recorded, or, when no system is recorded, a default explaining what the capability needs and which option to investigate. When the only thing missing is key facts, the button is **Fill in what is missing** instead.
 
-The first screens a new person sees (sign in, choosing Just me or My organisation, and the display-name box) carry one plain line on what Atlas is.
+The first screens a new person sees (sign in, creating your organisation, and the display-name box) carry one plain line on what Atlas is.
 
 **What to do next.** At the top of a project page, a **What to do next** card names the one step to take, with its button. It reads what the project already holds: say what it is for, name a capability, start a decision (the form is in the card), compare and choose, draft the change that carries the choice out, take it through review, then close. If your role can't do the step, the card says who can. The strip below it is the read-out; the card is the way forward.
 
