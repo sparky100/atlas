@@ -20,19 +20,22 @@ describe('decisionSectionDefault', () => {
     expect(decisionSectionDefault('effects', 'compare', { concernCount: 3 })).toBe(true);
     expect(decisionSectionDefault('effects', 'add', { concernCount: 3 })).toBe(false);
   });
-  it('opens Products only while adding options', () => {
+  it('keeps Products open until settled: it only shows for a Buy or Replace option and is how the product is picked', () => {
     expect(decisionSectionDefault('products', 'add', { concernCount: 1 })).toBe(true);
-    expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(false);
+    expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(true);
+    expect(decisionSectionDefault('products', 'settled', { concernCount: 1 })).toBe(false);
   });
-  it('opens Concerns only while empty', () => {
-    expect(decisionSectionDefault('concerns', 'compare', { concernCount: 0 })).toBe(true);
+  it('opens Concerns while options are being added, whatever the count, so adding one does not fold it away', () => {
+    expect(decisionSectionDefault('concerns', 'add', { concernCount: 0 })).toBe(true);
+    expect(decisionSectionDefault('concerns', 'add', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);
     expect(decisionSectionDefault('context', 'add', { concernCount: 2 })).toBe(true);
     expect(decisionSectionDefault('context', 'add', { concernCount: 0 })).toBe(false);
     expect(decisionSectionDefault('context', 'compare', { concernCount: 2 })).toBe(false);
   });
-  it('closes everything once settled', () => {
-    for (const id of ['concerns', 'context', 'options', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+  it('folds everything but Options once settled', () => {
+    for (const id of ['concerns', 'context', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+    expect(decisionSectionDefault('options', 'settled', { concernCount: 0 })).toBe(true);
   });
 });
 

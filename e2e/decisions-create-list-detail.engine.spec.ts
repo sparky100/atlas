@@ -66,9 +66,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
   await expect(page.getByText('proposed', { exact: true })).toBeVisible();
   await expect(page.getByText('Ledger Service is past its support end date and needs a replacement.')).toBeVisible();
-  // Concerns is closed once something is linked, and its closed line names it.
-  await expect(page.getByRole('button', { name: /^Concerns.*Ledger Service/ })).toBeVisible();
-  await page.getByRole('button', { name: /^Concerns/ }).click();
+  // Concerns is open while options are still being added; Where things stand today names the system too.
   await expect(page.getByRole('link', { name: 'Ledger Service' }).first()).toBeVisible();
 
   const decisionUrl = page.url();

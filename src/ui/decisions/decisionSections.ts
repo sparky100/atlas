@@ -28,14 +28,17 @@ export function decisionStage(i: DecisionStageInput): DecisionStage {
 export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, input: { concernCount: number }): boolean {
   switch (id) {
     case 'concerns':
-      return stage !== 'settled' && input.concernCount === 0;
+      // Open while options are still being added, so adding the first concern does not fold the list away under the person.
+      return stage === 'add';
     case 'context':
       // Open while the person is still shaping the decision and something is linked; folded once options exist or it is settled.
       return stage === 'add' && input.concernCount > 0;
     case 'options':
-      return stage !== 'settled';
+      // Still open once chosen: it holds the chosen option and the ratings read-only.
+      return true;
     case 'products':
-      return stage === 'add';
+      // Only shown for a Buy or Replace option, where it is the way to pick the product, so it stays open until the decision is settled.
+      return stage !== 'settled';
     case 'effects':
       return stage === 'compare' || stage === 'choosing';
   }
