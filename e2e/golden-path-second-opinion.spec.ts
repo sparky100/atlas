@@ -134,3 +134,23 @@ test('no organisation key, interrupted run and empty answer are explained withou
   await expect(panel.getByText('Nothing to add. That does not mean it is cleared.')).toBeVisible();
   await test.info().attach('second-opinion-empty', { body: await panel.screenshot(), contentType: 'image/png' });
 });
+
+test('the Second opinion button in What to do next starts the Challenger, not just scrolls', async ({ page }) => {
+  test.slow();
+  await createDecisionWithOption(page);
+  await enableReviewers(page);
+  const sent: unknown[] = [];
+  await page.route('**/functions/v1/review-agent', async (route) => {
+    sent.push(route.request().postDataJSON() as unknown);
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'done', inputHash: 'hash', runId: 'from-card', inputTokens: 5, outputTokens: 5, notes: [{ note: 'Quote capacity is unconfirmed.', question: 'Can it issue a quote in two days?', basedOn: { kind: 'option', label: 'Configure the CRM' } }] }) });
+  });
+  const panel = page.getByTestId('second-opinion');
+  // Collapse the section first: the button must reopen it.
+  await panel.getByRole('button', { name: /^Second opinion/ }).click();
+  await page.getByTestId('decision-next-step').getByRole('button', { name: 'Ask the Challenger for a second opinion (AI)' }).click();
+  await expect(panel.getByText('Quote capacity is unconfirmed.')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect((sent[0] as { lens: string }).lens).toBe('challenge');
+  await expect(panel.getByText('Drafted by the Challenger (AI), for a person to weigh')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
+});
