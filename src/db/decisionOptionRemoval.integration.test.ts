@@ -88,8 +88,9 @@ describe('remove and restore an option, real database and RLS', () => {
     expect(restored.removed_at).toBeNull();
     expect(restored.removed_by).toBeNull();
     expect(restored.removed_reason).toBeNull();
-    const { data: ratings } = await owner.client.from('decision_option_ratings').select('id').eq('option_id', option.id);
-    expect(ratings).toHaveLength(1);
+    const { data: ratings, error: ratingsError } = await owner.client.from('decision_option_ratings').select('criterion').eq('option_id', option.id);
+    expect(ratingsError).toBeNull();
+    expect(ratings).toEqual([{ criterion: 'timing' }]);
   });
 
   it('cannot fake who removed it or when, and cannot edit the removal details on a standing option', async () => {
