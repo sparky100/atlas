@@ -7,21 +7,13 @@
  */
 import { useState } from "react";
 import type { UUID } from "../../contracts/delta";
-import {
-  addDashboardTile,
-  createDashboard,
-  createSavedReport,
-} from "../../db/reports";
 import type { DashboardRow, MemberRole } from "../../db/types";
 import { Button } from "../components/Button/Button";
 import { Text } from "../components/Text/Text";
 import { reportError } from "../errors/errorBannerStore";
-import { supabase } from "../supabaseClient";
 import { canShareReport } from "./reportAccess";
-import {
-  STANDARD_DASHBOARDS,
-  type StandardDashboard,
-} from "./standardDashboards";
+import { installStandardDashboard } from "./installStandardDashboard";
+import { addableStandardDashboards } from "./builtInDashboards";
 import styles from "./StandardDashboardsOffer.module.css";
 
 export interface StandardDashboardsOfferProps {
@@ -31,51 +23,6 @@ export interface StandardDashboardsOfferProps {
   role: MemberRole | null;
   existing: readonly DashboardRow[];
   onAdded: (firstDashboardId: UUID) => void;
-}
-
-async function install(
-  d: StandardDashboard,
-  ids: { orgId: UUID; modelId: UUID; userId: UUID },
-  visibility: "private" | "organisation",
-): Promise<UUID> {
-  const dashboardId = crypto.randomUUID();
-  // Reports first: a tile needs its report to exist, and a shared dashboard may only show shared reports.
-  const reportIds: UUID[] = [];
-  for (const t of d.tiles) {
-    const created = await createSavedReport(supabase, {
-      id: crypto.randomUUID(),
-      orgId: ids.orgId,
-      modelId: ids.modelId,
-      name: t.name,
-      description: t.description,
-      spec: t.spec,
-      visibility,
-      createdBy: ids.userId,
-    });
-    reportIds.push(created.id);
-  }
-  await createDashboard(supabase, {
-    id: dashboardId,
-    orgId: ids.orgId,
-    modelId: ids.modelId,
-    name: d.name,
-    visibility,
-    createdBy: ids.userId,
-  });
-  for (const [position, t] of d.tiles.entries()) {
-    const reportId = reportIds[position];
-    if (reportId === undefined) continue;
-    await addDashboardTile(supabase, {
-      id: crypto.randomUUID(),
-      dashboardId,
-      reportId,
-      position,
-      kind: t.kind,
-      size: t.size,
-      rowLimit: t.rowLimit ?? null,
-    });
-  }
-  return dashboardId;
 }
 
 export function StandardDashboardsOffer({
@@ -92,6 +39,8 @@ export function StandardDashboardsOffer({
   const [message, setMessage] = useState<string | null>(null);
   const shared = canShareReport(role);
   const taken = new Set(existing.map((d) => d.name));
+  // The overview is built in for everyone; it is copied from its own page, not offered here.
+  const STANDARD_DASHBOARDS = addableStandardDashboards();
 
   if (!open) {
     // Every standard dashboard is already here: nothing left to offer.
@@ -124,7 +73,7 @@ export function StandardDashboardsOffer({
     try {
       for (const d of STANDARD_DASHBOARDS) {
         if (!picked.has(d.key)) continue;
-        const id = await install(
+        const id = await installStandardDashboard(
           d,
           { orgId, modelId, userId },
           shared ? "organisation" : "private",

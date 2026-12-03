@@ -194,6 +194,13 @@ export function ModelHome() {
           </div>
         </div>
 
+        {/* Built in for everyone, whatever the role and the Home view: no setup, no cost. */}
+        <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+          <Text as="span" size="sm">
+            Application portfolio dashboard →
+          </Text>
+        </Link>
+
         <Panel>
           {canShowSearch && searchCommitId ? (
             <HomeSearch

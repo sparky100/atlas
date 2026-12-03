@@ -14,6 +14,7 @@ import { useMainBranch } from '../branches/useMainBranch';
 import { useModels } from '../models/useModels';
 import { useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
+import { builtInDashboard, isBuiltInDashboardKey } from '../reports/builtInDashboards';
 import { DashboardView } from '../reports/DashboardView';
 import { ReportLoadError } from '../reports/ReportLoadError';
 import { refLabelOf } from '../../db/ref';
@@ -23,9 +24,13 @@ import styles from './ViewPage.module.css';
 
 type Loaded = { status: 'loading' } | { id: string; status: 'missing' } | { id: string; status: 'error' } | { id: string; status: 'ready'; dashboard: DashboardRow };
 
-/** ADR-027 (F14 step 6b): one dashboard (`/reports/dashboards/:id`), under the Reports hub. Same chrome as `SavedReportPage.tsx`. */
+/**
+ * ADR-027 (F14 step 6b): one dashboard (`/reports/dashboards/:id`), under the Reports hub. Same chrome as `SavedReportPage.tsx`.
+ * `/reports/dashboards/built-in/:key` is the same page for a built-in dashboard, which has no row to load.
+ */
 export function DashboardPage() {
-  const { orgSlug, modelSlug, id } = useParams<{ orgSlug: string; modelSlug: string; id: string }>();
+  const { orgSlug, modelSlug, id: routeId, key } = useParams<{ orgSlug: string; modelSlug: string; id: string; key: string }>();
+  const id = key === undefined ? routeId : `built-in/${key}`;
   const { userId } = useAuth();
   const { ref } = useSelectedRef();
   const { organisation, loading: orgLoading } = useOrganisationBySlug(orgSlug ?? '');
@@ -37,7 +42,7 @@ export function DashboardPage() {
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
-    if (!id) return undefined;
+    if (!id || key !== undefined) return undefined;
     let cancelled = false;
     getDashboard(supabase, id)
       .then((d) => {
@@ -51,7 +56,7 @@ export function DashboardPage() {
     return () => {
       cancelled = true;
     };
-  }, [id, reload]);
+  }, [id, key, reload]);
 
   const chrome = (title: string, body: React.ReactNode) => (
     <div>
@@ -72,6 +77,26 @@ export function DashboardPage() {
   );
 
   if (orgLoading || modelsLoading || mainLoading || !model || !mainBranch || !organisation) return chrome('Dashboard', <Loading />);
+  if (key !== undefined) {
+    const built = isBuiltInDashboardKey(key) ? builtInDashboard(key, organisation.id, model.id) : null;
+    if (built === null) return chrome('Dashboard', <Text as="p">This dashboard doesn't exist, or you can't see it.</Text>);
+    return chrome(
+      built.dashboard.name,
+      <DashboardView
+        key={built.dashboard.id}
+        dashboard={built.dashboard}
+        builtIn={built}
+        orgId={organisation.id}
+        modelId={model.id}
+        modelName={model.name}
+        userId={userId}
+        role={role}
+        main={{ headCommitId: mainBranch.head_commit_id }}
+        basePath={`/o/${orgSlug ?? ''}/m/${model.slug}`}
+        onChanged={() => undefined}
+      />,
+    );
+  }
   if (state.status === 'loading' || state.id !== id) return chrome('Dashboard', <Loading />);
   if (state.status === 'error') return chrome('Dashboard', <ReportLoadError message="Couldn't open the dashboard." retry={() => {
     setState({ status: 'loading' });

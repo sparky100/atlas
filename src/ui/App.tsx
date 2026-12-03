@@ -138,6 +138,7 @@ export function App() {
                 <Route path="/o/:orgSlug/m/:modelSlug/reports" element={<ReportsPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/reports/saved/:id" element={<SavedReportPage kind="report" />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/reports/copies/:id" element={<SavedReportPage kind="copy" />} />
+                <Route path="/o/:orgSlug/m/:modelSlug/reports/dashboards/built-in/:key" element={<DashboardPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/reports/dashboards/:id" element={<DashboardPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/ask" element={<AskAtlasPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/boundary-crossings" element={<BoundaryCrossingsPage />} />

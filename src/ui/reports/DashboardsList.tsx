@@ -10,6 +10,7 @@ import { Text } from "../components/Text/Text";
 import { reportError } from "../errors/errorBannerStore";
 import { canCreateChangeBranch } from "../orgs/roleGates";
 import { supabase } from "../supabaseClient";
+import { BUILT_IN_DASHBOARD_KEYS, builtInDashboard } from "./builtInDashboards";
 import { StandardDashboardsOffer } from "./StandardDashboardsOffer";
 import styles from "./SavedReportsLibrary.module.css";
 
@@ -49,7 +50,11 @@ export function DashboardsList({
     };
   }, [modelId]);
 
-  if (dashboards.length === 0 && !canCreate) return null;
+  // Built in for everyone: always listed first, whatever the role and however empty the model.
+  const builtIns = BUILT_IN_DASHBOARD_KEYS.flatMap((key) => {
+    const b = builtInDashboard(key, orgId, modelId);
+    return b === null ? [] : [{ key, b }];
+  });
 
   return (
     <section className={styles.section}>
@@ -81,13 +86,34 @@ export function DashboardsList({
           </div>
         )}
       </div>
-      {dashboards.length === 0 && (
+      {dashboards.length === 0 && canCreate && (
         <Text as="p" tone="muted">
-          No dashboards yet. A dashboard shows several saved reports together,
-          live. Start from a standard one, or build your own.
+          A dashboard shows several saved reports together, live. Start from a
+          standard one, or build your own.
         </Text>
       )}
       <ul className={styles.cards}>
+        {builtIns.map(({ key, b }) => (
+          <li key={key} className={styles.cardItem}>
+            <Link
+              to={`${basePath}/reports/dashboards/built-in/${key}`}
+              className={styles.card}
+            >
+              <Text as="h3" size="md">
+                {b.dashboard.name}
+              </Text>
+              <Text size="sm" tone="muted">
+                {b.definition.summary}
+              </Text>
+              <span className={styles.cardMeta}>
+                <Chip tone="info">Built in</Chip>
+                <Text size="sm" tone="muted">
+                  For everyone in the organisation
+                </Text>
+              </span>
+            </Link>
+          </li>
+        ))}
         {dashboards.map((d) => (
           <li key={d.id} className={styles.cardItem}>
             <Link
