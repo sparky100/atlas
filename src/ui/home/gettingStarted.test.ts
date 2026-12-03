@@ -34,4 +34,13 @@ describe('invite step and first visit', () => {
     expect(firstVisitContent('contributor').links.map((l) => l.to)).toContain('changes');
     expect(firstVisitContent('owner').links.map((l) => l.to)).toContain('work');
   });
+  it('words the card for My work by what that page shows, never "Where to focus"', () => {
+    for (const role of ['owner', 'architect', 'contributor', 'viewer']) {
+      expect(firstVisitContent(role, 'my-work').intro).not.toMatch(/Where to focus/);
+    }
+    expect(firstVisitContent('owner', 'my-work').links.map((l) => l.to)).toEqual(['review', 'gaps', 'work']);
+    expect(firstVisitContent('contributor', 'my-work').links.map((l) => l.to)).toEqual(['changes', 'work']);
+    expect(firstVisitContent('viewer', 'my-work').links.map((l) => l.to)).toEqual(['capability-map', 'landscape']);
+    expect(firstVisitContent('owner', 'overview').intro).toMatch(/Where to focus/);
+  });
 });

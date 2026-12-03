@@ -36,8 +36,30 @@ export interface FirstVisitLink {
   text: string;
 }
 
+/** What the card says on My work: what that page is for, not Overview's "Where to focus" (Simon, 2026-12-03). */
+function myWorkVisitContent(role: string | null): { intro: string; links: FirstVisitLink[] } {
+  const worked: FirstVisitLink = { to: 'work', text: 'See what is being worked on' };
+  if (role === 'owner' || role === 'architect') {
+    return {
+      intro: 'This page is your worklist: what is waiting on you, your projects, decisions and changes, and what is missing or wrong in the model. Overview, at the top, is the briefing on where the business is weak.',
+      links: [{ to: 'review', text: 'See what is waiting for review' }, { to: 'gaps', text: 'Fill in missing facts' }, worked],
+    };
+  }
+  if (role === 'contributor') {
+    return {
+      intro: 'This page lists your own projects, decisions and changes. You can propose a change without touching the live model; an owner or architect approves it.',
+      links: [{ to: 'changes', text: 'Start or open a change' }, worked],
+    };
+  }
+  return {
+    intro: 'My work is a worklist for the people who maintain the model, so it may be empty for you. Overview shows where the business is weak.',
+    links: [{ to: 'capability-map', text: 'Browse the capability map' }, { to: 'landscape', text: 'See systems and how they connect' }],
+  };
+}
+
 /** What the "First visit" card says for each role — what they can do here, not what the product is. */
-export function firstVisitContent(role: string | null): { intro: string; links: FirstVisitLink[] } {
+export function firstVisitContent(role: string | null, view: 'overview' | 'my-work' = 'overview'): { intro: string; links: FirstVisitLink[] } {
+  if (view === 'my-work') return myWorkVisitContent(role);
   const browse: FirstVisitLink[] = [
     { to: 'capability-map', text: 'Browse the capability map' },
     { to: 'landscape', text: 'See systems and how they connect' },
