@@ -80,8 +80,8 @@
 }
 
 .switchOn {
-  background: var(--text);
-  color: var(--surface);
+  background: var(--selected-bg);
+  color: var(--selected-fg);
 }
 
 .moreButton {

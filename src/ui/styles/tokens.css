@@ -81,19 +81,19 @@
   --app-header-height: 56px;
 
   /* ---- Colour: surfaces and text, light (§8.4) ---- */
-  --bg: #ffffff;
-  --bg-subtle: #f6f7f9;
+  --bg: #f3f5f9;
+  --bg-subtle: #e8ecf3;
   --surface: #ffffff;
   --surface-raised: #ffffff;
   --surface-raised-shadow: 0 1px 3px rgba(20, 24, 31, 0.12), 0 1px 2px rgba(20, 24, 31, 0.08);
-  --border: #d9dee5;
+  --border: #d3dae5;
   --border-strong: #b8c0cc;
   --text: #14181f;
-  --text-muted: #5b6472;
-  --text-faint: #626b79;
-  --accent: #0b5fff;
+  --text-muted: #566070;
+  --text-faint: #566070;
+  --accent: #2b5fd9;
   --accent-fg: #ffffff;
-  --focus: #0b5fff;
+  --focus: #2b5fd9;
   /* Nav rail active-item fill (V2b, UI-principles §2.0) — the same
      "tinted, not solid" derivation --status-weak-bg already uses off
      --status-warn, just off --accent instead: low-opacity enough that
@@ -103,6 +103,28 @@
      --status-weak-bg's own comments give for deriving rather than
      redeclaring per theme. */
   --accent-surface: rgb(from var(--accent) r g b / 12%);
+
+  /* Selected / "do this next" emphasis (colour tidy, 2026-12-03): one blue for
+     selected toggles, view buttons and the next-step band. Words still carry
+     every state; colour only reinforces. */
+  --selected-bg: var(--accent);
+  --selected-fg: var(--accent-fg);
+  --hint-bg: #e4ecfd;
+  --hint-border: #a9c0f2;
+  --hint-fg: #1d44a6;
+
+  /* Status text and tint pairs for chips (each pair >= 4.5:1; the dot/bar
+     colours above are not text-safe on their own tint). */
+  --status-ok-text: #08684a;
+  --status-ok-tint: #dcf3ea;
+  --status-warn-text: #7a4300;
+  --status-warn-tint: #ffeab8;
+  --status-danger-text: #a8340a;
+  --status-danger-tint: #fddccb;
+  --status-info-text: #0a5a94;
+  --status-info-tint: #d9ebfa;
+  --status-neutral-text: #3f4a5a;
+  --status-neutral-tint: #e3e8f0;
 
   /* ---- Colour: diff (Okabe-Ito derived, §6.3/§8.4) ---- */
   --diff-added: #0072b2;
@@ -171,6 +193,21 @@
     --status-danger: #f2a162;
     --status-info: #7fbde9;
     --status-neutral: #6b7585;
+    --selected-bg: var(--accent);
+    --selected-fg: var(--accent-fg);
+    --hint-bg: #1f2c4a;
+    --hint-border: #3d5a9c;
+    --hint-fg: #b9cffc;
+    --status-ok-text: #5fd3a9;
+    --status-ok-tint: rgb(95 211 169 / 16%);
+    --status-warn-text: #f3c64c;
+    --status-warn-tint: rgb(243 198 76 / 16%);
+    --status-danger-text: #f2a162;
+    --status-danger-tint: rgb(242 161 98 / 16%);
+    --status-info-text: #7fbde9;
+    --status-info-tint: rgb(127 189 233 / 16%);
+    --status-neutral-text: #aab4c3;
+    --status-neutral-tint: #232a36;
   }
 }
 
@@ -200,6 +237,21 @@
   --status-danger: #f2a162;
   --status-info: #7fbde9;
   --status-neutral: #6b7585;
+  --selected-bg: var(--accent);
+  --selected-fg: var(--accent-fg);
+  --hint-bg: #1f2c4a;
+  --hint-border: #3d5a9c;
+  --hint-fg: #b9cffc;
+  --status-ok-text: #5fd3a9;
+  --status-ok-tint: rgb(95 211 169 / 16%);
+  --status-warn-text: #f3c64c;
+  --status-warn-tint: rgb(243 198 76 / 16%);
+  --status-danger-text: #f2a162;
+  --status-danger-tint: rgb(242 161 98 / 16%);
+  --status-info-text: #7fbde9;
+  --status-info-tint: rgb(127 189 233 / 16%);
+  --status-neutral-text: #aab4c3;
+  --status-neutral-tint: #232a36;
 }
 
 :root[data-density='compact'] {
