@@ -74,6 +74,7 @@ import { useValueStreamImpact } from '../valueStreams/useValueStreamImpact';
 import { CompletenessChip } from '../gaps/CompletenessChip';
 import { bandAction, bandFindingKey, capabilityProblems, purposeFromProblems } from '../elements/capabilityProblems';
 import { CapabilityProblemsBand } from '../elements/CapabilityProblemsBand';
+import { CapabilitySupportPanel } from '../elements/CapabilitySupportPanel';
 import { completenessOf, firstWalkableKind, missingFactsText, sumCompleteness } from '../gaps/gaps';
 import { usePortfolio } from '../portfolio/usePortfolio';
 import styles from './ElementPage.module.css';
@@ -490,6 +491,15 @@ export function ElementPage() {
               startProjectLabel={canStartProjectActive(role) ? undefined : 'Propose a project…'}
             />
             {problemsNode}
+            {state.data.element.element_type === 'capability' && (
+              <CapabilitySupportPanel
+                modelId={model.id}
+                mainHeadCommitId={mainBranch?.head_commit_id ?? null}
+                capability={{ id: state.data.element.element_id, name: state.data.element.name }}
+                base={`/o/${orgSlug ?? ''}/m/${model.slug}`}
+                canAdd={canAddRelationship}
+              />
+            )}
             {attestation.error !== null && (
               <div role="alert">
                 <Text as="p" size="sm">
@@ -738,6 +748,7 @@ export function ElementPage() {
                   </CollapsibleSection>
                 ) : null}
                 {(state.data.relationships.length > 0 || canAddRelationship) && (
+                  <div id="relationships">
                   <CollapsibleSection title="Relationships" meta={`(${String(state.data.relationships.length)})`}>
                     <RelationshipsSection
                       orgSlug={organisation?.slug ?? ''}
@@ -827,6 +838,7 @@ export function ElementPage() {
                       }
                     />
                   </CollapsibleSection>
+                  </div>
                 )}
                 {(state.data.parent !== null || state.data.children.length > 0) && (
                   <CollapsibleSection title="Structure">

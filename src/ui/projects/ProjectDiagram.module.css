@@ -97,3 +97,19 @@ a:focus-visible .node {
   stroke: var(--accent, var(--border-strong));
   stroke-width: 2.5;
 }
+
+/* A written problem under a system ("Poor fit"): a darker amber derived from --status-warn and --text, so it stays
+   readable in both themes. Words carry the meaning; colour only helps. */
+.nodeProblem {
+  fill: color-mix(in srgb, var(--status-warn) 40%, var(--text));
+}
+
+.linkButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

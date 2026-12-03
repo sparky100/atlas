@@ -1,17 +1,14 @@
 import { useState, type ReactNode } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
-import { loadProjectHeads } from '../../db/projectHeads';
 import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
-import { useIsNarrowViewport } from '../landscape/useIsNarrowViewport';
 import { ProjectDiagram } from '../projects/ProjectDiagram';
-import { supabase } from '../supabaseClient';
-import { buildWhereThingsStand, fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
+import { usePictureToggle, useWhereThingsStand } from './useWhereThingsStand';
+import { fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
 import styles from './DecisionContextPanel.module.css';
 
 export interface DecisionContextPanelProps {
@@ -24,8 +21,6 @@ export interface DecisionContextPanelProps {
   onOpenChange: (open: boolean) => void;
 }
 
-const NARROW_PX = 600;
-
 function Row({ label, children, missing = false }: { label: string; children: ReactNode; missing?: boolean }) {
   return (
     <>
@@ -35,7 +30,7 @@ function Row({ label, children, missing = false }: { label: string; children: Re
   );
 }
 
-function SystemFacts({ system, base, now }: { system: StandSystem; base: string; now: Date }) {
+export function SystemFacts({ system, base, now }: { system: StandSystem; base: string; now: Date }) {
   const ended = system.plannedEnd !== null && system.plannedEnd.getTime() <= now.getTime();
   return (
     <div className={styles.system} data-testid="stand-system">
@@ -86,20 +81,9 @@ function CapabilityBlock({ capability, base, now, showOthers, children }: { capa
  * "Not recorded" is said in words, never left blank.
  */
 export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, base, open, onOpenChange }: DecisionContextPanelProps) {
-  const narrow = useIsNarrowViewport(NARROW_PX);
-  const [pictureChoice, setPictureChoice] = useState<boolean | null>(null);
+  const { showPicture, toggle } = usePictureToggle();
   const [showAllOthers, setShowAllOthers] = useState(false);
-  const showPicture = pictureChoice ?? !narrow;
-  const key = concernIds.join(',');
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['decisionContext', modelId, mainHeadCommitId, key],
-    enabled: open && mainHeadCommitId !== null && concernIds.length > 0,
-    queryFn: async () => {
-      if (mainHeadCommitId === null) return null;
-      const heads = await loadProjectHeads(supabase, modelId, mainHeadCommitId, []);
-      return buildWhereThingsStand(heads.today, concernIds, new Date());
-    },
-  });
+  const { data, isPending, isError, refetch } = useWhereThingsStand(modelId, mainHeadCommitId, concernIds, open);
   const now = new Date();
   const meta = concernIds.length === 0 ? undefined : data ? `(${String(data.capabilities.length)} ${data.capabilities.length === 1 ? 'capability' : 'capabilities'}, ${String(new Set(data.capabilities.flatMap((c) => c.systems.filter((s) => s.inScope).map((s) => s.id))).size)} in scope)` : undefined;
 
@@ -123,7 +107,7 @@ export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, ba
       <>
         <Text as="p" size="sm" tone="muted">Read from the live model as it is now. Nothing here is inferred or written by AI.</Text>
         <div className={styles.controls}>
-          <Button variant="secondary" type="button" aria-pressed={showPicture} onClick={() => { setPictureChoice(!showPicture); }}>
+          <Button variant="secondary" type="button" aria-pressed={showPicture} onClick={toggle}>
             {showPicture ? 'Hide picture' : 'Show picture'}
           </Button>
           {othersCount > 0 && (
