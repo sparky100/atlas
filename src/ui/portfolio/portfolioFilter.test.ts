@@ -44,7 +44,7 @@ describe('filterPortfolioRows: combined', () => {
       fakeRow({ name: 'wrong-cost', cost: '50k_250k', criticality: 'low', signals: [{ key: 'costly_low_criticality', calm: false, reason: 'x' }] }),
       fakeRow({ name: 'wrong-criticality', cost: '1m_5m', criticality: 'high', signals: [] }),
     ];
-    const result = filterPortfolioRows(rows, { kind: 'all', signal: 'costly_low_criticality', cost: '1m_5m', criticality: 'low', disposition: 'all' });
+    const result = filterPortfolioRows(rows, { kind: 'all', signal: 'costly_low_criticality', cost: '1m_5m', criticality: 'low', disposition: 'all', owner: 'all', ai: 'all' });
     expect(result.map((r) => r.name)).toEqual(['match']);
   });
 });

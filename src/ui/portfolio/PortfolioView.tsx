@@ -18,8 +18,10 @@ import { DEFAULT_PORTFOLIO_LIFECYCLE_STATES, portfolioLifecycleCounts, visiblePo
 import { PortfolioTable } from './PortfolioTable';
 import { PortfolioToolbar, type PortfolioViewMode } from './PortfolioToolbar';
 import type { PortfolioData } from './usePortfolio';
-import { SavedReportBar } from '../reports/SavedReportBar';
-import { portfolioStateToSpec, specToPortfolioState } from '../reports/portfolioReport';
+import { SavedReportBar, type ReadyViewGroup, type ViewInfo } from '../reports/SavedReportBar';
+import { PORTFOLIO_VIEW_GROUP_LABEL, offeredSavedReports, portfolioViewSpec, portfolioViewsFor } from './portfolioViews';
+import { PortfolioViewStrip } from './PortfolioViewStrip';
+import { DEFAULT_PORTFOLIO_REPORT_STATE, portfolioStateToSpec, specToPortfolioState } from '../reports/portfolioReport';
 import type { MemberRole } from '../../db/types';
 import styles from './PortfolioView.module.css';
 
@@ -58,6 +60,16 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
   // Picked by clicking a chart box. View-only: the saved report keeps only the filters above it.
   const [fitPick, setFitPick] = useState<ChartFit | null>(null);
   const narrow = useIsNarrowViewport(MOBILE_BREAKPOINT_PX);
+  // The view chosen from the buttons above, and the page's state when it was applied, so a later hand change can be said out loud.
+  const [active, setActive] = useState<{ info: ViewInfo; appliedAs: string } | null>(null);
+  const viewGroups = useMemo<ReadyViewGroup[]>(() => {
+    const groups = new Map<string, ReadyViewGroup['views'][number][]>();
+    for (const v of portfolioViewsFor(data.rows)) {
+      const label = PORTFOLIO_VIEW_GROUP_LABEL[v.group];
+      groups.set(label, [...(groups.get(label) ?? []), { key: v.key, name: v.name, description: v.description, whenEmpty: v.whenEmpty, spec: portfolioViewSpec(v) }]);
+    }
+    return [...groups].map(([label, views]) => ({ label, views }));
+  }, [data.rows]);
 
   const visibleRows = useMemo(() => visiblePortfolioRows(data.rows, includeContainers, lifecycleStates), [data.rows, includeContainers, lifecycleStates]);
   const lifecycleCounts = useMemo(() => portfolioLifecycleCounts(data.rows, includeContainers), [data.rows, includeContainers]);
@@ -69,6 +81,19 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
     () => filteredRows.map((row) => ({ id: row.element.element_id, name: row.name, fit: row.fit, lifecycle: row.lifecycleStatus, exposed: row.lifecycleExposed, cost: row.cost, disposition: row.disposition })),
     [filteredRows],
   );
+
+  const stateKey = JSON.stringify({ includeContainers, lifecycleStates, filters, sortKey, sortDirection, fitPick });
+
+  function showAll(): void {
+    setIncludeContainers(DEFAULT_PORTFOLIO_REPORT_STATE.includeContainers);
+    setLifecycleStates(DEFAULT_PORTFOLIO_REPORT_STATE.lifecycleStates);
+    setFilters(DEFAULT_PORTFOLIO_REPORT_STATE.filters);
+    setSortKey(DEFAULT_PORTFOLIO_REPORT_STATE.sortKey);
+    setSortDirection(DEFAULT_PORTFOLIO_REPORT_STATE.sortDirection);
+    setFitPick(null);
+    setView('table');
+    setActive(null);
+  }
 
   function handlePickCell(cost: AnnualRunCost, fit: ChartFit): void {
     setFilters((current) => ({ ...current, cost }));
@@ -96,7 +121,10 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
           source="portfolio"
           {...savedReports}
           current={portfolioStateToSpec({ includeContainers, lifecycleStates, filters, sortKey, sortDirection })}
-          onOpen={(spec) => {
+          viewGroups={viewGroups}
+          offered={offeredSavedReports}
+          activeKey={active?.info.key ?? null}
+          onOpen={(spec, info) => {
             const restored = specToPortfolioState(spec);
             if (!restored.ok) return restored.reason;
             setIncludeContainers(restored.state.includeContainers);
@@ -104,8 +132,25 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
             setFilters(restored.state.filters);
             setSortKey(restored.state.sortKey);
             setSortDirection(restored.state.sortDirection);
+            // A chosen view always lands on the table with no chart box picked, so what changed is what you can see.
+            setFitPick(null);
+            setView('table');
+            if (info) {
+              setActive({ info, appliedAs: JSON.stringify({ includeContainers: restored.state.includeContainers, lifecycleStates: restored.state.lifecycleStates, filters: restored.state.filters, sortKey: restored.state.sortKey, sortDirection: restored.state.sortDirection, fitPick: null }) });
+            }
             return null;
           }}
+        />
+      )}
+      {active && (
+        <PortfolioViewStrip
+          name={active.info.name}
+          description={active.info.description}
+          whenEmpty={active.info.whenEmpty}
+          shownCount={view !== 'table' ? filteredRows.length : rows.length}
+          totalCount={visibleRows.length}
+          changed={stateKey !== active.appliedAs}
+          onShowAll={showAll}
         />
       )}
       <PortfolioToolbar
@@ -125,6 +170,7 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
         onFitPickChange={setFitPick}
         shownCount={view !== 'table' ? filteredRows.length : rows.length}
         totalCount={visibleRows.length}
+        showAiFilter={viewGroups.some((g) => g.label === PORTFOLIO_VIEW_GROUP_LABEL.ai) || filters.ai !== 'all'}
       />
       {exportStamp && (
         <div className={styles.exportActions}>
