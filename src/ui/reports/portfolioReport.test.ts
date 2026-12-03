@@ -59,7 +59,7 @@ describe('portfolio state <-> spec', () => {
 function cases(): [string, PortfolioReportState][] {
   return [
     ['default', DEFAULT_PORTFOLIO_REPORT_STATE],
-    ['everything', withState({ includeContainers: true, sortKey: 'lifecycle', sortDirection: 'asc', filters: { kind: 'module', signal: 'justified', cost: 'under_50k', criticality: 'high', disposition: 'migrate' } })],
+    ['everything', withState({ includeContainers: true, sortKey: 'lifecycle', sortDirection: 'asc', filters: { kind: 'module', signal: 'justified', cost: 'under_50k', criticality: 'high', disposition: 'migrate', owner: 'none', ai: 'acts_alone' } })],
   ];
 }
 

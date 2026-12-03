@@ -23,6 +23,24 @@ import { canEditReport } from './reportAccess';
 import { applyShape, shapeOfSpec, withoutShape } from './reportShape';
 import styles from './SavedReportBar.module.css';
 
+/** What the page shows about the view just chosen: its title, what it contains and what an empty answer means. */
+export interface ViewInfo {
+  key: string;
+  name: string;
+  description: string;
+  whenEmpty: string;
+}
+
+/** A ready-made view (defined in code, nothing stored) offered as a button. */
+export interface ReadyView extends ViewInfo {
+  spec: ReportSpec;
+}
+
+export interface ReadyViewGroup {
+  label: string;
+  views: readonly ReadyView[];
+}
+
 export type CurrentSpec = { ok: true; spec: ReportSpec } | { ok: false; reason: string };
 
 export interface SavedReportBarProps {
@@ -34,10 +52,19 @@ export interface SavedReportBarProps {
   /** The page's current state as a report, or why it cannot be one. */
   current: CurrentSpec;
   /** Applies a saved spec to the page. Returns a plain reason if the page cannot show it, else `null`. */
-  onOpen: (spec: ReportSpec) => string | null;
+  onOpen: (spec: ReportSpec, view?: ViewInfo) => string | null;
+  /**
+   * Buttons mode (the Portfolio page): ready-made views and the saved reports `offered` picks are shown as grouped
+   * buttons that apply at once, with no separate Open. Omitted = the plain list and Open (Elements).
+   */
+  viewGroups?: readonly ReadyViewGroup[];
+  /** Buttons mode: which saved reports to offer (and their specs). */
+  offered?: (reports: readonly SavedReportRow[]) => { row: SavedReportRow; spec: ReportSpec }[];
+  /** Buttons mode: the view the page is showing now (`ready:<key>` or `saved:<id>`); the page owns it so "Show all" can clear it. */
+  activeKey?: string | null;
 }
 
-export function SavedReportBar({ source, modelId, orgId, userId, role, current, onOpen }: SavedReportBarProps) {
+export function SavedReportBar({ source, modelId, orgId, userId, role, current, onOpen, viewGroups, offered, activeKey = null }: SavedReportBarProps) {
   const [reports, setReports] = useState<SavedReportRow[]>([]);
   const [selectedId, setSelectedId] = useState('');
   const [saving, setSaving] = useState(false);
@@ -48,6 +75,7 @@ export function SavedReportBar({ source, modelId, orgId, userId, role, current, 
   const [reloadToken, setReloadToken] = useState(0);
   /** The report last opened into the page, so its filters can be saved back to it (keeping its chart settings). */
   const [openedId, setOpenedId] = useState<UUID | null>(null);
+  const buttons = viewGroups !== undefined;
 
   const canSave = userId !== null && canCreateChangeBranch(role);
   const canShare = role === 'owner' || role === 'architect';
@@ -86,7 +114,15 @@ export function SavedReportBar({ source, modelId, orgId, userId, role, current, 
     setOpenedId(refused === null ? report.id : null);
   }
 
-  const opened = reports.find((r) => r.id === openedId) ?? null;
+  const savedOffered = buttons && offered ? offered(reports) : [];
+
+  /** Buttons mode: one click applies the view and says plainly if the page cannot show it. */
+  function choose(spec: ReportSpec, info: ViewInfo): void {
+    setMessage(onOpen(withoutShape(spec), info));
+  }
+
+  const currentOpenedId = buttons ? (activeKey?.startsWith('saved:') === true ? activeKey.slice('saved:'.length) : null) : openedId;
+  const opened = reports.find((r) => r.id === currentOpenedId) ?? null;
   const openedSpec = opened === null ? null : parseReportSpec(opened.spec);
   const canUpdateOpened = opened !== null && openedSpec !== null && openedSpec.ok && canEditReport(opened, userId, role);
 
@@ -139,11 +175,56 @@ export function SavedReportBar({ source, modelId, orgId, userId, role, current, 
     }
   }
 
-  if (!canSave && ofThisPage.length === 0) return null;
+  if (!buttons && !canSave && ofThisPage.length === 0) return null;
 
   return (
     <div className={styles.bar}>
-      {ofThisPage.length > 0 && (
+      {buttons && (
+        <div className={styles.views}>
+          {viewGroups.map((group) => (
+            <div key={group.label} className={styles.group} role="group" aria-label={group.label}>
+              <h3 className={styles.groupLabel}>{group.label}</h3>
+              <div className={styles.chips}>
+                {group.views.map((v) => (
+                  <button
+                    key={v.key}
+                    type="button"
+                    className={[styles.chip, activeKey === `ready:${v.key}` ? styles.chipOn : ''].filter(Boolean).join(' ')}
+                    aria-pressed={activeKey === `ready:${v.key}`}
+                    onClick={() => {
+                      choose(v.spec, { key: `ready:${v.key}`, name: v.name, description: v.description, whenEmpty: v.whenEmpty });
+                    }}
+                  >
+                    {v.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {savedOffered.length > 0 && (
+            <div className={styles.group} role="group" aria-label="Saved by your team">
+              <h3 className={styles.groupLabel}>Saved by your team</h3>
+              <div className={styles.chips}>
+                {savedOffered.map(({ row, spec }) => (
+                  <button
+                    key={row.id}
+                    type="button"
+                    className={[styles.chip, activeKey === `saved:${row.id}` ? styles.chipOn : ''].filter(Boolean).join(' ')}
+                    aria-pressed={activeKey === `saved:${row.id}`}
+                    title={row.visibility === 'organisation' ? 'Shared with everyone in your organisation' : 'Only you can see this report'}
+                    onClick={() => {
+                      choose(spec, { key: `saved:${row.id}`, name: row.name, description: row.description.trim() === '' ? 'A report saved by your team.' : row.description, whenEmpty: 'No application matches this report.' });
+                    }}
+                  >
+                    {row.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+      {!buttons && ofThisPage.length > 0 && (
         <div className={styles.row}>
           <label className={styles.field}>
             <span>Saved reports</span>
@@ -235,9 +316,11 @@ export function SavedReportBar({ source, modelId, orgId, userId, role, current, 
         </form>
       )}
       {message !== null && (
-        <Text as="p" size="sm" tone="muted">
-          {message}
-        </Text>
+        <div role="status">
+          <Text as="p" size="sm" tone="muted">
+            {message}
+          </Text>
+        </div>
       )}
     </div>
   );

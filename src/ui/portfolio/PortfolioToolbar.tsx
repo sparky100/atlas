@@ -5,7 +5,7 @@ import { DISPOSITION_LEVELS } from '../../contracts/attributeSchema';
 import { CHART_FIT_ROWS, type ChartFit } from './portfolioChartModel';
 import { annualRunCostLabel } from '../elements/annualRunCost';
 import { CRITICALITY_ORDER } from '../elements/criticalityTone';
-import { DEFAULT_PORTFOLIO_FILTERS, type PortfolioFilters } from './portfolioFilter';
+import { COST_OVER_1M, DEFAULT_PORTFOLIO_FILTERS, MOVE_OR_SWITCH_OFF, type PortfolioFilters } from './portfolioFilter';
 import { PORTFOLIO_ROW_KIND_LABEL, type PortfolioRowKind } from './portfolioRowKind';
 import { PORTFOLIO_SORT_COLUMNS, type PortfolioSortKey } from './portfolioSort';
 import { PORTFOLIO_SIGNAL_KEYS, PORTFOLIO_SIGNAL_LABEL } from './portfolioSignalLabels';
@@ -34,6 +34,8 @@ export interface PortfolioToolbarProps {
   onFitPickChange: (fit: ChartFit | null) => void;
   shownCount: number;
   totalCount: number;
+  /** Offer the AI-use filter: only once some system records AI use (or the filter is already on). */
+  showAiFilter?: boolean;
 }
 
 export type PortfolioViewMode = 'table' | 'grid' | 'quadrant';
@@ -48,17 +50,19 @@ const CRITICALITY_OPTIONS = Object.keys(CRITICALITY_ORDER) as Criticality[];
 const KIND_OPTIONS: PortfolioRowKind[] = ['system', 'platform', 'module'];
 
 /** The Portfolio's own toolbar: sort (any column, click-to-toggle direction via the already-sorted select), the four filters (task item 6), and the containers-inclusion toggle (item 2) — one row of plain controls, the same `<select>`/`<input type="checkbox">` shape `ElementBrowseTable.tsx`'s own toolbar already uses, not a bespoke filter-bar component. */
-export function PortfolioToolbar({ sortKey, sortDirection, onSortChange, filters, onFiltersChange, includeContainers, onIncludeContainersChange, lifecycleStates, lifecycleCounts, onLifecycleStatesChange, view, onViewChange, fitPick, onFitPickChange, shownCount, totalCount }: PortfolioToolbarProps) {
+export function PortfolioToolbar({ sortKey, sortDirection, onSortChange, filters, onFiltersChange, includeContainers, onIncludeContainersChange, lifecycleStates, lifecycleCounts, onLifecycleStatesChange, view, onViewChange, fitPick, onFitPickChange, shownCount, totalCount, showAiFilter = false }: PortfolioToolbarProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   // A hidden filter that is doing something must never stay out of sight.
-  const moreActive = filters.signal !== 'all' || filters.cost !== 'all' || includeContainers;
+  const moreActive = filters.signal !== 'all' || filters.cost !== 'all' || filters.owner !== 'all' || filters.ai !== 'all' || includeContainers;
   const showMore = moreOpen || moreActive;
   const chips: { label: string; clear: () => void }[] = [];
   if (filters.kind !== 'all') chips.push({ label: `Kind: ${PORTFOLIO_ROW_KIND_LABEL[filters.kind]}`, clear: () => { onFiltersChange({ ...filters, kind: 'all' }); } });
   if (filters.criticality !== 'all') chips.push({ label: `Criticality: ${filters.criticality}`, clear: () => { onFiltersChange({ ...filters, criticality: 'all' }); } });
-  if (filters.disposition !== 'all') chips.push({ label: `Planned action: ${filters.disposition === 'not_assessed' ? 'Not assessed' : (DISPOSITION_LEVELS.find((l) => l.key === filters.disposition)?.label ?? filters.disposition)}`, clear: () => { onFiltersChange({ ...filters, disposition: 'all' }); } });
+  if (filters.disposition !== 'all') chips.push({ label: `Planned action: ${filters.disposition === 'not_assessed' ? 'Not assessed' : filters.disposition === MOVE_OR_SWITCH_OFF ? 'Move or switch off' : (DISPOSITION_LEVELS.find((l) => l.key === filters.disposition)?.label ?? filters.disposition)}`, clear: () => { onFiltersChange({ ...filters, disposition: 'all' }); } });
   if (filters.signal !== 'all') chips.push({ label: `Signal: ${PORTFOLIO_SIGNAL_LABEL[filters.signal]}`, clear: () => { onFiltersChange({ ...filters, signal: 'all' }); } });
-  if (filters.cost !== 'all') chips.push({ label: `Run cost: ${annualRunCostLabel(filters.cost)}`, clear: () => { onFiltersChange({ ...filters, cost: 'all' }); } });
+  if (filters.cost !== 'all') chips.push({ label: `Run cost: ${filters.cost === COST_OVER_1M ? '£1m or more' : annualRunCostLabel(filters.cost)}`, clear: () => { onFiltersChange({ ...filters, cost: 'all' }); } });
+  if (filters.owner !== 'all') chips.push({ label: 'No business owner', clear: () => { onFiltersChange({ ...filters, owner: 'all' }); } });
+  if (filters.ai !== 'all') chips.push({ label: filters.ai === 'acts_alone' ? 'AI agents that act alone' : 'Uses AI', clear: () => { onFiltersChange({ ...filters, ai: 'all' }); } });
   if (fitPick) chips.push({ label: `Fit: ${CHART_FIT_ROWS.find((f) => f.key === fitPick)?.label ?? fitPick}`, clear: () => { onFitPickChange(null); } });
   return (
     <>
@@ -175,6 +179,7 @@ export function PortfolioToolbar({ sortKey, sortDirection, onSortChange, filters
               {level.label}
             </option>
           ))}
+          <option value={MOVE_OR_SWITCH_OFF}>Move or switch off</option>
           <option value="not_assessed">Not assessed</option>
         </select>
       </label>
@@ -216,6 +221,7 @@ export function PortfolioToolbar({ sortKey, sortDirection, onSortChange, filters
           }}
         >
           <option value="all">All bands</option>
+          <option value={COST_OVER_1M}>£1m or more</option>
           {ANNUAL_RUN_COST_OPTIONS.map((band) => (
             <option key={band} value={band}>
               {annualRunCostLabel(band)}
@@ -224,6 +230,36 @@ export function PortfolioToolbar({ sortKey, sortDirection, onSortChange, filters
         </select>
       </label>
 
+      <label className={styles.field}>
+        <span>Business owner</span>
+        <select
+          className={styles.select}
+          value={filters.owner}
+          onChange={(e) => {
+            onFiltersChange({ ...filters, owner: e.target.value as PortfolioFilters['owner'] });
+          }}
+        >
+          <option value="all">Any</option>
+          <option value="none">None recorded</option>
+        </select>
+      </label>
+
+      {showAiFilter && (
+        <label className={styles.field}>
+          <span>AI use</span>
+          <select
+            className={styles.select}
+            value={filters.ai}
+            onChange={(e) => {
+              onFiltersChange({ ...filters, ai: e.target.value as PortfolioFilters['ai'] });
+            }}
+          >
+            <option value="all">Any</option>
+            <option value="uses_ai">Uses AI</option>
+            <option value="acts_alone">AI agents that act alone</option>
+          </select>
+        </label>
+      )}
 
         <label className={styles.toggle}>
           <input

@@ -9,7 +9,7 @@ import { LIFECYCLE_STATE_FIELD } from '../../engine/reportQuery';
 import { aiAutonomyOf, aiAutonomyRank, aiRankOf, aiUseReportValueOf } from '../../engine/elementRead/aiAgent';
 import type { AnnualRunCost, Criticality, Disposition } from '../../contracts/delta';
 import { REPORT_SPEC_VERSION, type ReportFilter, type ReportRow, type ReportSort, type ReportSpec } from '../../contracts/reportSpec';
-import { DEFAULT_PORTFOLIO_FILTERS, type PortfolioFilters } from '../portfolio/portfolioFilter';
+import { COST_OVER_1M, COST_OVER_1M_BANDS, DEFAULT_PORTFOLIO_FILTERS, MOVE_OR_SWITCH_OFF, MOVE_OR_SWITCH_OFF_LEVELS, type PortfolioFilters } from '../portfolio/portfolioFilter';
 import { DEFAULT_PORTFOLIO_LIFECYCLE_STATES, PORTFOLIO_LIFECYCLE_STATES, type PortfolioLifecycleState } from '../portfolio/portfolioVisibility';
 import { rowKindOf, type PortfolioRowKind } from '../portfolio/portfolioRowKind';
 import { PORTFOLIO_SIGNAL_KEYS } from '../portfolio/portfolioSignalLabels';
@@ -100,10 +100,16 @@ export function portfolioStateToSpec(state: PortfolioReportState): PortfolioSpec
   if (!onlyActive) filters.push({ field: LIFECYCLE_STATE_FIELD, operator: 'in', value: PORTFOLIO_LIFECYCLE_STATES.filter((s) => state.lifecycleStates.includes(s)) });
   if (f.kind !== 'all') filters.push({ field: 'kind', operator: 'eq', value: f.kind });
   if (f.signal !== 'all') filters.push({ field: 'signalKeys', operator: 'contains', value: `|${f.signal}|` });
-  if (f.cost !== 'all') filters.push({ field: 'cost', operator: 'eq', value: f.cost });
+  if (f.cost === COST_OVER_1M) filters.push({ field: 'cost', operator: 'in', value: [...COST_OVER_1M_BANDS] });
+  else if (f.cost !== 'all') filters.push({ field: 'cost', operator: 'eq', value: f.cost });
   if (f.criticality !== 'all') filters.push({ field: 'criticality', operator: 'eq', value: f.criticality });
   if (f.disposition === 'not_assessed') filters.push({ field: 'disposition', operator: 'isEmpty', value: null });
+  else if (f.disposition === MOVE_OR_SWITCH_OFF) filters.push({ field: 'disposition', operator: 'in', value: [...MOVE_OR_SWITCH_OFF_LEVELS] });
   else if (f.disposition !== 'all') filters.push({ field: 'disposition', operator: 'eq', value: f.disposition });
+
+  if (f.owner === 'none') filters.push({ field: 'owner', operator: 'isEmpty', value: null });
+  if (f.ai === 'uses_ai') filters.push({ field: 'aiUse', operator: 'isNotEmpty', value: null });
+  if (f.ai === 'acts_alone') filters.push({ field: 'aiAutonomy', operator: 'eq', value: 'acts_alone' });
 
   const primary = SORT_FIELD[state.sortKey];
   const sort: ReportSort[] = [{ field: primary, direction: state.sortDirection }];
@@ -113,6 +119,10 @@ export function portfolioStateToSpec(state: PortfolioReportState): PortfolioSpec
     ok: true,
     spec: { specVersion: REPORT_SPEC_VERSION, source: 'portfolio', filters, columns: [...PORTFOLIO_REPORT_FIELDS], sort, presentation: { kind: 'table' } },
   };
+}
+
+function sameSet(value: ReportFilter['value'], expected: readonly string[]): boolean {
+  return Array.isArray(value) && value.length === expected.length && expected.every((e) => value.includes(e));
 }
 
 export type PortfolioStateResult = { ok: true; state: PortfolioReportState } | { ok: false; reason: string };
@@ -147,6 +157,16 @@ export function specToPortfolioState(spec: ReportSpec): PortfolioStateResult {
       filters.signal = signal;
     } else if (filter.field === 'cost' && filter.operator === 'eq' && typeof value === 'string') {
       filters.cost = value as AnnualRunCost;
+    } else if (filter.field === 'cost' && filter.operator === 'in' && sameSet(value, COST_OVER_1M_BANDS)) {
+      filters.cost = COST_OVER_1M;
+    } else if (filter.field === 'disposition' && filter.operator === 'in' && sameSet(value, MOVE_OR_SWITCH_OFF_LEVELS)) {
+      filters.disposition = MOVE_OR_SWITCH_OFF;
+    } else if (filter.field === 'owner' && filter.operator === 'isEmpty') {
+      filters.owner = 'none';
+    } else if (filter.field === 'aiUse' && filter.operator === 'isNotEmpty') {
+      filters.ai = 'uses_ai';
+    } else if (filter.field === 'aiAutonomy' && filter.operator === 'eq' && value === 'acts_alone') {
+      filters.ai = 'acts_alone';
     } else if (filter.field === 'criticality' && filter.operator === 'eq' && typeof value === 'string') {
       filters.criticality = value as Criticality;
     } else if (filter.field === 'disposition' && filter.operator === 'isEmpty') {
@@ -164,7 +184,8 @@ export function specToPortfolioState(spec: ReportSpec): PortfolioStateResult {
   if (first !== undefined) {
     const known = FIELD_TO_SORT_KEY[first.field];
     const second = spec.sort[1];
-    const tail = first.field === 'name' ? second === undefined : spec.sort.length === 2 && second?.field === 'name' && second.direction === first.direction;
+    // The second key is only the name tie-break; its direction is not something a person can set on the page, so any direction reads as "then by name".
+    const tail = first.field === 'name' ? second === undefined : spec.sort.length === 2 && second?.field === 'name';
     if (known === undefined || !tail) return { ok: false, reason: NOT_SHOWABLE };
     sortKey = known;
     sortDirection = first.direction;
