@@ -1,17 +1,18 @@
 /**
  * Phase C2: sign-off on a frozen decision pack. Click-only from Home.
- * One signed-in person in an ordinary organisation froze the pack, so the
- * database refuses their own sign-off (the two-person approval, a viewer and
- * another organisation are proved in the integration test, which has several
- * signed-in users). This walks what that person sees: freeze version 1, try
- * to sign it and be told why not, then freeze version 2, which is the latest
- * and so the only version still open to sign.
+ * One signed-in person is the only owner of the organisation and froze the
+ * pack. Rule P2: a sole owner or architect may sign what they froze, and the
+ * sign-off names them and the date (the refusal once a second owner or
+ * architect exists, a viewer and another organisation are proved in the
+ * integration test, which has several signed-in users). This walks what that
+ * person sees: freeze version 1, sign it, then freeze version 2, which is the
+ * latest and so the only version still open to sign.
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
-test('the person who froze a pack cannot sign it; only the latest version is open to sign', async ({ page }) => {
+test('a sole owner can sign the pack they froze, named and dated; only the latest version is open to sign', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisionsignoff');
 
   await clickNavItem(page, 'Decisions');
@@ -35,8 +36,8 @@ test('the person who froze a pack cannot sign it; only the latest version is ope
   await form.getByLabel('Signing as').selectOption({ label: 'Architecture' });
   await form.getByLabel('Comment (optional)').fill('Fits the target landscape.');
   await form.getByRole('button', { name: 'Approve this version' }).click();
-  await expect(page.getByText('You froze this pack, so someone else has to sign it.')).toBeVisible();
-  await expect(packs.getByText(/Version 1 — frozen .* — not signed yet/)).toBeVisible();
+  await expect(packs.getByText(/Architecture: approved by .* on \d{4}-\d{2}-\d{2}/)).toBeVisible();
+  await expect(packs.getByText(/Version 1 — frozen .* — not signed yet/)).toHaveCount(0);
 
   // Freezing again makes version 2, which nobody has signed.
   await packs.getByRole('button', { name: 'Freeze as version 2' }).click();

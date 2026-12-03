@@ -63,7 +63,7 @@ export function DecisionPacks({ decisionId, canFreeze, freezeBlocked = null, can
       await queryClient.invalidateQueries({ queryKey: queryKeys.decisionApprovals(decisionId) });
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
-      if (message.includes('cannot sign it')) reportError('You froze this pack, so someone else has to sign it.', e);
+      if (message.includes('cannot sign it')) reportError('You froze this pack and other owners or architects exist, so one of them has to sign it.', e);
       else if (message.includes('not the latest')) reportError('A newer version of this pack exists, so this one can no longer be signed.', e);
       else reportError("Couldn't record the sign-off", e);
     } finally {
@@ -79,7 +79,7 @@ export function DecisionPacks({ decisionId, canFreeze, freezeBlocked = null, can
         Frozen packs
       </Text>
       <Text as="p" tone="muted" size="sm">
-        A pack is this write-up exactly as it reads now, kept as a fixed record for sign-off. Owners and architects can approve or decline the latest version, as a capacity they state (a label, not a checked role). You can't sign a pack you froze yourself. Editing the decision later never changes a pack: a material change is frozen as a new version and needs fresh sign-off.
+        A pack is this write-up exactly as it reads now, kept as a fixed record for sign-off. Owners and architects can approve or decline the latest version, as a capacity they state (a label, not a checked role). You can't sign a pack you froze yourself, unless you are the only owner or architect. Then your name and the date are recorded on the sign-off. Editing the decision later never changes a pack: a material change is frozen as a new version and needs fresh sign-off.
       </Text>
       {canFreeze && (
         <Button variant="secondary" disabled={busy || freezeBlocked !== null} onClick={() => void freeze()}>
