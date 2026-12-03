@@ -69,7 +69,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
   // Concerns is closed once something is linked, and its closed line names it.
   await expect(page.getByRole('button', { name: /^Concerns.*Ledger Service/ })).toBeVisible();
   await page.getByRole('button', { name: /^Concerns/ }).click();
-  await expect(page.getByRole('link', { name: 'Ledger Service' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ledger Service' }).first()).toBeVisible();
 
   const decisionUrl = page.url();
 

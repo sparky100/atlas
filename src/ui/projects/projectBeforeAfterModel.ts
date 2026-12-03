@@ -35,6 +35,8 @@ export interface BeforeAfterSystem {
   id: UUID;
   name: string;
   mark: BeforeAfterMark;
+  /** A plain-words problem marker drawn under the name ("Poor fit"), set only by a caller that wants one; never colour alone. */
+  note?: string;
   connections: BeforeAfterConnection[];
 }
 
@@ -58,7 +60,7 @@ export interface BeforeAfterChange {
   head: Head;
 }
 
-interface HeadView {
+export interface HeadView {
   elementsById: Map<UUID, ElementsHeadRow>;
   edges: RelationshipsHeadRow[];
 }
@@ -71,7 +73,7 @@ function relationshipRow(id: UUID, row: RelationshipRow): RelationshipsHeadRow {
   return { relationship_id: id, relationship_type: row.relationshipType, from_element_id: row.fromElementId, to_element_id: row.toElementId, attributes: row.attributes, exists_delta_id: row.existsDeltaId };
 }
 
-function viewOf(head: Head): HeadView {
+export function viewOf(head: Head): HeadView {
   const elementsById = new Map<UUID, ElementsHeadRow>();
   for (const [id, row] of head.elements) elementsById.set(id, elementRow(id, row));
   const edges: RelationshipsHeadRow[] = [];

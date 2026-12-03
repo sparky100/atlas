@@ -35,7 +35,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
   // Add a capability it concerns.
   await page.getByPlaceholder('Add a capability or system this decision concerns…').fill('Data Gov');
   await page.getByRole('button', { name: 'Data Governance' }).click();
-  await expect(page.getByRole('link', { name: 'Data Governance' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Data Governance' }).first()).toBeVisible();
 
   // Once cancelled, nothing on it can be edited.
   await page.getByRole('button', { name: 'Cancel decision…' }).click();

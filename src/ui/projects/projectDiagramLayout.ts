@@ -71,8 +71,9 @@ export interface ProjectDiagramLayout {
   edges: DiagramEdge[];
 }
 
-function captionOf(mark: BeforeAfterMark, isExternal: boolean): string | null {
+function captionOf(mark: BeforeAfterMark, isExternal: boolean, note?: string): string | null {
   const parts: string[] = [];
+  if (note !== undefined && note !== '') parts.push(note);
   if (mark === 'new') parts.push('New');
   if (mark === 'ends') parts.push('Ends');
   if (isExternal) parts.push('External');
@@ -152,7 +153,7 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
   const appGap = Math.min(MAX_APP_GAP, Math.max(MIN_APP_GAP, Math.ceil(longestLabel * LABEL_CHAR_WIDTH) + 36));
 
   const linesOf = (name: string) => wrapName(name);
-  const sysCaptions = column.systems.map((s) => captionOf(s.mark, false));
+  const sysCaptions = column.systems.map((s) => captionOf(s.mark, false, s.note));
   const appCaptions = appOrder.map((a) => captionOf(a.mark, a.isExternal));
   const sysHeights = column.systems.map((s, i) => Math.max(boxHeight(linesOf(s.name), sysCaptions[i] ?? null, DIAGRAM_NODE_HEIGHT), s.connections.length * LINE_PITCH + 14));
   const appHeights = appOrder.map((a, i) => boxHeight(linesOf(a.name), appCaptions[i] ?? null, DIAGRAM_NODE_HEIGHT));
@@ -173,7 +174,7 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
   column.systems.forEach((s, i) => {
     const key = `system:${s.id}`;
     sysKeyOf.set(s.id, key);
-    nodes.push({ key, elementId: s.id, kind: 'system', name: s.name, lines: linesOf(s.name), caption: captionOf(s.mark, false), mark: s.mark, x: sysX, y: sysTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: sysHeights[i] ?? DIAGRAM_NODE_HEIGHT });
+    nodes.push({ key, elementId: s.id, kind: 'system', name: s.name, lines: linesOf(s.name), caption: captionOf(s.mark, false, s.note), mark: s.mark, x: sysX, y: sysTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: sysHeights[i] ?? DIAGRAM_NODE_HEIGHT });
   });
 
   const appTops = stackTops(appHeights, height);

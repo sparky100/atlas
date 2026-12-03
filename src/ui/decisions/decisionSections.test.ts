@@ -27,9 +27,12 @@ describe('decisionSectionDefault', () => {
   it('opens Concerns only while empty', () => {
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 0 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);
+    expect(decisionSectionDefault('context', 'add', { concernCount: 2 })).toBe(true);
+    expect(decisionSectionDefault('context', 'add', { concernCount: 0 })).toBe(false);
+    expect(decisionSectionDefault('context', 'compare', { concernCount: 2 })).toBe(false);
   });
   it('closes everything once settled', () => {
-    for (const id of ['concerns', 'options', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+    for (const id of ['concerns', 'context', 'options', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
   });
 });
 

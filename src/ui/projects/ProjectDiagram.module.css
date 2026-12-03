@@ -92,3 +92,8 @@ a:focus-visible .node {
   font-size: var(--text-xs-size);
   color: var(--text-muted);
 }
+
+.inScope {
+  stroke: var(--accent, var(--border-strong));
+  stroke-width: 2.5;
+}
