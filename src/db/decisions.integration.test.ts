@@ -816,8 +816,11 @@ describe('decisions/decision_links/decision_arguments/assumptions/evidence again
       const decision = await createDecision(alice.client, { id: randomUUID(), orgId, modelId, title: 'Sign me', statement: 'context', outcome: 'Sign-off recorded before go-ahead', ownerId: alice.id, createdBy: alice.id });
       const first = await freezeDecisionPack(alice.client, decision.id, '# ADR: Sign me\n\nFirst.', null);
 
-      // The person who froze the pack cannot sign it (this org is not a personal one).
-      await expect(recordDecisionApproval(alice.client, { packId: first.id, lens: 'architecture', verdict: 'approve' })).rejects.toThrow(/cannot sign/);
+      // Rule P2: while alice is the only owner or architect, she may sign the pack she froze (named and dated on the row).
+      const soloDecision = await createDecision(alice.client, { id: randomUUID(), orgId, modelId, title: 'Sign me alone', statement: 'context', outcome: 'Sole approver can sign', ownerId: alice.id, createdBy: alice.id });
+      const soloPack = await freezeDecisionPack(alice.client, soloDecision.id, '# ADR: Solo\n\nOnly approver.', null);
+      const soloSigned = await recordDecisionApproval(alice.client, { packId: soloPack.id, lens: 'business_owner', verdict: 'approve' });
+      expect(soloSigned.decided_by).toBe(alice.id);
 
       const reviewer = await createSignedInUser('decisions-reviewer');
       const viewer = await createSignedInUser('decisions-viewer');
@@ -827,6 +830,9 @@ describe('decisions/decision_links/decision_arguments/assumptions/evidence again
         expect(reviewerMember.error).toBeNull();
         const viewerMember = await service.from('members').insert({ org_id: orgId, user_id: viewer.id, role: 'viewer', invited_by: alice.id });
         expect(viewerMember.error).toBeNull();
+
+        // Now that a second architect exists, the person who froze the pack cannot sign it.
+        await expect(recordDecisionApproval(alice.client, { packId: first.id, lens: 'architecture', verdict: 'approve' })).rejects.toThrow(/cannot sign/);
 
         // A named architect signs version 1, and the row round-trips with who and when set by the database.
         const signed = await recordDecisionApproval(reviewer.client, { packId: first.id, lens: 'architecture', verdict: 'approve', comment: 'Fits the target landscape' });
