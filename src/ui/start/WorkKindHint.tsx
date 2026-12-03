@@ -19,9 +19,11 @@ export function WorkKindHint({ current, problem, elements, base }: WorkKindHintP
   if (suggestion.kind === current) return null;
   const label = suggestion.kind === 'decision' ? 'Start a decision with this problem' : 'Start a project with this problem';
   return (
-    <Text as="p" size="sm" tone="muted" data-testid="work-kind-hint">
-      Suggested: {suggestion.kind === 'decision' ? 'a decision' : 'a project'}. {suggestion.reason}{' '}
-      <Link to={problemHandoffHref(base, suggestion.kind, problem, elements)}>{label}</Link>
-    </Text>
+    <div data-testid="work-kind-hint">
+      <Text as="p" size="sm" tone="muted">
+        Suggested: {suggestion.kind === 'decision' ? 'a decision' : 'a project'}. {suggestion.reason}{' '}
+        <Link to={problemHandoffHref(base, suggestion.kind, problem, elements)}>{label}</Link>
+      </Text>
+    </div>
   );
 }

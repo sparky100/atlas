@@ -29,9 +29,11 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
   const offered = found.matches.filter((m) => !selectedIds.has(m.elementId));
   if (found.matches.length === 0) {
     return (
-      <Text as="p" size="sm" tone="muted" data-testid="problem-no-match">
-        No capability in the model matches those words. Search for one by name below, or add it later.
-      </Text>
+      <div data-testid="problem-no-match">
+        <Text as="p" size="sm" tone="muted">
+          No capability in the model matches those words. Search for one by name below, or add it later.
+        </Text>
+      </div>
     );
   }
   if (offered.length === 0) return null;

@@ -31,7 +31,7 @@ test('start a project from the problem: the matching capability is suggested, th
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByRole('heading', { name: 'Same-day connection quotes', level: 1 })).toBeVisible();
   // The problem they wrote is the project's purpose, with no retyping.
-  await expect(page.getByText('Customers wait two days for a connection quote.')).toBeVisible();
+  await expect(page.getByRole('paragraph').filter({ hasText: 'Customers wait two days for a connection quote.' }).first()).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);
@@ -54,8 +54,9 @@ test('start a decision from the problem; a one-question problem on the project f
   await addCapability(page, 'Connection Quotations');
   await goToModelHome(page);
 
-  // The Home start buttons say what each one is for.
-  await expect(page.getByText(/A project: group the related decisions/i)).toBeVisible();
+  // The Work page says what each start is for.
+  await clickNavItem(page, 'Work');
+  await expect(page.getByText(/Say the problem in either form/)).toBeVisible();
 
   // On the project form, one question to settle: Atlas suggests a decision and carries the problem and capability over.
   await clickNavItem(page, 'Projects');
