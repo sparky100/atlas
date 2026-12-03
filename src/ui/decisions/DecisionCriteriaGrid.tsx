@@ -135,7 +135,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
 
   if (options.length === 0) return null;
 
-  /** An option is backed by a change when it has a branch; while it is still a draft and the person may work on changes they can open it for editing, chosen or not. A candidate with no branch has nothing to open yet. The chosen option keeps its own "Work on this option" action. */
+  /** An option is backed by a change when it has a branch; while it is still a draft and the person may work on changes they can open it for editing, chosen or not. A candidate with no branch has nothing to open yet. The chosen option keeps its own "Start delivery" / "Open the delivery change" action. "Work on this option" makes the change; once it exists the same place says "Work on this change". */
   function canEditOption(o: DecisionCriteriaOption): boolean {
     return o.branchId !== null && canWorkOnChange && o.status === 'draft' && !o.isChosen;
   }
@@ -307,7 +307,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
                             onWorkOnThisChange(branchId);
                           }}
                         >
-                          Work on this option
+                          Work on this change
                         </Button>
                       )}
                       {o.canChoose && (
@@ -436,7 +436,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
               {canResearch && <Button variant="secondary" onClick={() => { onResearch(o.optionId, branchId, stripIntentPrefix(o.label)); }}>Research the web</Button>}
               {branchId !== null && <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decisionId}/options/${branchId}/landscape`}>Preview impact →</Link>}
               {branchId === null && canWorkOnCandidate && <Button variant="secondary" onClick={() => { onWorkOnOption(o.optionId); }}>Work on this option</Button>}
-              {canEditOption(o) && branchId !== null && <Button variant="secondary" onClick={() => { onWorkOnThisChange(branchId); }}>Work on this option</Button>}
+              {canEditOption(o) && branchId !== null && <Button variant="secondary" onClick={() => { onWorkOnThisChange(branchId); }}>Work on this change</Button>}
               {o.canChoose && <Button variant="secondary" onClick={() => { onChoose(o.optionId, branchId); }}>Choose</Button>}
               {o.isChosen && canWorkOnChange && branchId === null && <Button variant="primary" onClick={() => { onWorkOnOption(o.optionId); }}>Start delivery</Button>}
               {o.isChosen && canWorkOnChange && o.status === 'draft' && branchId !== null && <Button variant="primary" onClick={() => { onWorkOnThisChange(branchId); }}>Open the delivery change</Button>}
