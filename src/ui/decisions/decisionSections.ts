@@ -25,12 +25,14 @@ export function decisionStage(i: DecisionStageInput): DecisionStage {
 }
 
 /** Open or closed when the person has not touched the section: the step they are on is open, finished or optional sections are closed. */
-export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, input: { concernCount: number }): boolean {
+export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, _input: { concernCount: number }): boolean {
   switch (id) {
     case 'concerns':
-      return stage !== 'settled' && input.concernCount === 0;
+      // Open while options are still being added, so adding the first concern does not fold the list away under the person.
+      return stage === 'add';
     case 'options':
-      return stage !== 'settled';
+      // Still open once chosen: it holds the chosen option and the ratings read-only.
+      return true;
     case 'products':
       return stage === 'add';
     case 'effects':

@@ -24,12 +24,14 @@ describe('decisionSectionDefault', () => {
     expect(decisionSectionDefault('products', 'add', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(false);
   });
-  it('opens Concerns only while empty', () => {
-    expect(decisionSectionDefault('concerns', 'compare', { concernCount: 0 })).toBe(true);
+  it('opens Concerns while options are being added, whatever the count, so adding one does not fold it away', () => {
+    expect(decisionSectionDefault('concerns', 'add', { concernCount: 0 })).toBe(true);
+    expect(decisionSectionDefault('concerns', 'add', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);
   });
-  it('closes everything once settled', () => {
-    for (const id of ['concerns', 'options', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+  it('folds everything but Options once settled', () => {
+    for (const id of ['concerns', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+    expect(decisionSectionDefault('options', 'settled', { concernCount: 0 })).toBe(true);
   });
 });
 
