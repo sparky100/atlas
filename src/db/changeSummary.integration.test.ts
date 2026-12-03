@@ -26,7 +26,7 @@ import type { Client } from './client';
 import { createServiceRoleClient, createSupabaseClient } from './client';
 import { commitToBranch } from './commits';
 import { loadEnv } from './env';
-import { listOpenChangesSharingElements } from './elements';
+import { listOpenChangesSharingElements, listOpenChangesTouchingElements } from './elements';
 import { createModel } from './models';
 import { createOrganisation } from './organisations';
 import { getOrCreateManualSource } from './sources';
@@ -176,5 +176,29 @@ describe('listOpenChangesSharingElements against a real local Supabase', () => {
     const found = await listOpenChangesSharingElements(owner.client, modelId, integration.id, new Set([consumerId, providerId]), () => null);
     const match = found.find((f) => f.branch.id === providerEdit.id);
     expect(match?.sharedElementIds).toEqual([providerId]);
+  });
+
+  it('finds open changes touching the asked-about elements, skips excluded branches and unrelated ones', async () => {
+    const wantedId = randomUUID();
+    const otherId = randomUUID();
+    const open = async (label: string, elementId: string) => {
+      const branch = await createChangeBranch(owner.client, { id: randomUUID(), orgId, modelId, name: `${label}-${randomUUID().slice(0, 8)}`, createdBy: owner.id, intent: 'propose', mainHeadCommitId });
+      const result = await commitToBranch(owner.client, {
+        modelId,
+        branchId: branch.id,
+        expectedHeadCommitId: mainHeadCommitId,
+        envelope: { id: randomUUID(), branchId: branch.id, parentCommitId: mainHeadCommitId, mergedBranchHeadCommitId: null, kind: 'manual', title: label, body: null, deltas: [makeCreateDelta(randomUUID(), elementId, label, sourceId)] },
+      });
+      if (!result.ok) throw new Error(`commitToBranch (${label}): ${result.message}`);
+      return branch;
+    };
+    const touching = await open('touches-wanted', wantedId);
+    const skipped = await open('excluded', wantedId);
+    await open('unrelated', otherId);
+
+    const found = await listOpenChangesTouchingElements(owner.client, modelId, new Set([wantedId]), new Set([skipped.id]));
+    expect(found.map((f) => f.branch.id)).toEqual([touching.id]);
+    expect(found[0]?.touchedElementIds).toEqual([wantedId]);
+    expect(await listOpenChangesTouchingElements(owner.client, modelId, new Set())).toEqual([]);
   });
 });
