@@ -11,7 +11,7 @@ import { optionSurface, ratingControl } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
-const PROJECT_TITLE = 'Meet Housing Repairs';
+const PROJECT_TITLE = 'Find support for Housing Repairs';
 
 async function openProject(page: Page): Promise<void> {
   await clickNavItem(page, 'Projects');

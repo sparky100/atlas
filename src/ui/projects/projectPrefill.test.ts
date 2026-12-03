@@ -15,7 +15,7 @@ describe('projectFormFromPrefill', () => {
 
   it('carries a prefilled capability through as scope with its type and a project-shaped purpose', () => {
     const form = projectFormFromPrefill(prefillFromCapabilityNoSupportersFinding({ id: 'cap-2', name: 'Adult Social Care' }));
-    expect(form.title).toBe('Meet Adult Social Care');
+    expect(form.title).toBe('Find support for Adult Social Care');
     expect(form.purpose).toContain('No system is recorded as supporting Adult Social Care');
     expect(form.scope).toEqual([{ elementId: 'cap-2', name: 'Adult Social Care', elementType: 'capability' }]);
     expect(scopeHasCapability(form.scope)).toBe(true);
@@ -39,7 +39,7 @@ describe('startProjectFromElementHref', () => {
     expect(prefill).not.toBeNull();
     if (!prefill) return;
     const form = projectFormFromPrefill(prefill);
-    expect(form.title).toBe('Meet Housing Repairs');
+    expect(form.title).toBe('Improve Housing Repairs');
     expect(form.purpose).toContain('Work out what Housing Repairs needs');
     expect(form.scope).toEqual([{ elementId: 'cap-1', name: 'Housing Repairs', elementType: 'capability' }]);
     expect(scopeHasCapability(form.scope)).toBe(true);
@@ -51,7 +51,7 @@ describe('startProjectFromElementHref', () => {
     expect(prefill).not.toBeNull();
     if (!prefill) return;
     const form = projectFormFromPrefill(prefill);
-    expect(form.title).toBe('Decide the future of Legacy CRM');
+    expect(form.title).toBe('Review Legacy CRM');
     expect(form.purpose).toContain('keep, extend, replace or retire Legacy CRM');
   });
 });

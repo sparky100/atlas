@@ -137,9 +137,9 @@ export function prefillFromWeakFitCapabilities(tileCapabilityName: string, capab
   const names = capabilities.map((c) => c.name).join(', ');
   const isPlural = capabilities.length !== 1;
   return {
-    title: `What improves fit under ${tileCapabilityName}?`,
+    title: isPlural ? `What improves ${String(capabilities.length)} capabilities in ${tileCapabilityName}?` : `What improves ${names}?`,
     statement: `${isPlural ? `${String(capabilities.length)} capabilities under ${tileCapabilityName}` : `${names}, under ${tileCapabilityName},`} rated a poor or adequate fit${isPlural ? ` (${names})` : ''} — a decision is needed on how to improve ${isPlural ? 'them' : 'it'}.`,
-    projectTitle: `Improve fit under ${tileCapabilityName}`,
+    projectTitle: isPlural ? `Improve ${String(capabilities.length)} capabilities in ${tileCapabilityName}` : `Improve ${names}`,
     projectStatement: `${isPlural ? `${String(capabilities.length)} capabilities under ${tileCapabilityName}` : `${names}, under ${tileCapabilityName},`} rated a poor or adequate fit${isPlural ? ` (${names})` : ''}. Work out what would improve fit and which option to investigate.`,
     sourceFindingKey: 'poor-fit-director',
     linkedElements: capabilities.map((c) => ({ id: c.id, name: c.name, type: 'capability' as const })),
@@ -163,7 +163,7 @@ export function prefillFromCapabilityNoSupportersFinding(capability: { id: UUID;
   return {
     title: `Who supports ${capability.name}?`,
     statement: `${capability.name} has no known supporting system — a decision is needed on how it should be supported.`,
-    projectTitle: `Meet ${capability.name}`,
+    projectTitle: `Find support for ${capability.name}`,
     projectStatement: `No system is recorded as supporting ${capability.name}. Work out what the capability needs, who relies on it, and which option to investigate — extend, buy or build.`,
     sourceFindingKey: 'capability-no-supporters',
     linkedElements: [{ id: capability.id, name: capability.name, type: 'capability' }],
@@ -197,7 +197,7 @@ export function prefillFromSystemWithoutCapability(system: { id: UUID; name: str
   return {
     title: `Keep, link or retire ${system.name}?`,
     statement: `${system.name} has no capability link recorded. A decision is needed on whether it supports a capability that should be linked, or whether retiring it should be investigated. No business use has been ruled in or out.`,
-    projectTitle: `Decide the future of ${system.name}`,
+    projectTitle: `Review ${system.name}`,
     projectStatement: `${system.name} has no capability link recorded. Work out whether it supports a capability, and whether to link, retire or leave it. No business use has been ruled in or out.`,
     sourceFindingKey: 'unlinked-systems',
     linkedElements: [{ id: system.id, name: system.name, type: 'system' }],

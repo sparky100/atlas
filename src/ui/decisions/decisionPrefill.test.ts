@@ -45,7 +45,7 @@ describe('decisionPrefill', () => {
     expect(prefill.statement).toContain('Adult Social Care');
     expect(prefill.statement).toContain('no known supporting system');
     expect(prefill.sourceFindingKey).toBe('capability-no-supporters');
-    expect(prefill.projectTitle).toBe('Meet Adult Social Care');
+    expect(prefill.projectTitle).toBe('Find support for Adult Social Care');
     expect(prefill.projectStatement).toContain('No system is recorded as supporting Adult Social Care');
     expect(prefill.linkedElements).toEqual([{ id: 'cap-2', name: 'Adult Social Care', type: 'capability' }]);
   });
@@ -53,7 +53,7 @@ describe('decisionPrefill', () => {
   it('turns a finding prefill into a project voice without changing its finding or scope', () => {
     const decision = prefillFromCapabilityNoSupportersFinding({ id: 'cap-2', name: 'Adult Social Care' });
     const project = projectPrefillFromDecisionPrefill(decision);
-    expect(project.title).toBe('Meet Adult Social Care');
+    expect(project.title).toBe('Find support for Adult Social Care');
     expect(project.statement).toBe(decision.projectStatement);
     expect(project.sourceFindingKey).toBe('capability-no-supporters');
     expect(project.linkedElements).toEqual(decision.linkedElements);
