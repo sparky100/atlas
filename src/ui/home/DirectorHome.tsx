@@ -8,6 +8,7 @@ import { domainCoverageSummary } from '../capabilityMap/domainSummary';
 import { Chip } from '../components/Chip/Chip';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { Text } from '../components/Text/Text';
+import { WORK_COPY } from '../work/workCopy';
 import type { UUID } from '../../contracts/delta';
 import type { MemberRole } from '../../db/types';
 import { formatDate } from '../time';
@@ -245,6 +246,11 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
               </LinkButton>
             )}
             </div>
+            {(canStartProject(role) || canStartDecision(role)) && (
+              <Text as="p" size="sm" tone="muted">
+                A project: {WORK_COPY.project.toLowerCase()} A decision: {WORK_COPY.decision.toLowerCase()} Either one starts with the problem in your own words.
+              </Text>
+            )}
           </div>
           <GoalsWithoutCapabilityNote modelId={modelId} goalsHref={`${modelHref}/goals`} />
           <PrincipleDeparturesNote modelId={modelId} principlesHref={`${modelHref}/principles`} />

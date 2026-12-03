@@ -11,10 +11,10 @@ async function startProject(page: Page, title: string, purpose: string, capabili
   await clickNavItem(page, 'Projects');
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await page.getByLabel('Project title').fill(title);
-  await page.getByLabel('Purpose').fill(purpose);
+  await page.getByLabel('What is the problem or need?').fill(purpose);
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill(capability);
-  await page.getByRole('button', { name: capability }).click();
+  await page.getByRole('button', { name: capability, exact: true }).click();
   await expect(page.getByRole('button', { name: `Remove ${capability}` })).toBeVisible();
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByRole('heading', { name: title, level: 1 })).toBeVisible();

@@ -21,6 +21,9 @@ import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggest
 import { clockNow, pendingKey, savePending } from './pendingOptions';
 import { designerBriefText, designerInputFromPrefill } from './designerRequest';
 import { OutcomeField } from './OutcomeField';
+import { ProblemCapabilitySuggestions } from '../start/ProblemCapabilitySuggestions';
+import { useProblemCapabilities } from '../start/useProblemCapabilities';
+import { WorkKindHint } from '../start/WorkKindHint';
 import { groupDecisionsList } from './decisionsListGroups';
 import { decisionStatusLabel, decisionStatusTone } from './decisionStatus';
 import { useDecisions } from './useDecisions';
@@ -74,6 +77,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   // The Designer is pointed at the first thing the decision is about: the finding behind the form, or whatever the person has linked.
   const designerElementId = designerInputFromPrefill(prefill)?.elementId ?? links[0]?.elementId;
 
+  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, statement);
   const draft = useDecisionFormDraft(orgId, userId, `decisions-${modelId}`, { title, statement, outcome });
 
   const resetForm = () => {
@@ -131,19 +135,9 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 onDiscard={draft.discard}
               />
             )}
-            <input
-              className={styles.input}
-              type="text"
-              placeholder="Title (e.g. What replaces SAP PM?)"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                draft.remember({ title: e.target.value, statement, outcome });
-              }}
-            />
             <label>
               <Text as="span" size="sm">
-                What the options need to solve
+                What is the problem or need?
               </Text>
               <textarea
                 className={styles.textarea}
@@ -155,6 +149,24 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 }}
               />
             </label>
+            <ProblemCapabilitySuggestions
+              found={found}
+              selectedIds={new Set(links.map((l) => l.elementId))}
+              onAdd={(elementId, name) => {
+                setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
+              }}
+            />
+            <WorkKindHint current="decision" problem={statement} elements={links.map((l) => ({ elementId: l.elementId, name: l.name }))} base={`/o/${orgSlug}/m/${modelSlug}`} />
+            <input
+              className={styles.input}
+              type="text"
+              placeholder="Title (e.g. What replaces SAP PM?)"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                draft.remember({ title: e.target.value, statement, outcome });
+              }}
+            />
             <OutcomeField
               className={styles.textarea}
               value={outcome}

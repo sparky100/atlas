@@ -78,14 +78,14 @@ export function WorkPage() {
                 <Button variant="secondary">Start a project</Button>
               </Link>
               <Link to={`${base}/decisions`}>
-                <Button variant="secondary">Compare options (decision)</Button>
+                <Button variant="secondary">Start a decision</Button>
               </Link>
               <Link to={`${base}/changes`}>
                 <Button variant="primary">Make a change</Button>
               </Link>
             </div>
             <Text as="p" size="sm" tone="muted">
-              Not sure which? Start a project to keep several decisions or changes together. Compare options if you are still choosing. Make a change if you already know the edit.
+              Not sure which? Say the problem in either form and Atlas suggests which fits. A project keeps several decisions and changes together. A decision compares options. Make a change if you already know the edit.
             </Text>
           </section>
           <ul className={workStyles.cards}>
