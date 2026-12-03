@@ -584,10 +584,10 @@ function NewDecisionForm({
         }}
       />
       <label>
-        <Text as="span" size="sm">What the options need to solve</Text>
+        <Text as="span" size="sm">What is the problem or need?</Text>
         <textarea
           className={styles.input}
-          aria-label="What the options need to solve"
+          aria-label="What is the problem or need?"
           placeholder="Say what you need, in your own words"
           rows={3}
           value={statement}

@@ -95,7 +95,7 @@ test('with no key: the trial is offered, counts down as it is used, and a run fi
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
 
   await expect(page.getByTestId('designer-trial-line')).toContainText('Free trial: 3 drafts left');
-  await page.getByLabel('What the options need to solve').fill('Quotes for new connections take two days.');
+  await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
   await expect(page.getByTestId('designer-trial-line')).toContainText('Free trial: 2 drafts left');
@@ -121,7 +121,7 @@ test('with no key and the trial used up: the Designer is not offered, the page s
   await expect(page.getByTestId('designer-unavailable').getByRole('link', { name: 'Open organisation settings' })).toBeVisible();
   // The form still works by hand: the title and the brief box are there and editable.
   await expect(page.getByPlaceholder('Title (e.g. What replaces SAP PM?)')).toHaveValue('Keep, link or retire Quote Tool?');
-  await expect(page.getByLabel('What the options need to solve')).toBeVisible();
+  await expect(page.getByLabel('What is the problem or need?')).toBeVisible();
   await noOverflow(page);
 });
 
@@ -136,7 +136,7 @@ test('if the function says the trial ran out while the page was open, the person
   const health = page.getByTestId('health-findings-panel');
   await expect(health.getByText('Loading…')).toHaveCount(0);
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
-  const brief = page.getByLabel('What the options need to solve');
+  const brief = page.getByLabel('What is the problem or need?');
   await brief.fill('Repairs are logged twice.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByRole('alert')).toContainText('free trial of the Designer is used up');
