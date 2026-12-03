@@ -45,6 +45,7 @@ import type { OptionApproach } from '../../contracts/optionApproach';
 import { OptionApproachPicker } from './OptionApproach';
 import { attributesRecord } from '../elements/attributesRecord';
 import type { AlsoAffectedElement } from './alsoAffected';
+import { DecisionContextPanel } from './DecisionContextPanel';
 import { DecisionBaselineCard } from './DecisionBaselineCard';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { DecisionCriteriaGrid, type DecisionCriteriaOption } from './DecisionCriteriaGrid';
@@ -404,7 +405,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
 
   const stage = decisionStage({ status: decision.status, hasOutcome: decision.outcome.trim() !== '', optionCount: scoredOptions.length, choosing: choosing !== null });
   const concernCount = elementLinks.length;
-  const sectionOpen = (id: 'concerns' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
+  const sectionOpen = (id: 'concerns' | 'context' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
   const nextSection = nextStep !== null ? nextStepSection(nextStep.action) : null;
   const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <Chip tone="neutral">Next</Chip> : null);
 
@@ -751,6 +752,15 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         )}
         </CollapsibleSection>
       </Panel>
+
+      <DecisionContextPanel
+        modelId={modelId}
+        mainHeadCommitId={main?.head_commit_id ?? null}
+        concernIds={elementLinks.map((l) => l.linked_id)}
+        base={`/o/${orgSlug}/m/${modelSlug}`}
+        open={sectionOpen('context')}
+        onOpenChange={(open) => { sections.setOpen('context', open); }}
+      />
 
       {principlesFollowed + principlesDeparted > 0 && (
         <Text as="p" size="sm" tone="muted">

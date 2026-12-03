@@ -1,7 +1,7 @@
 import type { DecisionNextAction } from './decisionNextStep';
 
 /** The sections of the decision page that open and close. Principles, Packs, Comments and Second opinion keep their own defaults. */
-export type DecisionSectionId = 'concerns' | 'options' | 'products' | 'effects';
+export type DecisionSectionId = 'concerns' | 'context' | 'options' | 'products' | 'effects';
 
 /** Where the decision is, for deciding which sections start open. */
 export type DecisionStage = 'add' | 'compare' | 'choosing' | 'settled';
@@ -29,6 +29,9 @@ export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionSta
   switch (id) {
     case 'concerns':
       return stage !== 'settled' && input.concernCount === 0;
+    case 'context':
+      // Open while the person is still shaping the decision and something is linked; folded once options exist or it is settled.
+      return stage === 'add' && input.concernCount > 0;
     case 'options':
       return stage !== 'settled';
     case 'products':
