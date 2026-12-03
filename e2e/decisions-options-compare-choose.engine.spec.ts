@@ -129,8 +129,15 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   // page-level "Loading…" first, tearing the whole tree down and
   // rebuilding it, which would also have reset this table to whatever
   // its own first fetch produced).
+  //
+  // The marker sits on the criteria grid (the page's first table), not on
+  // "What changes": once the decision is chosen it is settled, and settled
+  // folds "What each option changes" away (decisionSectionDefault, #779), so
+  // that table legitimately unmounts. The criteria grid stays open once
+  // chosen, so it is the node that proves nothing was torn down.
   const mountMarker = 'stayed-mounted';
-  await whatChangesTable.evaluate((el, marker) => {
+  const criteriaGridTable = page.locator('table').first();
+  await criteriaGridTable.evaluate((el, marker) => {
     el.setAttribute('data-e2e-marker', marker);
   }, mountMarker);
 
@@ -147,9 +154,13 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   await expect(page.getByTestId('chosen-option-state')).toHaveText('Delivery started');
   await expect(page.getByText('Option B is the only one that actually adds the replacement capacity.').first()).toBeVisible();
 
-  // The comparison table never blanked or refetched during Choose — same
-  // DOM node (the marker survived), same per-option numbers as before.
-  await expect(whatChangesTable).toHaveAttribute('data-e2e-marker', mountMarker);
+  // The page never blanked or refetched during Choose — the criteria grid is
+  // the same DOM node (the marker survived).
+  await expect(criteriaGridTable).toHaveAttribute('data-e2e-marker', mountMarker);
+  // Settled folds "What each option changes"; opening it again shows the same
+  // per-option numbers as before the choice.
+  await page.getByRole('button', { name: /^What each option changes/ }).click();
+  await expect(whatChangesTable).toBeVisible();
   await expect(coverageRow).toContainText('1 system');
   await expect(coverageRow).toContainText('1 → 2 systems (+1)');
 
@@ -159,7 +170,6 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   // grid specifically (the page's *first* table) — the "What changes"
   // table's own headers repeat each option's full, unstripped label too,
   // which would otherwise make this locator ambiguous.
-  const criteriaGridTable = page.locator('table').first();
   await expect(criteriaGridTable.locator('th', { hasText: 'Option 1' })).toContainText('Not chosen');
   await expect(criteriaGridTable.locator('th', { hasText: 'Option 3' })).toContainText('Not chosen');
 
