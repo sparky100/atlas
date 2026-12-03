@@ -153,7 +153,7 @@ export async function handleDesign(deps: DesignHandlerDeps, body: unknown, onEve
   if (!settings.keySet) {
     const runsLeft = await timed('trial', () => deps.trialRunsLeft(model.orgId));
     if (runsLeft <= 0) {
-      return { status: 'not_enabled', message: "The free trial of the Designer is used up. An owner needs to add the organisation's AI key in organisation settings." };
+      return { status: 'not_enabled', message: "The free trial is used up. An owner needs to add the organisation's AI key in organisation settings." };
     }
   }
 

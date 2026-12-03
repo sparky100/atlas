@@ -14,7 +14,7 @@
  * `src/contracts/trialAllowance.test.ts`), that the Designer's suggestions are
  * good, or that a business user finds the path unaided.
  */
-import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
+import { TRIAL_RUNS, trialPercentLeft } from '../src/contracts/trialAllowance';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -56,7 +56,7 @@ async function stubDesigner(page: Page, status = 200) {
   await page.route('**/functions/v1/design-agent', async (route) => {
     const body = status === 200
       ? { status: 'done', stamp: STAMP, design: DESIGN, result: { status: 'answered', answer: '{}', citations: [], citationNames: {}, grounded: false, unverifiedRemoved: 0, toolUses: [], rounds: 2, inputTokens: 10, outputTokens: 5 } }
-      : { status: 'not_enabled', message: "The free trial of the Designer is used up. An owner needs to add the organisation's AI key in organisation settings." };
+      : { status: 'not_enabled', message: "The free trial is used up. An owner needs to add the organisation's AI key in organisation settings." };
     if (status !== 200) {
       await route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
       return;
@@ -95,11 +95,11 @@ test('with no key: the trial is offered, counts down as it is used, and a run fi
   await expect(page.getByTestId('designer-hint')).toContainText('Draft options with the Designer');
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
 
-  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(TRIAL_RUNS - 2)} drafts left`);
+  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(trialPercentLeft({ runsUsed: 2, tokensUsed: 0, runsLeft: TRIAL_RUNS - 2 }))}% left`);
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
-  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(TRIAL_RUNS - 3)} drafts left`);
+  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(trialPercentLeft({ runsUsed: 3, tokensUsed: 0, runsLeft: TRIAL_RUNS - 3 }))}% left`);
   await expect(page.getByText(/tokens in|lookups/)).toHaveCount(0);
   await noOverflow(page);
 });
@@ -113,11 +113,11 @@ test('with no key and the trial used up: the Designer is not offered, the page s
 
   const health = page.getByTestId('health-findings-panel');
   await expect(health.getByText('Loading…')).toHaveCount(0);
-  await expect(page.getByTestId('designer-hint')).toContainText('free trial of the Designer is used up');
+  await expect(page.getByTestId('designer-hint')).toContainText('free trial is used up');
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
 
   await expect(page.getByRole('button', { name: 'Suggest options' })).toHaveCount(0);
-  await expect(page.getByTestId('designer-unavailable')).toContainText('free trial of the Designer is used up');
+  await expect(page.getByTestId('designer-unavailable')).toContainText('free trial is used up');
   // The signed-in person is the owner, so they get the way to fix it; a member would be told which owners to ask (unit-tested).
   await expect(page.getByTestId('designer-unavailable').getByRole('link', { name: 'Open organisation settings' })).toBeVisible();
   // The form still works by hand: the title and the brief box are there and editable.
@@ -140,7 +140,7 @@ test('if the function says the trial ran out while the page was open, the person
   const brief = page.getByLabel('What is the problem or need?');
   await brief.fill('Repairs are logged twice.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
-  await expect(page.getByRole('alert')).toContainText('free trial of the Designer is used up');
+  await expect(page.getByRole('alert')).toContainText('free trial is used up');
   await expect(brief).toHaveValue('Repairs are logged twice.');
   await noOverflow(page);
 });

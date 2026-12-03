@@ -599,9 +599,9 @@ async function loadVaultApiKey(supabaseUrl: string, serviceRoleKey: string): Pro
  * reconcile.
  */
 /** Designer free trial (src/contracts/trialAllowance.ts): runs and tokens per organisation, and a platform-wide daily token cap. */
-const TRIAL_RUNS = 10;
+const TRIAL_RUNS = 15;
 const TRIAL_TOKENS = 300_000;
-const DEFAULT_TRIAL_DAILY_TOKENS = 2_000_000;
+const DEFAULT_TRIAL_DAILY_TOKENS = 3_000_000;
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DEFAULT_LIGHT_MODEL = 'claude-haiku-5-5';
 const DEFAULT_AGENT_STANDARD_MODEL = 'claude-sonnet-5-5';
@@ -704,7 +704,8 @@ Deno.serve(async (req: Request) => {
     if (!orgId) return jsonResponse({ status: 'error', message: 'orgId is required.' }, 400);
     if (bodyRecord.modelTier !== undefined && bodyRecord.modelTier !== 'light') return jsonResponse({ status: 'error', message: 'Unknown model tier.' }, 400);
     if (bodyRecord.requireOrgKey !== undefined && bodyRecord.requireOrgKey !== true) return jsonResponse({ status: 'error', message: 'Invalid organisation-key requirement.' }, 400);
-    if ((bodyRecord.requireOrgKey === true || bodyRecord.modelTier === 'light') && bodyRecord.useOrgKey !== true) return jsonResponse({ status: 'error', message: "This request needs the organisation's own AI key." }, 403);
+    if (bodyRecord.trialOk !== undefined && bodyRecord.trialOk !== true) return jsonResponse({ status: 'error', message: 'Invalid trial request.' }, 400);
+    if ((bodyRecord.requireOrgKey === true || bodyRecord.modelTier === 'light' || bodyRecord.trialOk === true) && bodyRecord.useOrgKey !== true) return jsonResponse({ status: 'error', message: "This request needs the organisation's own AI key." }, 403);
 
     // The real authorization check: is the caller (their own forwarded
     // session, exactly like send-invite-email's identical pattern) a
@@ -747,15 +748,16 @@ Deno.serve(async (req: Request) => {
       if (proxyRequest.webSearch !== undefined && flags.ai_web_search_enabled !== true) {
         return jsonResponse({ status: 'error', message: 'Web research is switched off for this organisation. An owner can switch it on in organisation settings.' }, 403);
       }
-      if (bodyRecord.requireOrgKey === true && flags.ai_agent_key_set !== true) return jsonResponse({ status: 'error', message: "This request needs the organisation's own AI key." }, 403);
+      // `trialOk` (the Second opinion, 2026-12-03) lets a request that otherwise needs the organisation's own key use the shared free trial instead. The Researcher never sends it, so web research stays own-key only.
+      if (bodyRecord.requireOrgKey === true && flags.ai_agent_key_set !== true && bodyRecord.trialOk !== true) return jsonResponse({ status: 'error', message: "This request needs the organisation's own AI key." }, 403);
       if (flags.ai_agent_key_set === true) {
         const { data: savedKey, error: keyError } = await serviceClient.schema('atlas').rpc('org_ai_api_key', { p_org: orgId });
         if (keyError || typeof savedKey !== 'string' || savedKey === '') return bodyRecord.requireOrgKey === true ? jsonResponse({ status: 'error', message: "This request needs the organisation's own AI key." }, 403) : refuse();
         orgApiKey = savedKey;
       } else {
-        if (bodyRecord.modelTier === 'light') return jsonResponse({ status: 'error', message: "The light model needs the organisation's own AI key." }, 403);
+        if (bodyRecord.modelTier === 'light' && bodyRecord.trialOk !== true) return jsonResponse({ status: 'error', message: "The light model needs the organisation's own AI key." }, 403);
         const trialRefuse = (message: string) => jsonResponse({ status: 'error', message }, 403);
-        if (Deno.env.get('LLM_TRIAL_ENABLED') === 'false') return trialRefuse('The free trial of the Designer is not available on this installation. An owner needs to add the organisation\'s AI key in organisation settings.');
+        if (Deno.env.get('LLM_TRIAL_ENABLED') === 'false') return trialRefuse('The free trial is not available on this installation. An owner needs to add the organisation\'s AI key in organisation settings.');
         const runId = validatedRunId;
         if (runId === null) return trialRefuse('The free trial needs a run id.');
         const { data: trialRows, error: trialError } = await serviceClient.from('llm_proxy_requests').select('status, run_id, input_tokens, output_tokens').eq('org_id', orgId).eq('key_source', 'trial').limit(2000);
@@ -765,14 +767,14 @@ Deno.serve(async (req: Request) => {
         const tokensUsed = okRows.reduce((sum, r) => sum + (r.input_tokens ?? 0) + (r.output_tokens ?? 0), 0);
         const started = runsSeen.has(runId);
         if (!started) {
-          if (runsSeen.size >= TRIAL_RUNS || tokensUsed >= TRIAL_TOKENS) return trialRefuse('The free trial of the Designer is used up. An owner needs to add the organisation\'s AI key in organisation settings.');
+          if (runsSeen.size >= TRIAL_RUNS || tokensUsed >= TRIAL_TOKENS) return trialRefuse('The free trial is used up. An owner needs to add the organisation\'s AI key in organisation settings.');
           const startOfDay = new Date();
           startOfDay.setUTCHours(0, 0, 0, 0);
           const { data: dayRows, error: dayError } = await serviceClient.from('llm_proxy_requests').select('input_tokens, output_tokens').eq('key_source', 'trial').eq('status', 'ok').gte('created_at', startOfDay.toISOString()).limit(10000);
           if (dayError) return refuse();
           const dayTokens = ((dayRows as { input_tokens: number | null; output_tokens: number | null }[] | null) ?? []).reduce((sum, r) => sum + (r.input_tokens ?? 0) + (r.output_tokens ?? 0), 0);
           const dailyCap = Number(Deno.env.get('LLM_TRIAL_DAILY_TOKENS')) || DEFAULT_TRIAL_DAILY_TOKENS;
-          if (dayTokens >= dailyCap) return trialRefuse('The free trial of the Designer is busy today. Try again tomorrow, or ask an owner to add the organisation\'s AI key in organisation settings.');
+          if (dayTokens >= dailyCap) return trialRefuse('The free trial is busy today. Try again tomorrow, or ask an owner to add the organisation\'s AI key in organisation settings.');
         }
         trialRunId = runId;
       }
@@ -788,7 +790,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ status: 'error', message: 'Web search is available only through the guarded Researcher.' }, 403);
     }
     const config = await loadConfig(supabaseUrl, serviceRoleKey);
-    const model = bodyRecord.modelTier === 'light' && orgApiKey !== null ? config.lightModel : bodyRecord.requireOrgKey === true && orgApiKey !== null ? config.agentStandardModel : config.model;
+    const model = bodyRecord.modelTier === 'light' && (orgApiKey !== null || trialRunId !== null) ? config.lightModel : bodyRecord.requireOrgKey === true && orgApiKey !== null ? config.agentStandardModel : config.model;
     const { rateLimitPerHour } = config;
     const loggedRunId = orgApiKey !== null ? validatedRunId : trialRunId;
     // D4: web search is only ever spent on the organisation's own key. The

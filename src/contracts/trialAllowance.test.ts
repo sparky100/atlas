@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { summariseTrial, trialAllows, TRIAL_RUNS, TRIAL_TOKENS, type TrialRow } from './trialAllowance';
+import { summariseTrial, trialAllows, trialPercentLeft, TRIAL_RUNS, TRIAL_TOKENS, type TrialRow } from './trialAllowance';
 
 const row = (over: Partial<TrialRow> = {}): TrialRow => ({ key_source: 'trial', status: 'ok', run_id: 'r1', input_tokens: 100, output_tokens: 10, ...over });
 
@@ -32,5 +32,14 @@ describe('trialAllows', () => {
     expect(trialAllows(used, true)).toBe(true);
     expect(trialAllows(used, false)).toBe(false);
     expect(trialAllows({ runsUsed: 0, tokensUsed: 0, runsLeft: TRIAL_RUNS }, false)).toBe(true);
+  });
+});
+
+describe('trialPercentLeft', () => {
+  it('follows whichever of runs and tokens is further along, and never reads more generous than the gate', () => {
+    expect(trialPercentLeft({ runsUsed: 0, tokensUsed: 0, runsLeft: TRIAL_RUNS })).toBe(100);
+    expect(trialPercentLeft({ runsUsed: 5, tokensUsed: 0, runsLeft: TRIAL_RUNS - 5 })).toBe(66);
+    expect(trialPercentLeft({ runsUsed: 1, tokensUsed: TRIAL_TOKENS / 2, runsLeft: TRIAL_RUNS - 1 })).toBe(50);
+    expect(trialPercentLeft({ runsUsed: 3, tokensUsed: TRIAL_TOKENS, runsLeft: 0 })).toBe(0);
   });
 });

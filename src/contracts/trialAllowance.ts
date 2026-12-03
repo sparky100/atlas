@@ -9,8 +9,8 @@
  * by hand. The tokens and runs only: Atlas holds no price list.
  */
 
-/** Designer runs an organisation may make on the platform key, in total. */
-export const TRIAL_RUNS = 10;
+/** Runs an organisation may make on the platform key, in total, across the Designer and the Second opinion (one allowance, Simon 2026-12-03). */
+export const TRIAL_RUNS = 15;
 /** Backstop: a new run is refused once the trial has used this many tokens (in plus out), whatever the run count. */
 export const TRIAL_TOKENS = 300_000;
 
@@ -45,4 +45,10 @@ export function summariseTrial(rows: readonly TrialRow[]): TrialUse {
 /** Pure: may this call go ahead? A call in a run already started is always allowed, so a run is never cut off half way. */
 export function trialAllows(use: TrialUse, runAlreadyStarted: boolean): boolean {
   return runAlreadyStarted || use.runsLeft > 0;
+}
+
+/** Pure: how much of the one allowance is left, as a whole percent. The larger of runs used and tokens used decides, so it never reads more generous than the proxy's real gate. */
+export function trialPercentLeft(use: TrialUse): number {
+  const used = Math.max(use.runsUsed / TRIAL_RUNS, use.tokensUsed / TRIAL_TOKENS);
+  return Math.max(0, Math.min(100, 100 - Math.ceil(used * 100)));
 }

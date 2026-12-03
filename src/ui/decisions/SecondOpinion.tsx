@@ -21,7 +21,7 @@ const LENSES: readonly { lens: ReviewLens; button: string; name: string }[] = [
 ];
 const now = () => Date.now();
 
-export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, availability, startRequest = 0 }: { orgId: UUID; userId: UUID | null; decisionId: UUID; orgSlug: string; shareCost: boolean; availability: ReviewerAvailability; /** Bumped by the "What to do next" button: open this section, scroll to it and start the Challenger. */ startRequest?: number }) {
+export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, availability, trialLine = null, startRequest = 0 }: { orgId: UUID; userId: UUID | null; decisionId: UUID; orgSlug: string; shareCost: boolean; availability: ReviewerAvailability; /** The free-trial line, when the organisation has no key of its own. */ trialLine?: string | null; /** Bumped by the "What to do next" button: open this section, scroll to it and start the Challenger. */ startRequest?: number }) {
   const key = reviewStorageKey(orgId, userId ?? '', decisionId);
   const [reviews, setReviews] = useState<HeldReview[]>(() => loadHeldReviews(localStorage, key, Date.now()));
   const [interrupted, setInterrupted] = useState(() => interruptedReview(sessionStorage, key, Date.now()));
@@ -37,6 +37,9 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set());
   const [keeping, setKeeping] = useState<string | null>(null);
   const [open, setOpen] = useState(availability.available || reviews.length > 0 || interrupted);
+  // The free-trial status loads after the page does, so "available" can turn true after mount. Open the section then, unless the person has already opened or closed it themselves.
+  const touchedOpen = useRef(false);
+  useEffect(() => { if (availability.available && !touchedOpen.current) setOpen(true); }, [availability.available]);
   const queryClient = useQueryClient();
   const handled = useRef(startRequest);
   const abort = useRef<AbortController | null>(null);
@@ -148,7 +151,7 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
           title="Second opinion"
           meta={reviews.length > 0 ? `${String(reviews.reduce((n, r) => n + r.notes.length, 0))} question(s) held` : undefined}
           open={open}
-          onOpenChange={setOpen}
+          onOpenChange={(next) => { touchedOpen.current = true; setOpen(next); }}
         >
         <Text as="p">Ask what might be missing before a person chooses. These are AI questions for you to weigh, not a review, clearance or sign-off.</Text>
         <Text as="p" size="sm" tone="muted">The decision as it stands now (context, options, ratings, principles and visible changes) goes to your organisation's AI provider when you ask. Nothing you are still typing is sent.</Text>
@@ -163,6 +166,7 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
         </details>
         {availability.available && (
           <>
+            {trialLine !== null && <div role="status" data-testid="second-opinion-trial-line"><Text as="p" size="sm">{trialLine}</Text></div>}
             <div className={styles.actions}>
               {LENSES.map(({ lens, button }) => <Button key={lens} variant="secondary" disabled={running !== null} onClick={() => { void ask(lens); }}>{button}</Button>)}
             </div>

@@ -99,6 +99,38 @@ describe('llm-proxy reviewer key and tier on the actual edge entrypoint', () => 
     expect(providerCalls).toBe(0);
   });
 
+  it('lets a request that says trialOk use the shared free trial with no key, on the light model, and never web search', async () => {
+    const oldFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes('platform_config')) return Promise.resolve(Response.json([]));
+      if (url.includes('api.anthropic.com')) {
+        providerCalls++;
+        return Promise.resolve(Response.json({ content: [{ type: 'text', text: '{}' }], usage: { input_tokens: 10, output_tokens: 2 }, stop_reason: 'end_turn' }));
+      }
+      throw new Error(`Unexpected fetch ${url}`);
+    });
+    ownKey = false;
+    try {
+      const before = providerCalls;
+      const reads = trialReads;
+      const light = await call({ trialOk: true, modelTier: 'light' });
+      expect(light.status).toBe(200);
+      expect(logs.at(-1)).toMatchObject({ key_source: 'trial', run_id: runId, model: 'claude-haiku-5-5' });
+      expect(trialReads).toBeGreaterThan(reads);
+      const searched = await call({ trialOk: true, webSearch: { maxUses: 1 } }, { 'x-atlas-research-secret': 'research-secret' });
+      expect(searched.status).toBe(403);
+      expect(providerCalls).toBe(before + 1);
+      const invalid = await call({ trialOk: false });
+      expect(invalid.status).toBe(400);
+      providerCalls = before; // the next tests count their own provider calls and trial reads from zero
+      trialReads = reads;
+    } finally {
+      ownKey = true;
+      vi.stubGlobal('fetch', oldFetch);
+    }
+  });
+
   it('refuses when either switch is off', async () => {
     assistantEnabled = false;
     expect((await call({})).status).toBe(403);

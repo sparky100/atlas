@@ -113,8 +113,8 @@ describe('runDesigner', () => {
   });
 
   it("uses the function's sentence for a refusal before the stream starts", async () => {
-    const response = new Response(JSON.stringify({ status: 'not_enabled', message: 'The free trial of the Designer is used up.' }), { status: 403, headers: { 'content-type': 'application/json' } });
-    await expect(runDesigner({ ...input, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow('The free trial of the Designer is used up.');
+    const response = new Response(JSON.stringify({ status: 'not_enabled', message: 'The free trial is used up.' }), { status: 403, headers: { 'content-type': 'application/json' } });
+    await expect(runDesigner({ ...input, fetchImpl: () => Promise.resolve(response) })).rejects.toThrow('The free trial is used up.');
   });
 
   it('says the run stopped when the stream ends without a result', async () => {

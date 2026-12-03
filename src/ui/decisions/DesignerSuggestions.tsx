@@ -150,7 +150,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
   );
 
   const trialLeft = trial === null ? null : Math.max(0, trial.runsLeft - ranOnTrial);
-  const trialLine = trial !== null && trialLeft !== null ? designerTrialLine({ keySet: trial.keySet, trial: { runsLeft: trialLeft, runsUsed: trial.runsUsed + ranOnTrial }, ownerNames }) : null;
+  const trialLine = trial !== null && trialLeft !== null ? designerTrialLine({ keySet: trial.keySet, trial: { runsLeft: trialLeft, runsUsed: trial.runsUsed + ranOnTrial, tokensUsed: trial.tokensUsed }, ownerNames }) : null;
   const trialSpent = onTrial && trialLeft === 0;
   const briefText = brief.trim();
   const tooLong = briefText.length > DESIGNER_MAX_FINDING_CHARS;

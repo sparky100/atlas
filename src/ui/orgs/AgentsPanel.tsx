@@ -65,7 +65,7 @@ export function AgentsPanel({ organisation, canManage, onToggleAgents, onToggleW
   return (
     <>
       <Text as="p" tone="muted" size="sm">
-        Agents draft on your organisation's own AI key, because they use a lot of AI time. The first is the Designer, which owners, architects and contributors can run from a decision started from a finding. Until you add a key, each organisation can try the Designer a few times on Atlas's free trial, so people can see what it does; after that it needs your key. Ask Atlas, document import and help keep using Atlas's own key and are not affected. The key is stored securely, is never shown again, and can be replaced or removed here. Removing it turns agents off.
+        Agents draft on your organisation's own AI key, because they use a lot of AI time. The first is the Designer, which owners, architects and contributors can run from a decision started from a finding. Until you add a key, each organisation has one free trial on Atlas's key, shared by the Designer and second opinions, so people can see what they do; after that they need your key. Ask Atlas, document import and help keep using Atlas's own key and are not affected. The key is stored securely, is never shown again, and can be replaced or removed here. Removing it turns agents off.
       </Text>
       <Text as="p" size="sm">
         AI key: <Chip tone="neutral">{keySet ? 'Set' : 'Not set'}</Chip>

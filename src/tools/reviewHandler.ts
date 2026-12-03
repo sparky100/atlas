@@ -67,7 +67,7 @@ export async function handleReview(deps: ReviewDeps, body: unknown): Promise<Rev
   if (role !== 'owner' && role !== 'architect' && role !== 'contributor') return { status: 'forbidden', message: 'Second opinions are for contributors, architects and owners.' };
   const settings = await deps.settings(model.orgId);
   if (!settings.assistantEnabled || !settings.agentsEnabled) return { status: 'not_enabled', message: 'An owner needs to switch on Ask Atlas and agents.' };
-  if (!settings.keySet) return { status: 'not_enabled', message: "An owner needs to add the organisation's AI key. The Designer trial does not cover second opinions." };
+  // No key check here: with no key the proxy applies the shared free trial and refuses once it is used up (fail-closed), and its message reaches the person.
   if (decision.status !== 'proposed') return { status: 'not_enabled', message: 'Second opinions are offered while a decision is still being weighed.' };
   const commitId = await deps.mainCommit(model.id);
   if (!commitId) return { status: 'empty_model' };

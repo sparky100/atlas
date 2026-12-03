@@ -1,5 +1,6 @@
 import type { UUID } from '../../contracts/delta';
 import { DESIGNER_MAX_FINDING_CHARS } from '../../tools/designPrompt';
+import { trialPercentLeft } from '../../contracts/trialAllowance';
 import type { DecisionPrefill } from './decisionPrefill';
 
 /** What the Designer is asked about: the first thing the finding names, and the finding's own words (cut to the limit). `null` when no finding is behind the form. */
@@ -26,6 +27,8 @@ export function canOfferDesigner(args: { role: string | null; assistantEnabled: 
 export interface DesignerTrialArg {
   runsLeft: number;
   runsUsed: number;
+  /** Tokens the one trial has used so far, when known; the percent left follows whichever of runs and tokens is further along. */
+  tokensUsed?: number;
 }
 
 function whoCanSwitchOn(ownerNames: readonly string[]): string {
@@ -50,7 +53,7 @@ export function designerUnavailableReason(args: { role: string | null; assistant
   if (!args.agentsEnabled) return { text: isOwner ? 'Suggesting options with AI is off. Allow AI agents in organisation settings to use it.' : `Suggesting options with AI is off. ${owners} can allow AI agents in organisation settings. You can add options by hand meanwhile.`, canFix: isOwner };
   const usedUp = (args.trial?.runsUsed ?? 0) > 0;
   if (usedUp) {
-    return { text: isOwner ? 'The free trial of the Designer is used up. Save your organisation\'s AI key in organisation settings to keep using it.' : `The free trial of the Designer is used up. Ask ${owners.charAt(0).toLowerCase()}${owners.slice(1)} to add the organisation's AI key in organisation settings. You can add options by hand meanwhile.`, canFix: isOwner };
+    return { text: isOwner ? 'The free trial is used up. Save your organisation\'s AI key in organisation settings to keep using it.' : `The free trial is used up. Ask ${owners.charAt(0).toLowerCase()}${owners.slice(1)} to add the organisation's AI key in organisation settings. You can add options by hand meanwhile.`, canFix: isOwner };
   }
   return { text: isOwner ? "Suggesting options with AI needs your organisation's AI key. Save one in organisation settings to use it." : `Suggesting options with AI needs the organisation's AI key. Ask ${owners.charAt(0).toLowerCase()}${owners.slice(1)} to add one in organisation settings. You can add options by hand meanwhile.`, canFix: isOwner };
 }
@@ -60,8 +63,9 @@ export function designerTrialLine(args: { keySet: boolean; trial: DesignerTrialA
   if (args.keySet) return null;
   const n = args.trial.runsLeft;
   const who = args.ownerNames && args.ownerNames.length > 0 ? `an owner (${args.ownerNames.join(', ')})` : 'an owner';
-  if (n <= 0) return `The free trial of the Designer is used up. Ask ${who} to add the organisation's AI key in organisation settings. You can add options by hand meanwhile.`;
-  return `Free trial: ${String(n)} ${n === 1 ? 'draft' : 'drafts'} left. After that, ${who} needs to add the organisation's AI key in organisation settings.`;
+  if (n <= 0) return `The free trial is used up. Ask ${who} to add the organisation's AI key in organisation settings. You can add options by hand meanwhile.`;
+  const percent = trialPercentLeft({ runsUsed: args.trial.runsUsed, tokensUsed: args.trial.tokensUsed ?? 0, runsLeft: n });
+  return `Free trial: ${String(percent)}% left, shared by the Designer and second opinions. After that, ${who} needs to add the organisation's AI key in organisation settings.`;
 }
 
 /** What the Designer is asked about: the person's own words for the need, then the outcome the business wants, so the options are drafted against it (item 3). */
