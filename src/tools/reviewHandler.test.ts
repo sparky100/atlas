@@ -69,11 +69,10 @@ describe('review-agent boundary', () => {
     expect(JSON.stringify(d.requests[0]?.system)).toContain('likely to reach it');
   });
 
-  it('blocks viewers, disabled agents, a missing own key and cross-org model without calling the provider', async () => {
+  it('blocks viewers, disabled agents and cross-org model without calling the provider', async () => {
     const cases: Partial<ReviewDeps>[] = [
       { callerRole: () => Promise.resolve('viewer') },
       { settings: () => Promise.resolve({ assistantEnabled: false, agentsEnabled: true, keySet: true, shareCost: false }) },
-      { settings: () => Promise.resolve({ assistantEnabled: true, agentsEnabled: true, keySet: false, shareCost: false }) },
       { loadModel: () => Promise.resolve({ id: id(3), orgId: id(99), name: 'Other' }) },
     ];
     for (const item of cases) {
@@ -81,6 +80,12 @@ describe('review-agent boundary', () => {
       expect((await handleReview(d.deps, body)).status).not.toBe('done');
       expect(d.requests).toHaveLength(0);
     }
+  });
+
+  it('with no key of its own it still asks the proxy, which applies the shared free trial and is the real gate', async () => {
+    const d = deps({ settings: () => Promise.resolve({ assistantEnabled: true, agentsEnabled: true, keySet: false, shareCost: false }) });
+    expect((await handleReview(d.deps, body)).status).toBe('done');
+    expect(d.requests).toHaveLength(1);
   });
 
   it('blocks money in free text until an owner shares cost; the cost rating then follows that switch', async () => {

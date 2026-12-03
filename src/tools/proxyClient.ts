@@ -28,6 +28,8 @@ export interface ProxyAskClientOptions {
   orgId: string;
   /** Run on the organisation's key when present; Designer may use its limited trial. */
   useOrgKey?: boolean;
+  /** The request may use the shared free trial when the organisation has no key of its own (the Second opinion). Never set for web research. */
+  trialOk?: boolean;
   /** Refuse the trial and platform key on every call, even if the saved key is removed mid-run. */
   requireOrgKey?: boolean;
   /** Only the light tier may be requested; the proxy picks its configured model. */
@@ -65,7 +67,7 @@ export function createProxyAskClient(options: ProxyAskClientOptions): AskModelCl
       const res = await doFetch(options.proxyUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: options.authorization, apikey: options.anonKey },
-        body: JSON.stringify({ orgId: options.orgId, ...(options.useOrgKey === true ? { useOrgKey: true } : {}), ...(options.requireOrgKey === true ? { requireOrgKey: true } : {}), ...(options.modelTier === 'light' ? { modelTier: 'light' } : {}), ...(options.runId !== undefined ? { runId: options.runId } : {}), ...proxyRequest }),
+        body: JSON.stringify({ orgId: options.orgId, ...(options.useOrgKey === true ? { useOrgKey: true } : {}), ...(options.requireOrgKey === true ? { requireOrgKey: true } : {}), ...(options.trialOk === true ? { trialOk: true } : {}), ...(options.modelTier === 'light' ? { modelTier: 'light' } : {}), ...(options.runId !== undefined ? { runId: options.runId } : {}), ...proxyRequest }),
       });
       const body = (await res.json().catch(() => null)) as (Partial<LlmProxyResponse> & { status?: string; message?: string }) | null;
       if (!res.ok || !body || body.status === 'error') {

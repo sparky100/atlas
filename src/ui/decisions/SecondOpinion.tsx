@@ -21,7 +21,7 @@ const LENSES: readonly { lens: ReviewLens; button: string; name: string }[] = [
 ];
 const now = () => Date.now();
 
-export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, availability, startRequest = 0 }: { orgId: UUID; userId: UUID | null; decisionId: UUID; orgSlug: string; shareCost: boolean; availability: ReviewerAvailability; /** Bumped by the "What to do next" button: open this section, scroll to it and start the Challenger. */ startRequest?: number }) {
+export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, availability, trialLine = null, startRequest = 0 }: { orgId: UUID; userId: UUID | null; decisionId: UUID; orgSlug: string; shareCost: boolean; availability: ReviewerAvailability; /** The free-trial line, when the organisation has no key of its own. */ trialLine?: string | null; /** Bumped by the "What to do next" button: open this section, scroll to it and start the Challenger. */ startRequest?: number }) {
   const key = reviewStorageKey(orgId, userId ?? '', decisionId);
   const [reviews, setReviews] = useState<HeldReview[]>(() => loadHeldReviews(localStorage, key, Date.now()));
   const [interrupted, setInterrupted] = useState(() => interruptedReview(sessionStorage, key, Date.now()));
@@ -163,6 +163,7 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
         </details>
         {availability.available && (
           <>
+            {trialLine !== null && <div role="status" data-testid="second-opinion-trial-line"><Text as="p" size="sm">{trialLine}</Text></div>}
             <div className={styles.actions}>
               {LENSES.map(({ lens, button }) => <Button key={lens} variant="secondary" disabled={running !== null} onClick={() => { void ask(lens); }}>{button}</Button>)}
             </div>

@@ -84,10 +84,11 @@ describe('the free trial', () => {
     expect(designerUnavailableReason({ role: 'architect', ...noKey, ownerNames: ['Sam Owner'] })?.text).toContain('Ask an owner (Sam Owner)');
   });
   it('shows runs left beside the button, and nothing once the organisation has its own key', () => {
-    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 3, runsUsed: 2 }, ownerNames: ['Sam Owner'] })).toContain('3 drafts left');
-    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 1, runsUsed: 4 } })).toContain('1 draft left');
-    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 0, runsUsed: 5 }, ownerNames: ['Sam Owner'] })).toContain('Sam Owner');
-    expect(designerTrialLine({ keySet: true, trial: { runsLeft: 3, runsUsed: 2 } })).toBeNull();
+    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 10, runsUsed: 5 }, ownerNames: ['Sam Owner'] })).toContain('Free trial: 66% left');
+    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 1, runsUsed: 14 } })).toContain('Free trial: 6% left');
+    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 10, runsUsed: 5, tokensUsed: 240_000 } })).toContain('Free trial: 20% left');
+    expect(designerTrialLine({ keySet: false, trial: { runsLeft: 0, runsUsed: 15 }, ownerNames: ['Sam Owner'] })).toContain('Sam Owner');
+    expect(designerTrialLine({ keySet: true, trial: { runsLeft: 10, runsUsed: 5 } })).toBeNull();
   });
 });
 

@@ -96,7 +96,7 @@ Deno.serve(async (req: Request) => {
       },
       createContext: (model, commitId, shareCost) => createToolContext(supabase, model, commitId, { runCost: shareCost ? 'share' : 'exclude' }),
       newRunId: () => crypto.randomUUID(),
-      createClient: (orgId, runId, lens) => createProxyAskClient({ proxyUrl: `${supabaseUrl}/functions/v1/llm-proxy`, authorization: authHeader, anonKey: supabaseAnonKey, orgId, useOrgKey: true, requireOrgKey: true, ...(lens !== 'challenge' ? { modelTier: 'light' as const } : {}), runId }),
+      createClient: (orgId, runId, lens) => createProxyAskClient({ proxyUrl: `${supabaseUrl}/functions/v1/llm-proxy`, authorization: authHeader, anonKey: supabaseAnonKey, orgId, useOrgKey: true, requireOrgKey: true, trialOk: true, ...(lens !== 'challenge' ? { modelTier: 'light' as const } : {}), runId }),
       hash: async (text) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map((n) => n.toString(16).padStart(2, '0')).join(''),
     }, body);
     if (outcome.status === 'invalid' || outcome.status === 'too_large') return jsonResponse(outcome, 400);

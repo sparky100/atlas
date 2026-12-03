@@ -33,7 +33,8 @@ import { createComment } from '../../db/comments';
 import { canAddDecisionConcern, canCancelDecision, canChooseDecisionOption, canCreateChangeBranch, canEditDecision, canRateDecisionOption } from '../orgs/useMembership';
 import { useMembers } from '../orgs/useMembers';
 import { ownerNames } from '../orgs/ownerNames';
-import { reviewerAvailability } from './reviewerAvailability';
+import { reviewerAvailability, secondOpinionTrialLine } from './reviewerAvailability';
+import { useDesignerTrial } from './useDesignerTrial';
 import { SecondOpinion } from './SecondOpinion';
 import { KeptQuestions } from './KeptQuestions';
 import { DecisionGaps } from './DecisionGaps';
@@ -150,6 +151,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // "Add the outcome" on the next-step card opens the edit form at the outcome.
   const [editRequest, setEditRequest] = useState(0);
   const [secondOpinionRequest, setSecondOpinionRequest] = useState(0);
+  const trialStatus = useDesignerTrial(orgId);
   const { setRef } = useSelectedRef();
   // Lifted up from `DecisionCriteriaGrid.tsx` (decision-side-completion
   // item 6) — the ADR export below needs every option's own ratings too,
@@ -372,7 +374,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
-  const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, ownerNames: ownerNames(members) });
+  const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const canEditBaseline = canAddOption && canEditDecision(role, decision, userId);
   const baselineBranch = baselineBranchId !== null ? linkedBranchesById.get(baselineBranchId) : undefined;
   const approvers = members.filter((m) => m.member.role === 'owner' || m.member.role === 'architect');
@@ -1260,7 +1262,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </Panel></div>
       )}
 
-      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} startRequest={secondOpinionRequest} />}
+      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} trialLine={secondOpinionTrialLine({ keySet, trial: trialStatus })} startRequest={secondOpinionRequest} />}
 
       <KeptQuestions
         decisionId={decisionId}
