@@ -50,8 +50,8 @@ describe('estate uncertainty', () => {
 
 describe('suggestDecisionTitle', () => {
   it('asks about the one system in scope, else the one capability, else leaves it to the person', () => {
-    expect(suggestDecisionTitle(['DUoS Billing Engine'], ['Billing'])).toBe('Keep, replace or retire DUoS Billing Engine?');
-    expect(suggestDecisionTitle([], ['Billing'])).toBe('How should we meet Billing?');
+    expect(suggestDecisionTitle(['DUoS Billing Engine'], ['Billing'])).toBe('What should we do about DUoS Billing Engine?');
+    expect(suggestDecisionTitle([], ['Billing'])).toBe('Options for Billing');
     expect(suggestDecisionTitle(['A', 'B'], ['X', 'Y'])).toBe('');
   });
 });

@@ -11,7 +11,7 @@ import { optionSurface, ratingControl } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
-const PROJECT_TITLE = 'Meet Housing Repairs';
+const PROJECT_TITLE = 'Find support for Housing Repairs';
 
 async function openProject(page: Page): Promise<void> {
   await clickNavItem(page, 'Projects');
@@ -89,7 +89,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
 
   // The pack, as Markdown: every section, with real content.
   const md = await download(page, 'Download project pack as Markdown');
-  expect(md.name).toMatch(/-meet-housing-repairs-pack-\d{4}-\d{2}-\d{2}\.md$/);
+  expect(md.name).toMatch(/-find-support-for-housing-repairs-pack-\d{4}-\d{2}-\d{2}\.md$/);
   const text = md.bytes.toString('utf8');
   expect(text).toContain(`# Project pack: ${PROJECT_TITLE}`);
   expect(text).toContain('## Purpose');
@@ -103,7 +103,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
 
   // And as PDF.
   const pdf = await download(page, 'Download project pack as PDF');
-  expect(pdf.name).toMatch(/-meet-housing-repairs-pack-\d{4}-\d{2}-\d{2}\.pdf$/);
+  expect(pdf.name).toMatch(/-find-support-for-housing-repairs-pack-\d{4}-\d{2}-\d{2}\.pdf$/);
   expect(pdf.bytes.subarray(0, 5).toString('latin1')).toBe('%PDF-');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);

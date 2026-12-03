@@ -8,7 +8,7 @@ import { compactDecision, optionSurface, ratingControl } from './fixtures/decisi
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
-const PROJECT_TITLE = 'Meet Housing Repairs';
+const PROJECT_TITLE = 'Find support for Housing Repairs';
 
 async function openProject(page: Page): Promise<void> {
   await clickNavItem(page, 'Projects');
@@ -45,7 +45,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // 2. The page says what to do next, and the decision form is right there in that card.
   const nextStep = page.getByTestId('start-project-decision');
   await expect(page.getByRole('heading', { name: 'Decisions', exact: true })).toBeVisible();
-  await expect(nextStep.getByLabel('New decision title')).toHaveValue('How should we meet Housing Repairs?');
+  await expect(nextStep.getByLabel('New decision title')).toHaveValue('Options for Housing Repairs');
   await nextStep.getByLabel('New decision title').fill('Which system supports repairs?');
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
