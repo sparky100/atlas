@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capabilityMetaLine, importanceLabel } from './capabilityImportance';
+import { capabilityMetaLine, importanceLabel, unrecordedFactsSummary } from './capabilityImportance';
 
 describe('importanceLabel', () => {
   it('names a real level and prompts when unset', () => {
@@ -9,20 +9,22 @@ describe('importanceLabel', () => {
 });
 
 describe('capabilityMetaLine', () => {
-  it('shows the missing owner on the same line as an unset importance', () => {
-    expect(capabilityMetaLine({ importance: null, emphasised: true, isOwned: false })).toBe('Importance not set · No owner recorded');
+  it('shows a real level and stays empty for an unset one', () => {
+    expect(capabilityMetaLine({ importance: 'medium' })).toBe('Medium');
+    expect(capabilityMetaLine({ importance: null })).toBe('');
+  });
+});
+
+describe('unrecordedFactsSummary', () => {
+  it('says once how many flagged tiles lack importance and an owner', () => {
+    expect(unrecordedFactsSummary([
+      { importance: null, isOwned: false },
+      { importance: 'high', isOwned: false },
+      { importance: null, isOwned: true },
+    ])).toBe('Of the 3 below, 2 have no importance set and 2 have no owner recorded.');
   });
 
-  it('shows the real level before the missing owner', () => {
-    expect(capabilityMetaLine({ importance: 'medium', emphasised: true, isOwned: false })).toBe('Medium · No owner recorded');
-  });
-
-  it('drops the owner part once the capability has an owner', () => {
-    expect(capabilityMetaLine({ importance: null, emphasised: true, isOwned: true })).toBe('Importance not set');
-  });
-
-  it('never nudges about the owner on a healthy tile', () => {
-    expect(capabilityMetaLine({ importance: null, emphasised: false, isOwned: false })).toBe('');
-    expect(capabilityMetaLine({ importance: 'low', emphasised: false, isOwned: false })).toBe('Low');
+  it('is empty when everything is recorded', () => {
+    expect(unrecordedFactsSummary([{ importance: 'low', isOwned: true }])).toBe('');
   });
 });

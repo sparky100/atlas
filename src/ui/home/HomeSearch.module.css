@@ -15,6 +15,17 @@
   width: 100%;
 }
 
+.input::placeholder {
+  text-overflow: ellipsis;
+}
+
+/* On a phone the long placeholder was cut off mid-word: a smaller size lets all of it show (Simon, 2026-12-03). */
+@media (max-width: 480px) {
+  .input::placeholder {
+    font-size: var(--font-size-xs, 0.75rem);
+  }
+}
+
 .select {
   height: var(--row-height);
   padding: 0 var(--space-2);

@@ -63,7 +63,12 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   const pillBox = await fitPill.boundingBox();
   const actionBox = await startDecision.boundingBox();
   if (!pillBox || !actionBox) throw new Error('fit pill or Start a decision link has no box');
-  expect(actionBox.y - (pillBox.y + pillBox.height)).toBeLessThan(80);
+  // Between the pill and the actions sit the tile's fit ratings and its "in hand" line, so the gap is a few lines, not a dead zone: the actions must sit inside the tile's own wrapper (tile actions' parent), close to the pill.
+  const wrapperBox = await startDecision.locator('xpath=../..').boundingBox();
+  if (!wrapperBox) throw new Error('tile wrapper has no box');
+  expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(wrapperBox.y + wrapperBox.height + 1);
+  expect(pillBox.y).toBeGreaterThanOrEqual(wrapperBox.y - 1);
+  expect(actionBox.y - (pillBox.y + pillBox.height)).toBeLessThan(220);
 
   // The pill links to the real, affected capability.
   const financeLink = page.getByRole('link', { name: 'Finance', exact: true });

@@ -4,6 +4,7 @@ import { updateMyProfile } from '../../../db/profiles';
 import { supabase } from '../../supabaseClient';
 import { Button } from '../Button/Button';
 import { Panel } from '../Panel/Panel';
+import { WHAT_ATLAS_IS } from '../../whatAtlasIs';
 import { Text } from '../Text/Text';
 import styles from './DisplayNamePrompt.module.css';
 
@@ -59,6 +60,7 @@ export function DisplayNamePrompt({ userId, onDone }: DisplayNamePromptProps) {
         <Text as="h1" size="xl">
           What should we call you?
         </Text>
+        <Text as="p">{WHAT_ATLAS_IS}</Text>
         <Text tone="muted" as="p">
           Your name is shown next to your comments and edits — you can change it later.
         </Text>

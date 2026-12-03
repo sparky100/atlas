@@ -5,6 +5,7 @@ import { useAuth } from '../auth/useAuth';
 import { useOwnProfile } from '../auth/useOwnProfile';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Button } from '../components/Button/Button';
+import { WHAT_ATLAS_IS } from '../whatAtlasIs';
 import { DisplayNamePrompt } from '../components/DisplayNamePrompt/DisplayNamePrompt';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
@@ -125,6 +126,7 @@ export function Home() {
         )}
         {!loading && organisations.length === 0 && orgChoice === null && (
           <Panel>
+            <Text as="p">{WHAT_ATLAS_IS}</Text>
             <Text as="p" tone="muted">
               You're not a member of any organisation yet. How do you want to start?
             </Text>

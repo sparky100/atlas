@@ -7,6 +7,7 @@ import { Button } from '../components/Button/Button';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { LICENCE_URL, SOURCE_CODE_URL } from '../licence';
+import { WHAT_ATLAS_IS } from '../whatAtlasIs';
 import styles from './SignIn.module.css';
 
 interface LocationState {
@@ -84,6 +85,9 @@ export function SignIn() {
       <Panel raised>
         <Text as="h1" size="xl">
           {HEADINGS[mode]}
+        </Text>
+        <Text tone="muted" size="sm" as="p" data-testid="what-atlas-is">
+          {WHAT_ATLAS_IS}
         </Text>
         {actionSent ? (
           <Text tone="muted" as="p">

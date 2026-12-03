@@ -507,7 +507,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   }
 
   return (
-    <div>
+    <div className={styles.page}>
       <div className={styles.meta}>
         <div className={styles.statusBar} data-testid="decision-status">
           <Chip tone={decisionStatusTone(decision.status)}>{decisionStatusLabel(decision.status)}</Chip>
@@ -717,7 +717,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </Text>
       )}
 
-      {nextStep !== null && <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} />}
+      {nextStep !== null && (
+        <div className={styles.nextStep}>
+          <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} />
+        </div>
+      )}
       {(options.length > 0 || canAddOption) && (
         <Panel>
           <CollapsibleSection title="Options" meta={`(${String(options.length)})`}>
@@ -850,7 +854,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                 ).map((suggestion) => (
                   <li key={suggestion.title}>
                     <Button
-                      variant="ghost"
+                      variant="secondary"
                       onClick={() => {
                         setAddingOption(true);
                         setOptionTitle(suggestion.title);

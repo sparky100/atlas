@@ -32,7 +32,7 @@ import { useProposedDecisionCount } from '../decisions/useProposedDecisionCount'
 import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
 import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
 import { attributesRecord } from '../elements/attributesRecord';
-import { canAcceptProject, canStartProject } from '../orgs/roleGates';
+import { canAcceptProject, canApproveOrMergeRequest, canStartProject } from '../orgs/roleGates';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import { useDesignerTrial } from '../decisions/useDesignerTrial';
 import { useMembers } from '../orgs/useMembers';
@@ -199,6 +199,7 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   const designerWhyNot = designerUnavailableReason({ ...designerArgs, ownerNames: designerOwnerNames });
   const now = new Date();
   const { userId: homeUserId } = useAuth();
+  const approverNames = orgMembers.filter((m) => m.member.role === 'owner' || m.member.role === 'architect').map((m) => profileLabel(m.profile));
   const otherApproverExists = orgMembers.some((m) => (m.member.role === 'owner' || m.member.role === 'architect') && m.member.user_id !== homeUserId);
   // Decisions still open on this model: an owner or architect is the one who chooses, so Home says so.
   const openDecisionCount = useProposedDecisionCount(modelId);
@@ -554,6 +555,11 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   // panels that between them hold every open change of the viewer's.
   const showReviewQueue = statFilter === null;
   const showMyWorkPanels = statFilter === null || statFilter === 'changes';
+  // Empty boxes are hidden (Simon, 2026-11-15 and 2026-12-03). A person with nothing of their own in hand gets one prompt instead of three empty panels.
+  const hasProjects = data.myOwnedWork.projects.length > 0;
+  const hasDecisions = ownedDecisionsOutside.length > 0;
+  const hasChanges = standaloneChangeRows.length > 0;
+  const nothingOfMine = !hasProjects && !hasDecisions && !hasChanges;
   const showHealthPanel = statFilter === null || statFilter === 'findings' || statFilter === 'assurance';
   const showHealthFindings = statFilter === null || statFilter === 'findings';
   const showAssurance = statFilter === null || statFilter === 'assurance';
@@ -768,6 +774,14 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
                     {data.overdueReviews.length} {plural(data.overdueReviews.length, 'review', 'reviews')} waiting longer than {data.reviewPeriodDays} days — oldest first →
                   </Text>
                 </Link>
+                {!canApproveOrMergeRequest(role) && (
+                  <span data-testid="overdue-who-can-act">
+                    {' '}
+                    <Text as="span" tone="muted" size="sm">
+                      Only an owner or architect can approve{approverNames.length > 0 ? `: ${approverNames.join(', ')}` : ''}.
+                    </Text>
+                  </span>
+                )}
               </p>
             )}
             {data.oldestReviewItem ? (
@@ -794,14 +808,30 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
               the projects they're accountable for. In the main column,
               straight after the review queue, so a phone (where the side
               column stacks last) reaches them before the health findings. */}
-          {showMyWorkPanels && (
+          {showMyWorkPanels && statFilter === null && nothingOfMine && (
+          <Panel data-testid="my-work-empty">
+            <Text as="h2" size="xl" className={styles.sectionTitle}>
+              My work
+            </Text>
+            <EmptyState>Nothing of yours is in hand yet.</EmptyState>
+            {canStartProject(role) && (
+              <p>
+                <Link to={`${modelHref}/projects`}>
+                  <Text as="span" size="sm">
+                    Start a project →
+                  </Text>
+                </Link>
+              </p>
+            )}
+          </Panel>
+          )}
+
+          {showMyWorkPanels && hasProjects && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               My projects
             </Text>
-            {data.myOwnedWork.projects.length === 0 ? (
-              <EmptyState>No projects of yours in hand.</EmptyState>
-            ) : (
+            {(
               <ul className={styles.workCardGrid} aria-label="My projects">
                 {shownProjects.map(({ project, progress, overdueDecisions }) => (
                   <li key={project.id} className={styles.workCard}>
@@ -835,14 +865,12 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
           </Panel>
           )}
 
-          {showMyWorkPanels && (
+          {showMyWorkPanels && hasDecisions && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               Decisions outside a project
             </Text>
-            {ownedDecisionsOutside.length === 0 ? (
-              <EmptyState>No open decisions of yours.</EmptyState>
-            ) : (
+            {(
               <ul className={styles.workCardGrid} aria-label="Decisions outside a project">
                 {shownOwnedDecisions.map(({ decision, overdue, projectTitle }) => (
                   <li key={decision.id} className={styles.workCard}>
@@ -872,14 +900,12 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
           </Panel>
           )}
 
-          {showMyWorkPanels && (
+          {showMyWorkPanels && hasChanges && (
           <Panel>
             <Text as="h2" size="xl" className={styles.sectionTitle}>
               Changes outside a project or decision
             </Text>
-            {standaloneChangeRows.length === 0 ? (
-              <EmptyState>No open changes of yours outside a decision or project.</EmptyState>
-            ) : (
+            {(
               <ul className={styles.branchList} data-testid="my-work-list">
                 {standaloneChangeRows.map((row) => (
                   <li key={row.key} className={styles.ownedRow}>
