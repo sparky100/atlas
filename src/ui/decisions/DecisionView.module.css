@@ -208,3 +208,23 @@
 .context { margin: var(--space-3) 0; }
 .context h2 { margin: 0 0 var(--space-1); }
 .context p { margin: 0; }
+
+/* On a phone the next action comes first: above Copy as ADR markdown, Add to project and Cancel decision (Simon, 2026-12-03). */
+.page {
+  display: block;
+}
+
+.nextStep {
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .page {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nextStep {
+    order: -1;
+  }
+}
