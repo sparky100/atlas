@@ -20,4 +20,11 @@ describe('organisationSlugCandidates', () => {
       for (const slug of organisationSlugCandidates(name, USER, 6)) expect(slug).toMatch(valid);
     }
   });
+  it('gives every new person a free slug when "personal" is already taken (a first sign-in has no profile name yet, so the name falls back to "Personal")', () => {
+    const taken = new Set(['personal']);
+    const a = organisationSlugCandidates('Personal', USER).find((s) => !taken.has(s));
+    const b = organisationSlugCandidates('Personal', '00aa11bb-2222-4333-8444-555566667777').find((s) => !taken.has(s));
+    expect(a).toBe('personal-8f3a1c');
+    expect(b).toBe('personal-00aa11');
+  });
 });
