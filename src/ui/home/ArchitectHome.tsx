@@ -1029,7 +1029,7 @@ function StatButton({ count, label, warn = false, active, disabled, onToggle }: 
     <button type="button" className={styles.statButton} aria-pressed={active} aria-label={`${String(count)} ${label}`} disabled={disabled} onClick={onToggle}>
       <Text as="span" size="2xl" className={warn ? styles.statWarn : undefined}>
         {count}
-      </Text>
+      </Text>{' '}
       <Text as="span" tone="muted" size="sm" className={styles.statLabel}>
         {label}
       </Text>

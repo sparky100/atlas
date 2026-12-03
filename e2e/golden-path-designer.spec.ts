@@ -125,7 +125,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await expect(page.getByText('Suggested by the Designer').first()).toBeVisible();
   await expect(page.getByText('Staying as we are is always included')).toBeVisible();
   await expect(page.getByText('No owner is recorded for the quoting tool.')).toBeVisible();
-  await expect(page.getByTestId('designer-cost')).toContainText('This run used 10 tokens in and 5 out');
+  await expect(page.getByText(/tokens in|lookups/)).toHaveCount(0);
   await noOverflow(page);
 
   // Edit the first suggestion in place, and leave the last one out.

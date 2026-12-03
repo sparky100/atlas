@@ -34,11 +34,11 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await page.getByRole('button', { name: 'My work', exact: true }).click();
   // The project is listed once, under My projects; its decision and option are not listed again on their own.
   const projects = page.getByRole('list', { name: 'My projects' });
-  await expect(projects.getByRole('link', { name: 'Meet Housing Repairs', exact: true })).toHaveCount(1);
+  await expect(projects.getByRole('link', { name: 'Find support for Housing Repairs', exact: true })).toHaveCount(1);
   // The card names the project and its open decisions (at most two); a
   // decision's options live on the decision page, not on the portfolio card.
   const inside = projects.getByRole('list', { name: 'Decisions in this project' });
-  await expect(inside.getByRole('link', { name: 'How should we meet Housing Repairs?' })).toHaveCount(1);
+  await expect(inside.getByRole('link', { name: 'Options for Housing Repairs' })).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Decisions outside a project' })).toHaveCount(0);
   // Projects come before decisions on the page.
@@ -51,15 +51,15 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await clickNavItem(page, 'Work');
   await expect(page.getByRole('heading', { name: 'Work', level: 1 })).toBeVisible();
   const projectsCard = page.getByTestId('work-card-projects');
-  await expect(projectsCard.getByRole('link', { name: 'Meet Housing Repairs', exact: true })).toBeVisible();
-  await expect(page.getByTestId('work-card-decisions').getByRole('link', { name: 'How should we meet Housing Repairs?' })).toHaveCount(0);
+  await expect(projectsCard.getByRole('link', { name: 'Find support for Housing Repairs', exact: true })).toBeVisible();
+  await expect(page.getByTestId('work-card-decisions').getByRole('link', { name: 'Options for Housing Repairs' })).toHaveCount(0);
   await expect(page.getByTestId('work-card-changes').getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
 
   // The Changes list nests the option under its decision, under the project: nothing stands alone.
   await clickNavItem(page, 'Changes');
   const inProjects = page.getByTestId('changes-in-projects');
-  await expect(inProjects.getByRole('link', { name: 'Meet Housing Repairs', exact: true })).toBeVisible();
-  await expect(inProjects.getByRole('link', { name: 'How should we meet Housing Repairs?' })).toBeVisible();
+  await expect(inProjects.getByRole('link', { name: 'Find support for Housing Repairs', exact: true })).toBeVisible();
+  await expect(inProjects.getByRole('link', { name: 'Options for Housing Repairs' })).toBeVisible();
   await expect(inProjects.getByText('Build Repairs Hub')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Propose/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Explore/ })).toHaveCount(0);

@@ -371,7 +371,7 @@ export function ElementPage() {
         `/o/${orgSlug ?? ''}/m/${model.slug}/projects`,
         { id: data.element.element_id, name: data.element.name, type: 'capability' },
         {
-          title: problems.some((problem) => problem.kind === 'no-supporter') ? `Meet ${data.element.name}` : `Improve ${data.element.name}`,
+          title: problems.some((problem) => problem.kind === 'no-supporter') ? `Find support for ${data.element.name}` : `Improve ${data.element.name}`,
           purpose: purposeFromProblems(problems, data.element.name),
           findingKey: bandFindingKey(problems),
         },

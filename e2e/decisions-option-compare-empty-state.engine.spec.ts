@@ -71,7 +71,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
     await page.getByRole('button', { name: '+ Add an option' }).click();
     await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(`Option ${String(i + 1)}`);
     await page.getByRole('button', { name: 'Add option' }).click();
-    await expect(page.getByText('Option ' + String(i + 1))).toBeVisible();
+    await expect(page.getByText('Option ' + String(i + 1)).first()).toBeVisible();
   }
 
   // 3. Both criteria-grid headers read "No changes recorded yet" — the
@@ -85,5 +85,8 @@ test('two like-for-like options with no commits of their own show the empty-stat
   // 4. "What changes" shows the empty-state sentence — Finance's own
   // metric rows and the scoped-crossings row all collapse (neither option
   // differs from main on anything), so nothing is left in the visible table.
-  await expect(page.getByText("These options don't change the structure of anything in scope.")).toBeVisible();
+  // The section no longer claims the options change nothing; it says nothing is recorded.
+  await expect(page.getByTestId('option-effect-note')).toHaveCount(2);
+  await expect(page.getByTestId('option-effect-note').first()).toContainText('No changes recorded yet');
+  await expect(page.getByText("These options don't change the structure of anything in scope.")).toHaveCount(0);
 });

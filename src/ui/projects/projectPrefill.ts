@@ -23,13 +23,13 @@ export interface ProjectStart {
 export function projectStartForElement(element: { name: string; type?: ElementType }): { title: string; purpose: string } {
   if (element.type === 'capability') {
     return {
-      title: `Meet ${element.name}`,
+      title: `Improve ${element.name}`,
       purpose: `Work out what ${element.name} needs, who relies on it, and which option to investigate — extend, buy or build.`,
     };
   }
   if (element.type === 'system' || element.type === 'container') {
     return {
-      title: `Decide the future of ${element.name}`,
+      title: `Review ${element.name}`,
       purpose: `Work out whether to keep, extend, replace or retire ${element.name}, and what evidence is needed.`,
     };
   }

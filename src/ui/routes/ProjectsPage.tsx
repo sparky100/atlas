@@ -1,3 +1,4 @@
+import { parseProblemHandoff } from '../start/workKind';
 import { Loading } from '../components/Loading/Loading';
 import { useParams, useSearchParams } from 'react-router';
 import { AppHeader } from '../components/AppHeader/AppHeader';
@@ -34,7 +35,7 @@ export function ProjectsPage() {
   const { ref } = useSelectedRef();
   const { label: branchLabel } = useBranchLabel(ref);
   const [searchParams] = useSearchParams();
-  const prefill = parseDecisionPrefillFromSearchParams(searchParams);
+  const prefill = parseDecisionPrefillFromSearchParams(searchParams) ?? parseProblemHandoff(searchParams);
 
   const { organisation, loading: orgLoading } = useOrganisationBySlug(orgSlug ?? '');
   const { models, loading: modelsLoading } = useModels(organisation?.id ?? null);

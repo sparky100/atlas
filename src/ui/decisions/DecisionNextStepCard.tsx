@@ -11,10 +11,12 @@ export interface DecisionNextStepCardProps {
   askedNames: readonly string[] | null;
   error: string | null;
   showSecondOpinion?: boolean;
+  /** Starts the Challenger's second opinion (the page also scrolls to it). */
+  onSecondOpinion?: () => void;
 }
 
 /** "What to do next" at the top of a decision: one sentence, one button, for the role of whoever is looking. */
-export function DecisionNextStepCard({ step, onAction, busy, askedNames, error, showSecondOpinion = false }: DecisionNextStepCardProps) {
+export function DecisionNextStepCard({ step, onAction, busy, askedNames, error, showSecondOpinion = false, onSecondOpinion }: DecisionNextStepCardProps) {
   const asked = step.action === 'ask-to-choose' && askedNames !== null;
   return (
     <div className={styles.nextStep} data-testid="decision-next-step">
@@ -27,7 +29,9 @@ export function DecisionNextStepCard({ step, onAction, busy, askedNames, error, 
           {step.actionLabel}
         </Button>
       )}
-      {showSecondOpinion && <Text as="span" size="sm"><a href="#second-opinion">Second opinion</a></Text>}
+      {showSecondOpinion && onSecondOpinion !== undefined && (
+        <Button variant="secondary" onClick={onSecondOpinion}>Ask the Challenger for a second opinion (AI)</Button>
+      )}
       {error !== null && <Text as="p">{error}</Text>}
     </div>
   );

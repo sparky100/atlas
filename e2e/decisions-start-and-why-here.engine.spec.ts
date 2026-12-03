@@ -68,7 +68,7 @@ test('start a decision from a critical-support-end health finding, choose the on
   await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Replace with Workday');
   await page.getByRole('button', { name: 'Add option' }).click();
-  await expect(page.getByText('Replace with Workday')).toBeVisible();
+  await expect(page.getByText('Replace with Workday').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Choose' }).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Workday is the only realistic replacement in budget.');
@@ -88,7 +88,7 @@ test('start a decision from a critical-support-end health finding, choose the on
   await expect(page.getByRole('heading', { name: 'SAP PM' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Replace SAP PM?' })).toBeVisible();
   await expect(page.getByText('Chosen:', { exact: false })).toBeVisible();
-  await expect(page.getByText('Replace with Workday', { exact: false })).toBeVisible();
+  await expect(page.getByText('Replace with Workday', { exact: false }).first()).toBeVisible();
 });
 
 test('start a decision from the director door\'s own weak-capability tile', async ({ page }) => {

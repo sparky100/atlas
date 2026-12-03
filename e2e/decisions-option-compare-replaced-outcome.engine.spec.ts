@@ -50,7 +50,7 @@ test('a decision concerning a system directly, with an option that retires it an
   await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Option 1');
   await page.getByRole('button', { name: 'Add option' }).click();
-  await expect(page.getByText('Option 1')).toBeVisible();
+  await expect(page.getByText('Option 1').first()).toBeVisible();
 
   // 3. On the option's own branch: create Hana equivalent, a `replaces`
   // edge onto PM, and PM's own lifecycle-retire delta — the real

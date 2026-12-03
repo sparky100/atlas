@@ -67,7 +67,9 @@ test('an empty Build option offers to retire the existing system and replace it 
   const card = page.getByTestId('option-draft-card');
   const link = card.getByRole('link', { name: 'Retire Quote Tool and replace it with a custom-built app' });
   await expect(link).toBeVisible();
-  await expect(card.getByRole('link', { name: /Extend|Create a new system/ })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: /Extend/ })).toHaveCount(0);
+  // A new custom-built app need not replace anything: adding one is offered first.
+  await expect(card.getByRole('link', { name: /^Add a new system/ })).toBeVisible();
 
   await link.click();
   await expect(page).toHaveURL(/action=retire/);
@@ -132,5 +134,7 @@ test('a Buy option offers to retire only the system the decision names, not the 
   const card = page.getByTestId('option-draft-card');
   await expect(card.getByRole('link', { name: 'Retire Quote Tool and replace it with a new system' })).toBeVisible();
   await expect(card.getByRole('link', { name: /Billing Tool/ })).toHaveCount(0);
-  await expect(card.getByRole('link')).toHaveCount(1);
+  // The only other start is adding a new system, which retires nothing.
+  await expect(card.getByRole('link')).toHaveCount(2);
+  await expect(card.getByRole('link', { name: /^Add a new system/ })).toBeVisible();
 });

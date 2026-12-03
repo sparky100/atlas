@@ -35,6 +35,9 @@ import {
   type ProjectListFilters,
 } from './projectListModel';
 import { useProjectListFacts } from './useProjectListFacts';
+import { ProblemCapabilitySuggestions } from '../start/ProblemCapabilitySuggestions';
+import { useProblemCapabilities } from '../start/useProblemCapabilities';
+import { WorkKindHint } from '../start/WorkKindHint';
 import { useProjects } from './useProjects';
 import { useSupportedCapabilities } from './useSupportedCapabilities';
 import styles from './ProjectsView.module.css';
@@ -97,6 +100,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   const capabilityOptions = uniqueScopeOptions(cards, 'capabilities');
   const systemOptions = uniqueScopeOptions(cards, 'systems');
   const architectIds = [...new Set(projects.map((p) => p.owner_id))];
+  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, purpose);
   // Plan A1 / Simon's rule: a project must name at least one capability.
   const hasCapability = scopeHasCapability(scope);
 
@@ -127,23 +131,31 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
               });
             }}
           >
+            <textarea
+              className={styles.textarea}
+              aria-label="What is the problem or need?"
+              placeholder="What is the problem or need? In your own words, e.g. Customers wait two days for a connection quote. The business wants quotes the same day."
+              value={purpose}
+              onChange={(e) => {
+                setPurpose(e.target.value);
+              }}
+            />
+            <ProblemCapabilitySuggestions
+              found={found}
+              selectedIds={new Set(scope.map((s) => s.elementId))}
+              onAdd={(elementId, name, elementType) => {
+                setScope((prev) => (prev.some((s) => s.elementId === elementId) ? prev : [...prev, { elementId, name, elementType }]));
+              }}
+            />
+            <WorkKindHint current="project" problem={purpose} elements={scope} base={`/o/${orgSlug}/m/${modelSlug}`} />
             <input
               className={styles.input}
               type="text"
               aria-label="Project title"
-              placeholder="Title (e.g. Housing CRM replacement)"
+              placeholder="Name the work, e.g. Same-day connection quotes"
               value={title}
               onChange={(e) => {
                 setTitle(e.target.value);
-              }}
-            />
-            <textarea
-              className={styles.textarea}
-              aria-label="Purpose"
-              placeholder="Purpose — the problem or opportunity, in plain words"
-              value={purpose}
-              onChange={(e) => {
-                setPurpose(e.target.value);
               }}
             />
             <div className={styles.formRow}>

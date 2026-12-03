@@ -43,7 +43,7 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
 
 /** A decision title to start from, in the person's own terms; they edit it freely. */
 export function suggestDecisionTitle(systemNames: readonly string[], capabilityNames: readonly string[]): string {
-  if (systemNames.length === 1) return `Keep, replace or retire ${systemNames[0] ?? 'this system'}?`;
-  if (capabilityNames.length === 1) return `How should we meet ${capabilityNames[0] ?? 'this'}?`;
+  if (systemNames.length === 1) return `What should we do about ${systemNames[0] ?? 'this system'}?`;
+  if (capabilityNames.length === 1) return `Options for ${capabilityNames[0] ?? 'this'}`;
   return '';
 }

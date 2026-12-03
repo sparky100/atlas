@@ -14,7 +14,7 @@ test('the Projects list shows what each project is about and can be filtered', a
 
   await clickNavItem(page, 'Projects');
   await page.getByLabel('Project title').fill('Improve quote times');
-  await page.getByLabel('Purpose').fill('Customers wait two days for a quote.');
+  await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a quote.');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Connection');
   await page.getByRole('button', { name: 'Connection Quotations' }).click();

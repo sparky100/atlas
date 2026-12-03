@@ -1,3 +1,4 @@
+import { parseProblemHandoff } from '../start/workKind';
 import { Loading } from '../components/Loading/Loading';
 import { useParams, useSearchParams } from 'react-router';
 import { AppHeader } from '../components/AppHeader/AppHeader';
@@ -41,7 +42,7 @@ export function DecisionsPage() {
   // weak-capability tile lands here with its own context pre-filled —
   // `null` (the ordinary case, a bare `/decisions` link) opens the form
   // blank, same as before this PR.
-  const prefill = parseDecisionPrefillFromSearchParams(searchParams);
+  const prefill = parseDecisionPrefillFromSearchParams(searchParams) ?? parseProblemHandoff(searchParams);
 
   const { organisation, loading: orgLoading } = useOrganisationBySlug(orgSlug ?? '');
   const { models, loading: modelsLoading } = useModels(organisation?.id ?? null);

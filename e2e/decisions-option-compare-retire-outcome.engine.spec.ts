@@ -61,7 +61,7 @@ test('a decision concerning a system directly, with an option that removes it fr
   await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Option 1');
   await page.getByRole('button', { name: 'Add option' }).click();
-  await expect(page.getByText('Option 1')).toBeVisible();
+  await expect(page.getByText('Option 1').first()).toBeVisible();
 
   // 3. On the option's own branch: a bare `element.retract` on PM — no
   // lifecycle-retire delta, no relationship touches it, so C8 (see this
