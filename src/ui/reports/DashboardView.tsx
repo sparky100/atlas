@@ -20,6 +20,9 @@ import { exportDate } from '../exports/viewExport';
 import { Text } from '../components/Text/Text';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
+import type { BuiltInDashboard } from './builtInDashboards';
+import { installStandardDashboard } from './installStandardDashboard';
+import { canCreateChangeBranch } from '../orgs/roleGates';
 import { DashboardTileCard } from './DashboardTileCard';
 import { canEditDashboard, DEFAULT_TABLE_TILE_ROWS, nextTilePosition, reportsOfferableTo, suggestedTileKind, swapTilePositions, tileColumnSpan, tileKindsFor, TILE_KIND_LABEL } from './dashboardTiles';
 import { ReportRunner } from './ReportRunner';
@@ -36,6 +39,8 @@ export interface DashboardViewProps {
   main: { headCommitId: UUID };
   basePath: string;
   onChanged: () => void;
+  /** Built in for everyone: nothing is stored, so there is nothing to load, edit, share or delete. */
+  builtIn?: BuiltInDashboard;
 }
 
 const SIZE_LABEL: Record<DashboardTileSize, string> = { one: 'One column', two: 'Two columns', full: 'Full width' };
@@ -50,7 +55,7 @@ interface TileExport {
   item: ExportTileItem;
 }
 
-export function DashboardView({ dashboard, orgId, modelId, modelName, userId, role, main, basePath, onChanged }: DashboardViewProps) {
+export function DashboardView({ dashboard, orgId, modelId, modelName, userId, role, main, basePath, onChanged, builtIn }: DashboardViewProps) {
   const navigate = useNavigate();
   const [load, setLoad] = useState<DashboardLoad | null>(null);
   const [reload, setReload] = useState(0);
@@ -60,8 +65,9 @@ export function DashboardView({ dashboard, orgId, modelId, modelName, userId, ro
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [add, setAdd] = useState<{ reportId: string; kind: DashboardTileKind | ''; size: DashboardTileSize }>({ reportId: '', kind: '', size: 'one' });
   const [presenting, setPresenting] = useState(false);
+  const [copying, setCopying] = useState(false);
   const requestKey = `${dashboard.id}:${modelId}:${userId ?? ''}:${String(reload)}`;
-  const current = load?.key === requestKey ? load : null;
+  const current: DashboardLoad | null = builtIn ? { key: requestKey, status: 'ready', tiles: builtIn.tiles, reports: builtIn.reports } : load?.key === requestKey ? load : null;
   const ready = current?.status === 'ready';
   const tiles = current?.status === 'ready' ? current.tiles : NO_TILES;
   const reports = current?.status === 'ready' ? current.reports : NO_REPORTS;
@@ -76,11 +82,12 @@ export function DashboardView({ dashboard, orgId, modelId, modelName, userId, ro
       return next;
     });
   }, [resultScope]);
-  const canEdit = ready && canEditDashboard(dashboard, userId, role) && !presenting;
+  const canEdit = ready && builtIn === undefined && canEditDashboard(dashboard, userId, role) && !presenting;
   const canShare = role === 'owner' || role === 'architect';
   const retry = () => { setReload((n) => n + 1); };
 
   useEffect(() => {
+    if (builtIn) return undefined;
     let cancelled = false;
     Promise.all([listDashboardTiles(supabase, dashboard.id), listSavedReports(supabase, modelId)])
       .then(([t, r]) => {
@@ -95,7 +102,7 @@ export function DashboardView({ dashboard, orgId, modelId, modelName, userId, ro
     return () => {
       cancelled = true;
     };
-  }, [dashboard.id, modelId, requestKey]);
+  }, [builtIn, dashboard.id, modelId, requestKey]);
 
   async function attempt(action: () => Promise<void>, failure: string): Promise<void> {
     setMessage(null);
@@ -168,9 +175,28 @@ export function DashboardView({ dashboard, orgId, modelId, modelName, userId, ro
       )}
       <div className={styles.headerRow} hidden={presenting}>
         <Text as="p" size="sm" tone="muted">
-          {dashboard.visibility === 'organisation' ? 'Shared with the organisation' : 'Private to you'} · always current
+          {builtIn ? 'Built in for everyone in the organisation · read-only' : dashboard.visibility === 'organisation' ? 'Shared with the organisation' : 'Private to you'} · always current
         </Text>
         <div className={styles.row}>
+          {builtIn && userId !== null && canCreateChangeBranch(role) && (
+            <Button
+              variant="secondary"
+              disabled={copying}
+              onClick={() => {
+                setCopying(true);
+                setMessage(null);
+                installStandardDashboard(builtIn.definition, { orgId, modelId, userId }, canShare ? 'organisation' : 'private', `My copy of ${builtIn.definition.name}`)
+                  .then((id) => navigate(`${basePath}/reports/dashboards/${id}`))
+                  .catch((e: unknown) => {
+                    reportError("Couldn't make your copy.", e);
+                    setMessage(`${e instanceof Error ? e.message : "Couldn't make your copy."} Anything already added is listed under Saved reports and Dashboards, and can be deleted there.`);
+                    setCopying(false);
+                  });
+              }}
+            >
+              {copying ? 'Making your copy…' : 'Make my own copy to edit'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             disabled={shown.length === 0}
@@ -241,7 +267,7 @@ export function DashboardView({ dashboard, orgId, modelId, modelName, userId, ro
                   .map(({ tile, report }) => {
                     return (
                       <section key={tile.id} className={styles.tile} style={{ '--span': tileColumnSpan(tile.size), order: tile.position } as React.CSSProperties}>
-                        <DashboardTileCard tile={tile} report={report} rows={rows} knownFields={knownFields} basePath={basePath} onResult={onResult} />
+                        <DashboardTileCard tile={tile} report={report} rows={rows} knownFields={knownFields} basePath={basePath} onResult={onResult} builtIn={builtIn !== undefined} />
                         {editing && (
                           <div className={styles.tileControls}>
                             <select

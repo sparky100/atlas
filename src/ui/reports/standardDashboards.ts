@@ -51,6 +51,12 @@ function portfolio(filters: ReportFilter[], over: Partial<ReportSpec> = {}): Rep
   };
 }
 
+/** The overview is built in for everyone, so none of its reports carries a cost column (A2). */
+const OVERVIEW_COLUMNS: ReportSpec['columns'] = ['name', 'kind', 'owner', 'lifecycle', 'criticality', 'disposition', 'fit'];
+function overview(filters: ReportFilter[], over: Partial<ReportSpec> = {}): ReportSpec {
+  return portfolio(filters, { columns: OVERVIEW_COLUMNS, ...over });
+}
+
 const OVERVIEW = 'Application portfolio overview';
 const TIME = 'Rationalisation (TIME)';
 const AI_IN_USE = 'AI in use';
@@ -65,13 +71,13 @@ export const STANDARD_DASHBOARDS: readonly StandardDashboard[] = [
     name: OVERVIEW,
     summary: 'How many applications there are, their lifecycle and criticality, and where ownership and planned action are missing.',
     tiles: [
-      { name: 'Applications', description: `Every system and platform (not their modules). Part of “${OVERVIEW}”.`, spec: portfolio([], { presentation: { kind: 'count' } }), kind: 'kpi', size: 'one' },
-      { name: 'No business owner', description: `Applications with no business owner recorded. Part of “${OVERVIEW}”.`, spec: portfolio([{ field: 'owner', operator: 'isEmpty', value: null }]), kind: 'kpi', size: 'one' },
-      { name: 'No planned action', description: `Applications with no planned action (keep, invest, migrate or eliminate) yet. Part of “${OVERVIEW}”.`, spec: portfolio([{ field: 'disposition', operator: 'isEmpty', value: null }]), kind: 'kpi', size: 'one' },
-      { name: 'Applications by lifecycle', description: `Part of “${OVERVIEW}”.`, spec: portfolio([], { groupBy: 'lifecycle', presentation: { kind: 'barByField' } }), kind: 'bar', size: 'two' },
-      { name: 'Criticality mix', description: `Part of “${OVERVIEW}”.`, spec: portfolio([], { groupBy: 'criticality', presentation: { kind: 'donut' } }), kind: 'donut', size: 'one' },
-      { name: 'Planned action by criticality', description: `How the most critical applications are being treated. Part of “${OVERVIEW}”.`, spec: portfolio([], { groupBy: 'criticality', splitBy: 'disposition', presentation: { kind: 'barByField' } }), kind: 'stackedBar', size: 'two' },
-      { name: 'Critical applications', description: `Part of “${OVERVIEW}”.`, spec: portfolio([{ field: 'criticality', operator: 'eq', value: 'critical' }], { columns: ['name', 'owner', 'lifecycle', 'disposition'] }), kind: 'table', size: 'one', rowLimit: 10 },
+      { name: 'Applications', description: `Every system and platform (not their modules). Part of “${OVERVIEW}”.`, spec: overview([], { presentation: { kind: 'count' } }), kind: 'kpi', size: 'one' },
+      { name: 'No business owner', description: `Applications with no business owner recorded. Part of “${OVERVIEW}”.`, spec: overview([{ field: 'owner', operator: 'isEmpty', value: null }]), kind: 'kpi', size: 'one' },
+      { name: 'No planned action', description: `Applications with no planned action (keep, invest, migrate or eliminate) yet. Part of “${OVERVIEW}”.`, spec: overview([{ field: 'disposition', operator: 'isEmpty', value: null }]), kind: 'kpi', size: 'one' },
+      { name: 'Applications by lifecycle', description: `Part of “${OVERVIEW}”.`, spec: overview([], { groupBy: 'lifecycle', presentation: { kind: 'barByField' } }), kind: 'bar', size: 'two' },
+      { name: 'Criticality mix', description: `Part of “${OVERVIEW}”.`, spec: overview([], { groupBy: 'criticality', presentation: { kind: 'donut' } }), kind: 'donut', size: 'one' },
+      { name: 'Planned action by criticality', description: `How the most critical applications are being treated. Part of “${OVERVIEW}”.`, spec: overview([], { groupBy: 'criticality', splitBy: 'disposition', presentation: { kind: 'barByField' } }), kind: 'stackedBar', size: 'two' },
+      { name: 'Critical applications', description: `Part of “${OVERVIEW}”.`, spec: overview([{ field: 'criticality', operator: 'eq', value: 'critical' }], { columns: ['name', 'owner', 'lifecycle', 'disposition'] }), kind: 'table', size: 'one', rowLimit: 10 },
     ],
   },
   {

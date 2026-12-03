@@ -33,12 +33,14 @@ export interface DashboardTileCardProps {
   basePath: string;
   /** Reports the tile's result (or `null` when it can't run) so the dashboard can export what is on screen. */
   onResult?: (tileId: string, item: ExportTileItem | null) => void;
+  /** A built-in dashboard has no saved report behind a tile: titles, "Open report" and a chart click open the Portfolio list instead. */
+  builtIn?: boolean;
 }
 
-export function DashboardTileCard({ tile, report, rows, knownFields, basePath, onResult }: DashboardTileCardProps) {
+export function DashboardTileCard({ tile, report, rows, knownFields, basePath, onResult, builtIn = false }: DashboardTileCardProps) {
   const navigate = useNavigate();
   const parsed = useMemo(() => parseReportSpec(report.spec), [report.spec]);
-  const reportHref = `${basePath}/reports/saved/${report.id}`;
+  const reportHref = builtIn ? `${basePath}/portfolio` : `${basePath}/reports/saved/${report.id}`;
   const evaluation = useMemo(() => (parsed.ok ? runReportWithRows(rows, specForTile(parsed.spec, tile.kind, tile.row_limit), { knownFields }) : null), [parsed, rows, knownFields, tile.kind, tile.row_limit]);
   const result = evaluation?.result ?? null;
 
@@ -57,7 +59,7 @@ export function DashboardTileCard({ tile, report, rows, knownFields, basePath, o
   const by = spec.groupBy === undefined ? '' : reportFieldLabel(spec.groupBy).toLowerCase();
   // Clicking a mark opens the report narrowed to those rows (the drill lives in the URL; nothing is saved).
   const drill = (drills: ReportDrill[]) => {
-    void navigate(`${reportHref}?${drillSearch(drills)}`);
+    void navigate(builtIn ? reportHref : `${reportHref}?${drillSearch(drills)}`);
   };
   const groupScale = reportValueScale(spec.groupBy ?? '');
   const byGroup = (value: ReportValue) => {
@@ -119,7 +121,7 @@ export function DashboardTileCard({ tile, report, rows, knownFields, basePath, o
       {body}
       {tile.kind === 'kpi' && (
         <Link className={styles.cardLink} to={reportHref}>
-          Open report →
+          {builtIn ? 'Open in Portfolio →' : 'Open report →'}
         </Link>
       )}
     </div>
