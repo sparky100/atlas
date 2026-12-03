@@ -21,9 +21,11 @@ test('My work lists the decisions and projects you own, each opening its own pag
 
   // Nothing owned yet.
   await showView(page, 'My work');
-  await expect(page.getByRole('heading', { name: 'Decisions outside a project' })).toBeVisible();
-  await expect(page.getByText('No open decisions of yours.')).toBeVisible();
-  await expect(page.getByText('No projects of yours in hand.')).toBeVisible();
+  // Empty boxes are hidden: one prompt to start a project instead.
+  await expect(page.getByText('Nothing of yours is in hand yet.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start a project →' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Decisions outside a project' })).toHaveCount(0);
+  await expect(page.getByText('No projects of yours in hand.')).toHaveCount(0);
 
   // A project you own, started from Overview.
   const projectTitle = `Repairs replacement ${randomUUID().slice(0, 8)}`;
