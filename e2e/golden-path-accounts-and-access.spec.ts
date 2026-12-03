@@ -55,7 +55,7 @@ test('accounts and access: invite, accept, assign a role, then share a model rea
 
   // 4. A second organisation to share into — "New organisation" from Home
   // (the owner already has one org, so this is the additional-org path,
-  // not the zero-org "Just me"/"My organisation" choice).
+  // not the zero-org "Create your organisation" step).
   await page.getByRole('link', { name: 'Atlas', exact: true }).click();
   await page.getByRole('button', { name: 'New organisation' }).click();
   const secondOrgName = `${prefix} Second Org ${randomUUID().slice(0, 8)}`;

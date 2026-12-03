@@ -53,10 +53,7 @@ The core ideas:
 
 ## Signing in, organisations and roles
 
-The first time you sign in, Atlas asks how you want to start:
-
-- **Just me** — a personal workspace for working alone.
-- **My organisation** — a named organisation you can invite colleagues into.
+The first time you sign in, Atlas shows one step, **Create your organisation**. The name is filled in for you from your email (for example "Stephen's organisation") and you can change it. Use your team or company name if you will invite people. You can rename it later in Organisation settings and invite colleagues when you are ready, and working alone is the same thing with one member.
 
 **Signing in with Microsoft.** The sign-in page has a **Sign in with Microsoft** button for work or school accounts. If your company's owner has recorded its Microsoft tenant ID (Organisation settings, **Microsoft sign-in**), you join that organisation as a **Viewer** the first time you sign in, and the owner can change your role afterwards. If no organisation has set it up yet, Home tells you your company hasn't set up Atlas and to ask your Atlas owner. Personal Microsoft accounts are not supported, and your Microsoft account needs an email address. Nobody is removed automatically: when someone leaves, their Microsoft account stops working, and an owner removes them from Members.
 
@@ -137,7 +134,7 @@ On a phone, the bar at the bottom shows Home, Capabilities, Landscape and Change
 
 The **Welcome** card on Home says what the view you are on is for: on Overview it points to Where to focus; on My work it describes the worklist (for an owner or architect: waiting for review, missing facts, what is being worked on; for a contributor: proposing changes; for a viewer: that My work may be empty). Dismiss hides it on both views.
 
-The first screens a new person sees (sign in, choosing Just me or My organisation, and the display-name box) carry one plain line on what Atlas is.
+The first screens a new person sees (sign in, creating your organisation, and the display-name box) carry one plain line on what Atlas is.
 
 **What to do next.** At the top of a project page, a **What to do next** card names the one step to take, with its button. It reads what the project already holds: say what it is for, name a capability, start a decision (the form is in the card), compare and choose, draft the change that carries the choice out, take it through review, then close. If your role can't do the step, the card says who can. The strip below it is the read-out; the card is the way forward.
 

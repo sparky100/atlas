@@ -13,6 +13,7 @@ import { ConnectClaudeDesktop } from '../mcp/ConnectClaudeDesktop';
 import { OrganisationSlugTakenError } from '../../db/organisations';
 import { organisationSlugCandidates } from '../../db/organisationSlug';
 import { reportError } from '../errors/errorBannerStore';
+import { suggestedOrganisationName } from '../orgs/suggestedOrganisationName';
 import { useOrganisations } from '../orgs/useOrganisations';
 import styles from './Home.module.css';
 
@@ -33,17 +34,17 @@ import styles from './Home.module.css';
  * has a profile with a name, so gating there too would be redundant.
  */
 export function Home() {
-  const { userId, microsoftJoin } = useAuth();
+  const { userId, email, microsoftJoin } = useAuth();
   const { profile, loading: profileLoading, refresh: refreshProfile } = useOwnProfile(userId);
   const { organisations, loading, error, createOrganisation } = useOrganisations();
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState('');
+  // First sign-in: the name is offered pre-filled and stays editable. `null` = not edited yet, so the offer follows the profile once it loads.
+  const [typedName, setTypedName] = useState<string | null>(null);
+  // Only the very first organisation is pre-filled; "New organisation" later starts blank.
+  const name = typedName ?? (organisations.length === 0 ? suggestedOrganisationName(profile?.display_name, email) : '');
+  const setName = setTypedName;
   const [submitting, setSubmitting] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
-  // F3a: first sign-in — no orgs yet — offers "just me" (a personal org) or
-  // "my organisation" (a named org with an invite step). `null` = no choice
-  // made yet.
-  const [orgChoice, setOrgChoice] = useState<'justMe' | 'organisation' | null>(null);
   const navigate = useNavigate();
   // A just-created organisation opens by itself, so a new person never has to
   // find and click it. Held until the profile has a name: the display-name
@@ -59,11 +60,11 @@ export function Home() {
   }
 
   // Slugs are unique across the service, so "Simon" or "Acme" may already be taken: try the next candidate rather than fail.
-  async function createWithFreeSlug(orgName: string, isPersonal: boolean) {
+  async function createWithFreeSlug(orgName: string) {
     if (!userId) throw new Error('not signed in');
     for (const slug of organisationSlugCandidates(orgName, userId)) {
       try {
-        return await createOrganisation(orgName, slug, userId, isPersonal);
+        return await createOrganisation(orgName, slug, userId);
       } catch (e) {
         if (!(e instanceof OrganisationSlugTakenError)) throw e;
       }
@@ -77,10 +78,9 @@ export function Home() {
     setSubmitting(true);
     setCreateError(null);
     try {
-      const created = await createWithFreeSlug(name.trim(), false);
-      setName('');
+      const created = await createWithFreeSlug(name.trim());
+      setTypedName(null);
       setCreating(false);
-      setOrgChoice(null);
       // The org's own creation trigger (`atlas.on_organisation_created`)
       // adds this user as its owner, which — for a first organisation —
       // is also the first time `atlas.ensure_profile` fires: re-fetch so
@@ -91,26 +91,6 @@ export function Home() {
     } catch (e) {
       reportError("Couldn't create your organisation.", e);
       setCreateError("We couldn't create your organisation just now. Nothing was lost — please try again, and if it keeps happening let us know.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  // F3a: "just me" — a personal organisation, named after the user's own
-  // display name (or handle), with the invite step skipped by construction.
-  async function handleJustMe() {
-    if (!userId) return;
-    setSubmitting(true);
-    setCreateError(null);
-    try {
-      const personalName = profile?.display_name ?? profile?.handle ?? 'Personal';
-      const created = await createWithFreeSlug(personalName, true);
-      setOrgChoice(null);
-      refreshProfile();
-      setOpenSlug(created.slug);
-    } catch (e) {
-      reportError("Couldn't create your personal workspace.", e);
-      setCreateError("We couldn't set up your workspace just now. Nothing was lost — please try again, and if it keeps happening let us know.");
     } finally {
       setSubmitting(false);
     }
@@ -133,35 +113,25 @@ export function Home() {
             {error}
           </Text>
         )}
-        {!loading && organisations.length === 0 && orgChoice === null && (
+        {!loading && organisations.length === 0 && (
           <Panel>
-            <Text as="p">{WHAT_ATLAS_IS}</Text>
-            <Text as="p" tone="muted">
-              You're not a member of any organisation yet. How do you want to start?
+            <Text as="h2" size="lg">
+              Create your organisation
             </Text>
+            <Text as="p">{WHAT_ATLAS_IS}</Text>
             {microsoftJoin === 'unknown_tenant' && (
               <Text as="p">
                 Your company hasn't set up Atlas yet. Ask your Atlas owner to add your Microsoft tenant ID in Organisation settings, then sign in again. Or start your own below.
               </Text>
             )}
-            <div className={styles.createSection}>
-              <Button variant="primary" disabled={submitting} onClick={() => void handleJustMe()}>
-                {submitting ? 'Creating…' : 'Just me'}
-              </Button>
-              <Button variant="secondary" disabled={submitting} onClick={() => { setOrgChoice('organisation'); setCreating(true); }}>
-                My organisation
-              </Button>
-            </div>
-            <Text as="p" tone="muted" size="sm">
-              "Just me" makes a personal workspace for you alone. "My organisation" is for a team — you'll be able to invite members.
-            </Text>
-            {createError !== null && <Text tone="default">{createError}</Text>}
-          </Panel>
-        )}
-        {!loading && organisations.length === 0 && orgChoice === 'organisation' && (
-          <div className={styles.createSection}>
             <form onSubmit={(e) => void handleCreate(e)} className={styles.createForm}>
+              <label htmlFor="first-organisation-name">
+                <Text as="span" size="sm">
+                  Organisation name
+                </Text>
+              </label>
               <input
+                id="first-organisation-name"
                 placeholder="Organisation name"
                 value={name}
                 onChange={(e) => {
@@ -169,22 +139,15 @@ export function Home() {
                 }}
                 className={styles.input}
               />
+              <Text as="p" tone="muted" size="sm">
+                Use your team or company name if you will invite people. You can rename it later in settings, and invite people when you are ready.
+              </Text>
               <Button type="submit" variant="primary" disabled={submitting || name.trim().length === 0}>
-                Create
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setCreating(false);
-                  setOrgChoice(null);
-                }}
-              >
-                Cancel
+                {submitting ? 'Creating…' : 'Create organisation'}
               </Button>
               {createError !== null && <Text tone="default">{createError}</Text>}
             </form>
-          </div>
+          </Panel>
         )}
         {organisations.length > 0 && (
           <ul className={styles.list}>
