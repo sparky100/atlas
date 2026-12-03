@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementType, RelationshipType } from '../../contracts/delta';
 import { emptyHead, type Head } from '../../engine/deltas';
-import { buildProjectBeforeAfter, splitBySystemScope } from './projectBeforeAfterModel';
+import { buildProjectBeforeAfter, capPictureSystems, PICTURE_SYSTEM_CAP, splitBySystemScope } from './projectBeforeAfterModel';
 
 const NOW = new Date('2026-11-19T00:00:00Z');
 
@@ -81,5 +81,30 @@ describe('splitBySystemScope', () => {
     const { inProject, alsoSupports } = splitBySystemScope([sys('a'), sys('b')], new Set());
     expect(inProject).toEqual([]);
     expect(alsoSupports).toHaveLength(2);
+  });
+});
+
+describe('capPictureSystems', () => {
+  const sys = (id: string, note?: string) => (note === undefined ? { id } : { id, note });
+
+  it('draws everything up to the cap, in the given order', () => {
+    const systems = [sys('a'), sys('b', 'Poor fit')];
+    expect(capPictureSystems(systems, 2).map((s) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('beyond the cap, draws the systems with a problem first, then the rest in order', () => {
+    const systems = [sys('a'), sys('b'), sys('c', 'Poor fit'), sys('d'), sys('e', 'Fit not rated')];
+    expect(capPictureSystems(systems, 3).map((s) => s.id)).toEqual(['c', 'e', 'a']);
+  });
+
+  it('keeps the first problems when more systems have one than the cap allows', () => {
+    const systems = [sys('a', 'x'), sys('b', 'y'), sys('c', 'z')];
+    expect(capPictureSystems(systems, 2).map((s) => s.id)).toEqual(['a', 'b']);
+  });
+
+  it('defaults to PICTURE_SYSTEM_CAP and never changes its input', () => {
+    const systems = Array.from({ length: PICTURE_SYSTEM_CAP + 3 }, (_, i) => sys(`s${String(i)}`));
+    expect(capPictureSystems(systems)).toHaveLength(PICTURE_SYSTEM_CAP);
+    expect(systems).toHaveLength(PICTURE_SYSTEM_CAP + 3);
   });
 });

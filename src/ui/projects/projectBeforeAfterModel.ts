@@ -171,3 +171,17 @@ export function splitBySystemScope(systems: readonly BeforeAfterSystem[], scopeS
   for (const system of systems) (scopeSystemIds.has(system.id) || system.mark !== 'same' ? inProject : alsoSupports).push(system);
   return { inProject, alsoSupports };
 }
+
+/** How many systems a "where things stand" picture draws before offering "Show all". */
+export const PICTURE_SYSTEM_CAP = 8;
+
+/**
+ * The systems to draw: all of them up to `cap`; beyond that, ones with a problem written under them first, then the
+ * rest in their given order. Only what is drawn changes; the written list beside the picture always has every system.
+ */
+export function capPictureSystems<T extends { note?: string }>(systems: readonly T[], cap: number = PICTURE_SYSTEM_CAP): T[] {
+  if (systems.length <= cap) return [...systems];
+  const withProblem = systems.filter((s) => s.note !== undefined);
+  const without = systems.filter((s) => s.note === undefined);
+  return [...withProblem, ...without].slice(0, cap);
+}

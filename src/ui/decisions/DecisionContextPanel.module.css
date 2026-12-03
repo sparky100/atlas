@@ -46,7 +46,8 @@
 }
 
 .notRecorded {
-  color: var(--status-warn, var(--text-muted));
+  /* Darker amber derived from --status-warn and --text: readable on white in light and dark. */
+  color: color-mix(in srgb, var(--status-warn) 40%, var(--text));
 }
 
 @media (max-width: 600px) {

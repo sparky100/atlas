@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { UUID } from '../../contracts/delta';
-import { splitBySystemScope, type BeforeAfterColumn } from './projectBeforeAfterModel';
+import { capPictureSystems, splitBySystemScope, type BeforeAfterColumn } from './projectBeforeAfterModel';
 import { DIAGRAM_LABEL_MAX_CHARS, layoutProjectDiagram, type DiagramNode } from './projectDiagramLayout';
 import styles from './ProjectDiagram.module.css';
 
@@ -32,7 +33,7 @@ function curve(x1: number, y1: number, x2: number, y2: number): string {
   return ['M', pt(x1, y1), 'C', pt(mid, y1) + ',', pt(mid, y2) + ',', pt(x2, y2)].join(' ');
 }
 
-function NodeBox({ node, href, onOpen, inScope }: { node: DiagramNode; href: string; onOpen: (href: string) => void; inScope: boolean }) {
+function NodeBox({ node, href, onOpen, inScope, problem }: { node: DiagramNode; href: string; onOpen: (href: string) => void; inScope: boolean; problem: boolean }) {
   const label = node.caption ? `${node.name} (${node.caption})` : node.name;
   return (
     <a
@@ -51,7 +52,7 @@ function NodeBox({ node, href, onOpen, inScope }: { node: DiagramNode; href: str
         </text>
       ))}
       {node.caption && (
-        <text className={styles.nodeCaption} x={node.x + 10} y={node.y + 22 + node.lines.length * 16}>
+        <text className={classes(styles.nodeCaption, problem && styles.nodeProblem)} x={node.x + 10} y={node.y + 22 + node.lines.length * 16}>
           {node.caption}
         </text>
       )}
@@ -71,7 +72,10 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
   const navigate = useNavigate();
   const { inProject, alsoSupports } = splitBySystemScope(fullColumn.systems, scopeSystemIds);
   const decision = variant === 'decision';
-  const column = { ...fullColumn, systems: decision && includeOthers ? fullColumn.systems : inProject };
+  const [showAll, setShowAll] = useState(false);
+  const wanted = decision && includeOthers ? fullColumn.systems : inProject;
+  const drawn = decision && !showAll ? capPictureSystems(wanted) : wanted;
+  const column = { ...fullColumn, systems: drawn };
   const layout = layoutProjectDiagram(capability, column);
   const hrefOf = (n: DiagramNode) => `${base}/e/${n.elementId}`;
   const open = (href: string) => {
@@ -97,7 +101,7 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
           )}
           {layout.nodes.map((n) => {
             const node = byKey.get(n.key);
-            return node ? <NodeBox key={n.key} node={node} href={hrefOf(node)} onOpen={open} inScope={decision && includeOthers && node.kind === 'system' && scopeSystemIds.has(node.elementId)} /> : null;
+            return node ? <NodeBox key={n.key} node={node} href={hrefOf(node)} onOpen={open} inScope={decision && includeOthers && node.kind === 'system' && scopeSystemIds.has(node.elementId)} problem={decision && node.kind === 'system'} /> : null;
           })}
         </svg>
       </div>
@@ -105,6 +109,12 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
       {!decision && alsoSupports.length > 0 && (
         <p className={styles.hint} data-testid="diagram-also-supports">
           Not drawn, because this project does not name {alsoSupports.length === 1 ? 'it' : 'them'}: {alsoSupports.map((s) => s.name).join(', ')} also {alsoSupports.length === 1 ? 'supports' : 'support'} this capability.
+        </p>
+      )}
+      {decision && wanted.length > drawn.length && (
+        <p className={styles.hint} data-testid="diagram-capped">
+          Drawing {drawn.length} of {wanted.length} systems, those with a problem first. The written list has all {wanted.length}.{' '}
+          <button type="button" className={styles.linkButton} onClick={() => { setShowAll(true); }}>Show all {wanted.length} systems</button>
         </p>
       )}
       <p className={styles.hint}>{decision ? 'Wide picture: scroll sideways. The same facts are written out below.' : 'Wide picture: scroll sideways. The List view carries the same facts.'}</p>
