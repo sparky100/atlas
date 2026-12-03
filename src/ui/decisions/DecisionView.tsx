@@ -141,6 +141,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const startEditing = searchParams.get('edit') === '1';
   // "Add the outcome" on the next-step card opens the edit form at the outcome.
   const [editRequest, setEditRequest] = useState(0);
+  const [secondOpinionRequest, setSecondOpinionRequest] = useState(0);
   const { setRef } = useSelectedRef();
   // Lifted up from `DecisionCriteriaGrid.tsx` (decision-side-completion
   // item 6) — the ADR export below needs every option's own ratings too,
@@ -719,7 +720,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
 
       {nextStep !== null && (
         <div className={styles.nextStep}>
-          <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} />
+          <DecisionNextStepCard step={nextStep} onAction={onNextStepAction} busy={askBusy} askedNames={askedNames} error={askError} showSecondOpinion={secondOpinion.available} onSecondOpinion={() => { setSecondOpinionRequest((n) => n + 1); }} />
         </div>
       )}
       {(options.length > 0 || canAddOption) && (
@@ -1078,7 +1079,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </div>
       )}
 
-      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} />}
+      {decision.status === 'proposed' && <SecondOpinion key={`${decisionId}:${userId ?? ''}`} orgId={orgId} userId={userId} decisionId={decisionId} orgSlug={orgSlug} shareCost={shareCost} availability={secondOpinion} startRequest={secondOpinionRequest} />}
 
       <KeptQuestions
         decisionId={decisionId}
