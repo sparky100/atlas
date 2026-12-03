@@ -10,16 +10,11 @@ import { DisplayNamePrompt } from '../components/DisplayNamePrompt/DisplayNamePr
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { ConnectClaudeDesktop } from '../mcp/ConnectClaudeDesktop';
+import { OrganisationSlugTakenError } from '../../db/organisations';
+import { organisationSlugCandidates } from '../../db/organisationSlug';
+import { reportError } from '../errors/errorBannerStore';
 import { useOrganisations } from '../orgs/useOrganisations';
 import styles from './Home.module.css';
-
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
 
 /**
  * The signed-in landing page: every organisation the user belongs to, plus
@@ -63,13 +58,26 @@ export function Home() {
     return <DisplayNamePrompt userId={userId} onDone={refreshProfile} />;
   }
 
+  // Slugs are unique across the service, so "Simon" or "Acme" may already be taken: try the next candidate rather than fail.
+  async function createWithFreeSlug(orgName: string, isPersonal: boolean) {
+    if (!userId) throw new Error('not signed in');
+    for (const slug of organisationSlugCandidates(orgName, userId)) {
+      try {
+        return await createOrganisation(orgName, slug, userId, isPersonal);
+      } catch (e) {
+        if (!(e instanceof OrganisationSlugTakenError)) throw e;
+      }
+    }
+    throw new Error('every slug candidate was taken');
+  }
+
   async function handleCreate(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!userId) return;
     setSubmitting(true);
     setCreateError(null);
     try {
-      const created = await createOrganisation(name.trim(), slugify(name), userId);
+      const created = await createWithFreeSlug(name.trim(), false);
       setName('');
       setCreating(false);
       setOrgChoice(null);
@@ -81,7 +89,8 @@ export function Home() {
       refreshProfile();
       setOpenSlug(created.slug);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'Failed to create organisation');
+      reportError("Couldn't create your organisation.", e);
+      setCreateError("We couldn't create your organisation just now. Nothing was lost — please try again, and if it keeps happening let us know.");
     } finally {
       setSubmitting(false);
     }
@@ -95,13 +104,13 @@ export function Home() {
     setCreateError(null);
     try {
       const personalName = profile?.display_name ?? profile?.handle ?? 'Personal';
-      const personalSlug = slugify(personalName) || 'personal';
-      const created = await createOrganisation(personalName, personalSlug, userId, true);
+      const created = await createWithFreeSlug(personalName, true);
       setOrgChoice(null);
       refreshProfile();
       setOpenSlug(created.slug);
     } catch (e) {
-      setCreateError(e instanceof Error ? e.message : 'Failed to create organisation');
+      reportError("Couldn't create your personal workspace.", e);
+      setCreateError("We couldn't set up your workspace just now. Nothing was lost — please try again, and if it keeps happening let us know.");
     } finally {
       setSubmitting(false);
     }
