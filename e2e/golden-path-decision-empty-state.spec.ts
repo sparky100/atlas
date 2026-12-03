@@ -66,7 +66,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
   await expect(notes).toHaveCount(2);
   await expect(notes.first()).toContainText('No changes recorded yet');
   await expect(notes.first()).toContainText('not decided yet');
-  await expect(notes.first().getByRole('button', { name: 'Record the change' })).toBeVisible();
+  await expect(notes.first().getByRole('button', { name: 'Work on this option' })).toBeVisible();
   await expect(page.getByText("These options don't change the structure of anything in scope.")).toHaveCount(0);
 
   // Item 10 (sticky column, phone width): at a narrow viewport, the
