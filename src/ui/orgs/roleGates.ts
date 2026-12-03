@@ -253,6 +253,19 @@ export function canRateDecisionOption(role: MemberRole | null, decision: Decisio
   return canCreateChangeBranch(role) && decision.status === 'proposed';
 }
 
+/**
+ * Remove or restore an option: mirrors `atlas.guard_decision_option_removal`
+ * (`20261203150000_decision_option_removal.sql`). Owners and architects for any
+ * option; a contributor only for an option they added; nobody once the decision
+ * has left `proposed`. The baseline and the chosen option are never removable
+ * (the caller says so through `protectedOption`).
+ */
+export function canRemoveDecisionOption(role: MemberRole | null, decision: DecisionRow, option: { createdBy: UUID }, userId: UUID | null, protectedOption: boolean): boolean {
+  if (protectedOption || decision.status !== 'proposed') return false;
+  if (role === 'owner' || role === 'architect') return true;
+  return role === 'contributor' && userId !== null && option.createdBy === userId;
+}
+
 /** ADR-035: mirrors `goals_insert`/`_update` and `goal_capabilities`' RLS floor — owners and architects write the goals and link them to capabilities; everyone else reads them. */
 export function canEditGoals(role: MemberRole | null): boolean {
   return role === 'owner' || role === 'architect';

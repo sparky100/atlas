@@ -586,6 +586,10 @@ export interface DecisionOptionRow {
   created_at: string;
   updated_by: UUID;
   updated_at: string;
+  /** Set when the option was taken out of the comparison; `null` while it stands (20261203150000). The row, ratings, sources and change are kept. */
+  removed_at: string | null;
+  removed_by: UUID | null;
+  removed_reason: string | null;
 }
 
 /** The literal shape of a row in `decision_links` — a polymorphic link from a decision to whatever it concerns (`element`/`relationship`) or offers as an option (`branch`, F3's own options mechanism) or cites (`assumption`/`evidence`). Primary key `(decision_id, linked_type, linked_id)`, so no `id` column of its own. */

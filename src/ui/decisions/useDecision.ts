@@ -86,7 +86,7 @@ export async function loadDecisionPageData(modelId: UUID, decisionId: UUID): Pro
     listDecisionLinksForDecision(supabase, decisionId),
     listDecisionArgumentsForDecision(supabase, decisionId),
     getMainBranch(supabase, modelId),
-    listDecisionOptions(supabase, decisionId),
+    listDecisionOptions(supabase, decisionId, { includeRemoved: true }),
   ]);
 
   const elementLinkIds = links.filter((l) => l.linked_type === 'element' || l.linked_type === 'relationship').map((l) => l.linked_id);
@@ -187,7 +187,7 @@ export function useDecision(modelId: UUID, decisionId: UUID): UseDecisionResult 
     const [links, args, options] = await Promise.all([
       listDecisionLinksForDecision(supabase, decisionId),
       listDecisionArgumentsForDecision(supabase, decisionId),
-      listDecisionOptions(supabase, decisionId),
+      listDecisionOptions(supabase, decisionId, { includeRemoved: true }),
     ]);
     const branchIds = new Set<string>();
     for (const link of links) if (link.linked_type === 'branch') branchIds.add(link.linked_id);

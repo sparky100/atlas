@@ -45,6 +45,8 @@ export interface DecisionCriteriaOption {
   provenance?: string | null;
   /** What kind of option this is (`decision_options.approach`); `null` = not decided yet. */
   approach: OptionApproach | null;
+  /** The viewer may take this option out of the comparison (`canRemoveDecisionOption`); false for the baseline, the chosen option and a decided decision. */
+  canRemove?: boolean;
 }
 
 export interface DecisionCriteriaGridProps {
@@ -83,6 +85,8 @@ export interface DecisionCriteriaGridProps {
   canSetApproach: boolean;
   /** Saves a new approach for one option. */
   onSetApproach: (optionId: UUID, approach: OptionApproach | null) => void;
+  /** Asks to take one option out of the comparison; the page shows what is kept and confirms. */
+  onRemove?: (optionId: UUID) => void;
   /**
    * Lifted from `DecisionView.tsx` (decision-side-completion item 6) rather
    * than this component calling `useDecisionRatings` itself — the ADR
@@ -126,7 +130,7 @@ interface EditingCell {
  * only ever gets the person *into* the change workspace, never repeats
  * that flip.
  */
-export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, commitId, onChoose, chooseNote, canWorkOnChange, canWorkOnCandidate, onWorkOnThisChange, onWorkOnOption, canSetApproach, onSetApproach, canResearch, onResearch, ratingsState }: DecisionCriteriaGridProps) {
+export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, commitId, onChoose, chooseNote, canWorkOnChange, canWorkOnCandidate, onWorkOnThisChange, onWorkOnOption, canSetApproach, onSetApproach, onRemove, canResearch, onResearch, ratingsState }: DecisionCriteriaGridProps) {
   const ratings = ratingsState.ratings;
   const compact = useCompactDecisionLayout();
   const [editing, setEditing] = useState<EditingCell | null>(null);
@@ -340,6 +344,11 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
                           Open the delivery change
                         </Button>
                       )}
+                      {o.canRemove === true && onRemove !== undefined && (
+                        <Button variant="ghost" onClick={() => { onRemove(o.optionId); }}>
+                          Remove option
+                        </Button>
+                      )}
                     </div>
                     <Text as="span" size="sm" tone="muted">
                       {ratedCount(o)}/{DECISION_CRITERIA.length}
@@ -440,6 +449,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
               {o.canChoose && <Button variant="secondary" onClick={() => { onChoose(o.optionId, branchId); }}>Choose</Button>}
               {o.isChosen && canWorkOnChange && branchId === null && <Button variant="primary" onClick={() => { onWorkOnOption(o.optionId); }}>Start delivery</Button>}
               {o.isChosen && canWorkOnChange && o.status === 'draft' && branchId !== null && <Button variant="primary" onClick={() => { onWorkOnThisChange(branchId); }}>Open the delivery change</Button>}
+              {o.canRemove === true && onRemove !== undefined && <Button variant="ghost" onClick={() => { onRemove(o.optionId); }}>Remove option</Button>}
             </div>
           </article>
           );
