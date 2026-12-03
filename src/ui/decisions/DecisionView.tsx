@@ -53,7 +53,9 @@ import { adrPrincipleItems } from '../principles/decisionPrinciples';
 import { useDecisionPrinciples } from '../principles/useDecisionPrinciples';
 import { goalTitlesServedBy } from '../goals/goalModel';
 import { useModelGoals } from '../goals/useModelGoals';
-import { canLinkDecisionPrinciples } from '../orgs/roleGates';
+import { canLinkDecisionPrinciples, canRemoveDecisionOption } from '../orgs/roleGates';
+import { RemoveOptionPanel, RemovedOptionsList } from './RemoveOption';
+import { keptWithOption, withoutRemovedOptions } from './removedOptions';
 import { decisionStatusLabel, decisionStatusMeaning, decisionStatusTone } from './decisionStatus';
 import { cancelDecision, createDecisionLink, getDecision, getDecisionFollowingOption, updateDecision } from '../../db/decisions';
 import { getDecisionOption } from '../../db/decisionOptions';
@@ -179,6 +181,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [optionSummary, setOptionSummary] = useState<string | undefined>(undefined);
   const [optionApproach, setOptionApproach] = useState<OptionApproach | null>(null);
   const [choosing, setChoosing] = useState<{ optionId: UUID | null; branchId: UUID | null } | null>(null);
+  const [removing, setRemoving] = useState<UUID | null>(null);
+  /** The option just removed, so Undo stays on the page until the person carries on. */
+  const [justRemoved, setJustRemoved] = useState<{ optionId: UUID; title: string } | null>(null);
   const [reasons, setReasons] = useState('');
   const [reconsiderIf, setReconsiderIf] = useState('');
   const [reviewBy, setReviewBy] = useState('');
@@ -203,7 +208,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // Every hook above must run unconditionally (rules of hooks) — the
   // comparison hook too, even before `state` has resolved to `ready`;
   // it degrades to its own `'empty'` state on an empty/not-yet-loaded input.
-  const readyState = state.status === 'ready' ? state : null;
+  const fullReadyState = state.status === 'ready' ? state : null;
+  // Options someone took out of the comparison are kept, but every list, count and column below works from what is left.
+  const removedSplit = fullReadyState !== null ? withoutRemovedOptions(fullReadyState) : null;
+  const readyState = removedSplit?.shown ?? null;
+  const removedOptions = removedSplit?.removed ?? [];
   // Approach first, then product (Simon, 2026-11-26): the product decision
   // that follows this decision's chosen Buy option, and, on a product
   // decision, the Buy option and decision it picks a product for.
@@ -313,7 +322,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   if (state.status === 'not_found') return <Text as="p">No decision found for this id.</Text>;
   if (state.status === 'error') return <Text as="p">{state.message}</Text>;
 
-  const { decision, links, linkedElementsById, linkedBranchesById, options, args } = state;
+  const { decision, links, linkedElementsById, linkedBranchesById, options, args } = withoutRemovedOptions(state).shown;
   const canAddOption = canCreateChangeBranch(role) && decision.status === 'proposed';
   const canResearch = canAddOption && webSearchEnabled && assistantEnabled && agentsEnabled && keySet;
   // Product and vendor names are safe context only when they are already
@@ -342,6 +351,14 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
     : undefined;
   const canChoose = canChooseDecisionOption(role) && decision.status === 'proposed';
   const canRate = canRateDecisionOption(role, decision);
+  const memberName = (id: UUID) => profileLabel(members.find((m) => m.member.user_id === id)?.profile);
+  const mayRemove = (o: DecisionOptionRow) => canRemoveDecisionOption(role, decision, { createdBy: o.created_by }, userId, o.id === baselineOption?.id || o.id === decision.chosen_option_id);
+  const removingOption = removing !== null ? options.find((o) => o.id === removing) : undefined;
+  const removeImpact = (o: DecisionOptionRow) => ({
+    ratings: ratingsState.ratings.filter((r) => r.option_id === o.id || (r.option_id == null && o.branch_id !== null && r.branch_id === o.branch_id)).length,
+    sources: (sourcesByOption.get(o.id) ?? []).length,
+    hasChange: o.branch_id !== null,
+  });
   // The decision names its chosen option; that option's change (if delivery has started) is the delivery change.
   const chosenOption = decision.chosen_option_id !== null ? options.find((o) => o.id === decision.chosen_option_id) : (decision.branch_id !== null ? optionByBranchId.get(decision.branch_id) : undefined);
   const chosenBranchId = chosenOption?.branch_id ?? decision.branch_id;
@@ -801,6 +818,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   provenance: optionRowProvenance(o, nameOf) ?? optionProvenance(b ? pendingOptions.marks.get(b.id) : undefined, nameOf),
                   sources: sourcesByOption.get(o.id) ?? (b ? sourcesByBranch.get(b.id) : undefined) ?? [],
                   approach: o.approach,
+                  canRemove: mayRemove(o),
                 };
               });
               return (
@@ -830,6 +848,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   onWorkOnOption={workOnOption}
                   canSetApproach={canAddOption}
                   onSetApproach={(optionId, approach) => { if (userId) void optionsState.setOptionApproach(optionId, approach, userId); }}
+                  onRemove={(optionId) => { setJustRemoved(null); setRemoving(optionId); requestAnimationFrame(() => document.getElementById('decision-remove-option')?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }}
                   canResearch={canResearch}
                   onResearch={(optionId, branchId, label) => { setResearchTarget({ optionId, branchId, label }); }}
                   ratingsState={ratingsState}
@@ -838,6 +857,45 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               );
             })()
           )}
+          {removingOption !== undefined && userId !== null && (
+            <RemoveOptionPanel
+              title={removingOption.title}
+              kept={keptWithOption(removeImpact(removingOption))}
+              busy={optionsState.status === 'removing'}
+              error={optionsState.error}
+              onCancel={() => { setRemoving(null); }}
+              onRemove={(reason) => {
+                void optionsState.removeOption(removingOption.id, userId, reason).then((done) => {
+                  if (done) {
+                    setJustRemoved({ optionId: removingOption.id, title: removingOption.title });
+                    setRemoving(null);
+                  }
+                });
+              }}
+            />
+          )}
+          {justRemoved !== null && userId !== null && (
+            <div role="status" className={styles.addOptionForm} data-testid="option-removed-notice">
+              <Text as="span" size="sm">Removed “{justRemoved.title}” from the comparison.</Text>
+              <Button
+                variant="secondary"
+                disabled={optionsState.status === 'removing'}
+                onClick={() => {
+                  void optionsState.restoreOption(justRemoved.optionId, userId).then((done) => { if (done) setJustRemoved(null); });
+                }}
+              >
+                Undo
+              </Button>
+              <Button variant="ghost" onClick={() => { setJustRemoved(null); }}>Dismiss</Button>
+            </div>
+          )}
+          <RemovedOptionsList
+            options={removedOptions}
+            nameOf={memberName}
+            canRestore={(o) => canRemoveDecisionOption(role, decision, { createdBy: o.created_by }, userId, false)}
+            busy={optionsState.status === 'removing'}
+            onRestore={(optionId) => { if (userId !== null) void optionsState.restoreOption(optionId, userId).then((done) => { if (done && justRemoved?.optionId === optionId) setJustRemoved(null); }); }}
+          />
           {branchLinks.some((link) => !linkedBranchesById.get(link.linked_id)) && (
             <Text as="p" tone="muted" size="sm">
               A linked option that no longer resolves.

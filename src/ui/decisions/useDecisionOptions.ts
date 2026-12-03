@@ -2,12 +2,12 @@ import { useCallback, useState } from 'react';
 import type { UUID } from '../../contracts/delta';
 import { chooseDecisionOption, updateDecision } from '../../db/decisions';
 import type { OptionApproach } from '../../contracts/optionApproach';
-import { createDecisionOption, setDecisionOptionApproach, workOnDecisionOption } from '../../db/decisionOptions';
+import { createDecisionOption, removeDecisionOption, restoreDecisionOption, setDecisionOptionApproach, workOnDecisionOption } from '../../db/decisionOptions';
 import type { BranchRow, DecisionOptionRow, DecisionRow } from '../../db/types';
 import { supabase } from '../supabaseClient';
 import { addBaseline, type AddBaselineInput } from './addBaseline';
 
-export type DecisionOptionsStatus = 'idle' | 'adding' | 'choosing' | 'baseline' | 'working';
+export type DecisionOptionsStatus = 'idle' | 'adding' | 'choosing' | 'baseline' | 'working' | 'removing';
 
 export interface AddOptionInput {
   decisionId: UUID;
@@ -29,6 +29,10 @@ export interface UseDecisionOptionsResult {
    * candidate does not appear in the Changes list or reserve a branch.
    */
   addOption: (input: AddOptionInput) => Promise<boolean>;
+  /** Takes an option out of the comparison (nothing is deleted; `restoreOption` brings it back). */
+  removeOption: (optionId: UUID, userId: UUID, reason?: string) => Promise<boolean>;
+  /** Brings a removed option back with its ratings, sources and change. */
+  restoreOption: (optionId: UUID, userId: UUID) => Promise<boolean>;
   /** Changes what kind of option this is (Keep, Configure, Buy, Build), keeping everything else. */
   setOptionApproach: (optionId: UUID, approach: OptionApproach | null, userId: UUID) => Promise<boolean>;
   /** Creates the delivery branch only when this option is actually worked on, then refreshes the page data. */
@@ -84,6 +88,40 @@ export function useDecisionOptions(
         return true;
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not add this option.');
+        return false;
+      } finally {
+        setStatus('idle');
+      }
+    },
+    [applyCreatedOption],
+  );
+
+  const removeOption = useCallback(
+    async (optionId: UUID, userId: UUID, reason?: string): Promise<boolean> => {
+      setError(null);
+      setStatus('removing');
+      try {
+        applyCreatedOption(await removeDecisionOption(supabase, optionId, userId, reason));
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not remove this option.');
+        return false;
+      } finally {
+        setStatus('idle');
+      }
+    },
+    [applyCreatedOption],
+  );
+
+  const restoreOption = useCallback(
+    async (optionId: UUID, userId: UUID): Promise<boolean> => {
+      setError(null);
+      setStatus('removing');
+      try {
+        applyCreatedOption(await restoreDecisionOption(supabase, optionId, userId));
+        return true;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'Could not bring this option back.');
         return false;
       } finally {
         setStatus('idle');
@@ -190,5 +228,5 @@ export function useDecisionOptions(
     [applyDecisionUpdate, refreshOptionsAndArguments],
   );
 
-  return { status, error, addOption, setOptionApproach, workOnOption, addBaselineOption, saveBaselineText, chooseOption };
+  return { status, error, addOption, removeOption, restoreOption, setOptionApproach, workOnOption, addBaselineOption, saveBaselineText, chooseOption };
 }

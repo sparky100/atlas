@@ -12,12 +12,14 @@ import type { BranchRow, DecisionOptionRow } from './types';
  * stable identity from D1 stage 1; legacy branch options still have a
  * `branch_id` so the comparison and change views can keep using the branch.
  */
-export async function listDecisionOptions(client: Client, decisionId: UUID): Promise<DecisionOptionRow[]> {
+export async function listDecisionOptions(client: Client, decisionId: UUID, opts: { includeRemoved?: boolean } = {}): Promise<DecisionOptionRow[]> {
   assertRealId('listDecisionOptions', 'decision_id', decisionId);
-  const { data, error } = await client
+  const base = client
     .from('decision_options')
     .select('*')
-    .eq('decision_id', decisionId)
+    .eq('decision_id', decisionId);
+  // Options taken out of the comparison are left out unless the decision page asks for them (to list them with Restore).
+  const { data, error } = await (opts.includeRemoved === true ? base : base.is('removed_at', null))
     .order('position')
     .order('created_at');
   if (error) throw new Error(`listDecisionOptions: ${error.message}`);
@@ -35,13 +37,14 @@ async function listDecisionOptionsForDecisions(client: Client, decisionIds: read
         .from('decision_options')
         .select('*', { count: 'exact' })
         .in('decision_id', chunk)
+        .is('removed_at', null)
         .order('position'),
     )));
   }
   return rows;
 }
 
-/** Every candidate of the model's decisions, branchless ones included. */
+/** Every candidate of the model's decisions, branchless ones included; options taken out of the comparison are left out. */
 export async function listDecisionOptionsForModel(client: Client, modelId: UUID): Promise<DecisionOptionRow[]> {
   assertRealId('listDecisionOptionsForModel', 'model_id', modelId);
   const decisions = await listDecisionsForModel(client, modelId);
@@ -128,6 +131,45 @@ export async function setDecisionOptionApproach(client: Client, optionId: UUID, 
     .maybeSingle();
   if (error) throw new Error(`setDecisionOptionApproach: ${error.message}`);
   if (data === null) throw new Error('setDecisionOptionApproach: this option cannot be changed now (the decision may be closed, or you may not have permission).');
+  return data as DecisionOptionRow;
+}
+
+/**
+ * Takes an option out of the comparison. Nothing is deleted: ratings, sources,
+ * research, the Designer mark and any change stay, and `restoreDecisionOption`
+ * brings it back. The database stamps who and when, and refuses the baseline,
+ * the chosen option, a decided decision, and a contributor removing someone
+ * else's option (`20261203150000_decision_option_removal.sql`).
+ */
+export async function removeDecisionOption(client: Client, optionId: UUID, userId: UUID, reason?: string): Promise<DecisionOptionRow> {
+  assertRealId('removeDecisionOption', 'option_id', optionId);
+  assertRealId('removeDecisionOption', 'updated_by', userId);
+  const trimmed = reason?.trim() ?? '';
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- untyped client; see branches.ts's module comment.
+  const { data, error } = await client
+    .from('decision_options')
+    .update({ removed_at: new Date().toISOString(), removed_reason: trimmed === '' ? null : trimmed.slice(0, 300), updated_by: userId, updated_at: new Date().toISOString() })
+    .eq('id', optionId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw new Error(`removeDecisionOption: ${error.message}`);
+  if (data === null) throw new Error('removeDecisionOption: this option cannot be removed now (the decision may be closed, or you may not have permission).');
+  return data as DecisionOptionRow;
+}
+
+/** Brings a removed option back into the comparison, with everything it had. */
+export async function restoreDecisionOption(client: Client, optionId: UUID, userId: UUID): Promise<DecisionOptionRow> {
+  assertRealId('restoreDecisionOption', 'option_id', optionId);
+  assertRealId('restoreDecisionOption', 'updated_by', userId);
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- untyped client; see branches.ts's module comment.
+  const { data, error } = await client
+    .from('decision_options')
+    .update({ removed_at: null, removed_by: null, removed_reason: null, updated_by: userId, updated_at: new Date().toISOString() })
+    .eq('id', optionId)
+    .select('*')
+    .maybeSingle();
+  if (error) throw new Error(`restoreDecisionOption: ${error.message}`);
+  if (data === null) throw new Error('restoreDecisionOption: this option cannot be restored now (the decision may be closed, or you may not have permission).');
   return data as DecisionOptionRow;
 }
 
