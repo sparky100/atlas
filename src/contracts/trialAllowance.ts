@@ -10,7 +10,7 @@
  */
 
 /** Designer runs an organisation may make on the platform key, in total. */
-export const TRIAL_RUNS = 5;
+export const TRIAL_RUNS = 10;
 /** Backstop: a new run is refused once the trial has used this many tokens (in plus out), whatever the run count. */
 export const TRIAL_TOKENS = 300_000;
 
