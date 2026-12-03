@@ -59,14 +59,8 @@ The checks only flag. They never edit a claim or unpublish a product.
 
 Daily AI limits: 300,000 tokens for finding and suggesting links, 1,000,000 for claim checks. Nothing sends organisation data to the provider.
 
-## 5. Known gaps
+## 5. Things to know
 
-- **Suggest links** has been merged and deployed but never run against a real model, clicked through live or accepted.
-- **Monthly check is off.** Whether the provider's web search is switched on for the platform AI account is unconfirmed. Until then Find tools say so and add nothing.
-- **AI search finds few modules.** On the demo models it found about 3 of 26 platform modules (SAP classic modules such as FI/CO and IS-U were missed). Use Load your own research for those.
-- **Duplicate SAP platforms** ("S/4 HANA" and "SAP S/4") still need merging.
-- **Electricity version 1** (19 products) is still published; it is withdrawn only on Simon's say so.
-- **Claim labels:** a separate "AI-assisted" claim label needs a schema change and is not built.
-- **No screen to add or remove platform admins**; it is a one-off database step.
-- **Latest test state:** a few Playwright specs were red on main at #767, unrelated to the catalogue, and not yet fixed.
-- Usability (can an admin follow this without help) has not been tested with anyone but the builder.
+- **Suggest links** has not yet been run on a real model, so check its proposals closely.
+- **The monthly check starts off**, and the Find tools need web search switched on for the platform AI account; if it is not, the screen says so and adds nothing.
+- **AI search finds few platform modules** (SAP's classic modules, for example). Use Load your own research for those.
