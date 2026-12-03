@@ -64,14 +64,6 @@ export function designerTrialLine(args: { keySet: boolean; trial: DesignerTrialA
   return `Free trial: ${String(n)} ${n === 1 ? 'draft' : 'drafts'} left. After that, ${who} needs to add the organisation's AI key in organisation settings.`;
 }
 
-/** "What did this cost": tokens and lookups, in words. No money figure, because Atlas holds no price list and a guessed price would read as a fact. */
-export function designerCostLine(usage: { inputTokens: number; outputTokens: number; lookups: number; webSearches?: number; trial?: boolean }): string {
-  const n = (v: number) => v.toLocaleString('en-GB');
-  const lookups = usage.lookups === 1 ? '1 lookup' : `${n(usage.lookups)} lookups`;
-  const searches = (usage.webSearches ?? 0) === 0 ? '' : (usage.webSearches ?? 0) === 1 ? ', 1 web search' : `, ${n(usage.webSearches ?? 0)} web searches`;
-  return `This run used ${n(usage.inputTokens)} tokens in and ${n(usage.outputTokens)} out, with ${lookups}${searches}, on ${usage.trial === true ? "Atlas's free trial" : "your organisation's AI key"}.`;
-}
-
 /** What the Designer is asked about: the person's own words for the need, then the outcome the business wants, so the options are drafted against it (item 3). */
 export function designerBriefText(statement: string, outcome: string, fallbackTitle: string): string {
   const need = statement.trim() !== '' ? statement.trim() : fallbackTitle.trim();

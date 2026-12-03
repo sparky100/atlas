@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DESIGNER_MAX_FINDING_CHARS } from '../../tools/designPrompt';
 import { prefillFromSystemWithoutCapability } from './decisionPrefill';
-import { canOfferDesigner, designerBriefText, designerCostLine, designerTrialLine, designerInputFromPrefill, designerUnavailableReason } from './designerRequest';
+import { canOfferDesigner, designerBriefText, designerTrialLine, designerInputFromPrefill, designerUnavailableReason } from './designerRequest';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 
@@ -35,23 +35,6 @@ describe('canOfferDesigner', () => {
     expect(canOfferDesigner({ role: 'owner', ...on, assistantEnabled: false })).toBe(false);
     expect(canOfferDesigner({ role: 'owner', ...on, agentsEnabled: false })).toBe(false);
     expect(canOfferDesigner({ role: 'owner', ...on, keySet: false })).toBe(false);
-  });
-});
-
-describe('designerCostLine', () => {
-  it('states tokens and lookups in words, with no money figure', () => {
-    const line = designerCostLine({ inputTokens: 12345, outputTokens: 678, lookups: 4 });
-    expect(line).toBe("This run used 12,345 tokens in and 678 out, with 4 lookups, on your organisation's AI key.");
-    expect(line).not.toMatch(/[£$€]/);
-  });
-  it('says 1 lookup in the singular', () => {
-    expect(designerCostLine({ inputTokens: 1, outputTokens: 1, lookups: 1 })).toContain('with 1 lookup,');
-  });
-  it('adds the billed web searches when the run used any, without a money figure', () => {
-    const line = designerCostLine({ inputTokens: 1, outputTokens: 1, lookups: 1, webSearches: 2 });
-    expect(line).toContain('with 1 lookup, 2 web searches,');
-    expect(designerCostLine({ inputTokens: 1, outputTokens: 1, lookups: 1, webSearches: 1 })).toContain('1 web search,');
-    expect(line).not.toMatch(/[£$€]/);
   });
 });
 
@@ -105,9 +88,6 @@ describe('the free trial', () => {
     expect(designerTrialLine({ keySet: false, trial: { runsLeft: 1, runsUsed: 4 } })).toContain('1 draft left');
     expect(designerTrialLine({ keySet: false, trial: { runsLeft: 0, runsUsed: 5 }, ownerNames: ['Sam Owner'] })).toContain('Sam Owner');
     expect(designerTrialLine({ keySet: true, trial: { runsLeft: 3, runsUsed: 2 } })).toBeNull();
-  });
-  it('says a trial run used the free trial, not the organisation key', () => {
-    expect(designerCostLine({ inputTokens: 1, outputTokens: 1, lookups: 1, trial: true })).toContain("Atlas's free trial");
   });
 });
 

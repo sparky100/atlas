@@ -99,7 +99,7 @@ test('with no key: the trial is offered, counts down as it is used, and a run fi
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
   await expect(page.getByTestId('designer-trial-line')).toContainText('Free trial: 2 drafts left');
-  await expect(page.getByTestId('designer-cost')).toContainText("Atlas's free trial");
+  await expect(page.getByText(/tokens in|lookups/)).toHaveCount(0);
   await noOverflow(page);
 });
 
