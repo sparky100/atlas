@@ -8,7 +8,7 @@ describe('optionDraftActions', () => {
   const quote = sys(1, 'Quote Tool');
 
   it('buy: retire and replace the supporting system, never "extend"', () => {
-    expect(labels('buy', [], [quote], ['Connection Quotations'])).toEqual(['Retire Quote Tool and replace it with a new system']);
+    expect(labels('buy', [], [quote], ['Connection Quotations'])).toEqual(['Add a new system for Connection Quotations', 'Retire Quote Tool and replace it with a new system']);
   });
 
   it('use: the same first edit as buy', () => {
@@ -16,19 +16,19 @@ describe('optionDraftActions', () => {
   });
 
   it('buy: only the system the decision names, not the capability\'s other supporters', () => {
-    expect(labels('buy', [quote], [quote, sys(2, 'IS-U')], ['Billing'])).toEqual(['Retire Quote Tool and replace it with a new system']);
+    expect(labels('buy', [quote], [quote, sys(2, 'IS-U')], ['Billing'])).toEqual(['Add a new system for Billing', 'Retire Quote Tool and replace it with a new system']);
   });
 
   it('buy: Smallworld GIS decision offers only Smallworld GIS, though other systems support the capability', () => {
     const smallworld = sys(3, 'Smallworld GIS');
     const others = [sys(4, 'Utility Network'), sys(5, 'DIgSILENT PowerFactory')];
-    expect(labels('buy', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Retire Smallworld GIS and replace it with a new system']);
+    expect(labels('buy', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
     expect(labels('configure', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Extend Smallworld GIS to cover Network Mapping']);
-    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Retire Smallworld GIS and replace it with a custom-built app']);
+    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a custom-built app']);
   });
 
   it('buy: a decision about a capability, naming no system, offers the capability\'s supporters', () => {
-    expect(labels('buy', [], [quote, sys(2, 'IS-U')], ['Billing'])).toEqual(['Retire Quote Tool and replace it with a new system', 'Retire IS-U and replace it with a new system']);
+    expect(labels('buy', [], [quote, sys(2, 'IS-U')], ['Billing'])).toEqual(['Add a new system for Billing', 'Retire Quote Tool and replace it with a new system', 'Retire IS-U and replace it with a new system']);
   });
 
   it('configure: extend the supporting system to cover the capability', () => {
@@ -40,12 +40,18 @@ describe('optionDraftActions', () => {
   });
 
   it('build: retire the existing system and replace it with a custom-built app', () => {
-    expect(labels('build', [], [quote], ['Connection Quotations'])).toEqual(['Retire Quote Tool and replace it with a custom-built app']);
+    expect(labels('build', [], [quote], ['Connection Quotations'])).toEqual(['Add a new system for Connection Quotations', 'Retire Quote Tool and replace it with a custom-built app']);
   });
 
-  it('build: create a new system only when no existing system is known', () => {
-    expect(labels('build', [], [], ['Connection Quotations'])).toEqual(['Create a new system for Connection Quotations']);
-    expect(labels('build', [], [], [])).toEqual(['Create a new system']);
+  it('build: with no existing system known, only the add-a-new-system start is offered', () => {
+    expect(labels('build', [], [], ['Connection Quotations'])).toEqual(['Add a new system for Connection Quotations']);
+    expect(labels('build', [], [], [])).toEqual(['Add a new system']);
+  });
+
+  it('buy and build always offer a new system first, so a new product that replaces nothing is possible', () => {
+    expect(optionDraftActions('buy', [quote], [], ['C'])[0]).toMatchObject({ kind: 'create', systemId: null });
+    expect(optionDraftActions('build', [quote], [], ['C'])[0]).toMatchObject({ kind: 'create', systemId: null });
+    expect(optionDraftActions('use', [quote], [], ['C']).some((a) => a.kind === 'create')).toBe(false);
   });
 
   it('keep and unknown options get no starter', () => {
@@ -55,21 +61,21 @@ describe('optionDraftActions', () => {
 
   it('caps buy at three', () => {
     const many = [1, 2, 3, 4, 5].map((n) => sys(n, `S${String(n)}`));
-    expect(optionDraftActions('buy', many, [], ['C'])).toHaveLength(3);
+    expect(optionDraftActions('buy', many, [], ['C'])).toHaveLength(4);
   });
 
   it('names the product a Use <product> option carries as the replacement', () => {
     const actions = optionDraftActions('buy', [sys(1, 'Smallworld GIS')], [], ['Network Mapping'], 'Esri ArcGIS Utility Network');
-    expect(actions.map(optionDraftLabel)).toEqual(['Retire Smallworld GIS and replace it with Esri ArcGIS Utility Network']);
-    expect(actions[0]?.product).toBe('Esri ArcGIS Utility Network');
-    expect(optionDraftActions('buy', [sys(1, 'Smallworld GIS')], [], ['Network Mapping']).map(optionDraftLabel)).toEqual(['Retire Smallworld GIS and replace it with a new system']);
+    expect(actions.map(optionDraftLabel)).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with Esri ArcGIS Utility Network']);
+    expect(actions[1]?.product).toBe('Esri ArcGIS Utility Network');
+    expect(optionDraftActions('buy', [sys(1, 'Smallworld GIS')], [], ['Network Mapping']).map(optionDraftLabel)).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
   });
 
   it('modules: a module that only supports the capability is not suggested; one the decision names is, as a module', () => {
     const smallworld = sys(3, 'Smallworld GIS');
     const utilityNetwork = { ...sys(4, 'Utility Network'), module: true };
-    expect(labels('buy', [], [smallworld, utilityNetwork], ['Network Mapping'])).toEqual(['Retire Smallworld GIS and replace it with a new system']);
-    expect(labels('buy', [utilityNetwork], [smallworld, utilityNetwork], ['Network Mapping'])).toEqual(['Retire the Utility Network module and replace it with a new system']);
+    expect(labels('buy', [], [smallworld, utilityNetwork], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
+    expect(labels('buy', [utilityNetwork], [smallworld, utilityNetwork], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire the Utility Network module and replace it with a new system']);
     expect(labels('configure', [utilityNetwork], [], ['Network Mapping'])).toEqual(['Extend the Utility Network module to cover Network Mapping']);
   });
 });

@@ -67,7 +67,9 @@ test('an empty Build option offers to retire the existing system and replace it 
   const card = page.getByTestId('option-draft-card');
   const link = card.getByRole('link', { name: 'Retire Quote Tool and replace it with a custom-built app' });
   await expect(link).toBeVisible();
-  await expect(card.getByRole('link', { name: /Extend|Create a new system/ })).toHaveCount(0);
+  await expect(card.getByRole('link', { name: /Extend/ })).toHaveCount(0);
+  // A new custom-built app need not replace anything: adding one is offered first.
+  await expect(card.getByRole('link', { name: /^Add a new system/ })).toBeVisible();
 
   await link.click();
   await expect(page).toHaveURL(/action=retire/);

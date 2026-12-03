@@ -80,6 +80,8 @@ import { useModelElementNames } from './useModelElementNames';
 import { useOptionSources } from './useOptionSources';
 import type { OptionCatalogueSource, OptionSource } from '../../contracts/optionSource';
 import { groupWhatChangesRows, type WhatChangesRow } from './whatChangesRows';
+import { optionEffectNote } from '../../engine/decisionDigest/optionEffectNote';
+import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../../contracts/optionApproach';
 import styles from './DecisionView.module.css';
 import { useCompactDecisionLayout } from './useCompactDecisionLayout';
 import { WebResearchDialog } from './WebResearchDialog';
@@ -937,8 +939,27 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         <Panel>
           <CollapsibleSection title="What each option changes" meta="per option">
 
-          {comparison.status === 'empty' && scoredOptions.length > 0 && (
-            <Text as="p">These options don't change the structure of anything in scope.</Text>
+          {(comparison.status === 'empty' || comparison.status === 'ready') && scoredOptions.length > 0 && (
+            <ul className={styles.linkList} data-testid="option-effect-notes">
+              {scoredOptions.map((o) => {
+                const optionBranchId = o.branch_id;
+                const recordedRowCount = comparison.status === 'ready' && optionBranchId !== null
+                  ? comparison.whatChangesRows.filter((row) => row.options.get(optionBranchId)?.changed === true).length
+                  : 0;
+                const note = optionEffectNote({ approach: o.approach, hasChange: o.branch_id !== null, recordedRowCount });
+                return (
+                  <li key={o.id} className={styles.linkRow} data-testid="option-effect-note" data-state={note.state}>
+                    <Text as="span" size="sm"><strong>{o.title}</strong>{o.approach !== null ? ` (${OPTION_APPROACH_LABELS[o.approach]})` : ` (${NOT_DECIDED_LABEL})`}: {note.text}</Text>
+                    {note.action === 'start' && canCreateChangeBranch(role) && decision.status === 'proposed' && (
+                      <Button variant="secondary" disabled={optionsState.status === 'working'} onClick={() => { workOnOption(o.id); }}>{note.actionLabel}</Button>
+                    )}
+                    {note.action === 'open' && o.branch_id !== null && (
+                      <Link to={`/o/${orgSlug}/m/${modelSlug}/changes/${o.branch_id}`}>{note.actionLabel}</Link>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
           )}
           {comparison.status === 'loading' && (
             <Text as="p" tone="muted" size="sm">
@@ -955,9 +976,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               const optionBranchIds = comparison.options.map((o) => o.branchId).filter((id): id is UUID => id !== null);
               return (
                 <>
-                  {visible.length === 0 ? (
-                    <Text as="p">These options don't change the structure of anything in scope.</Text>
-                  ) : (
+                  {visible.length === 0 ? null : (
                     !compact && <div className={styles.tableWrap}>
                       <table className={styles.comparisonTable}>
                         <thead>

@@ -76,11 +76,16 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
       <Text as="p" size="sm">
         Start with the obvious edit (suggested from what this decision concerns, no AI). You choose the details before anything is saved.
       </Text>
+      {data.some((a) => a.kind === 'create') && (
+        <Text as="p" size="sm" tone="muted">
+          A new product does not have to replace anything: add it as a new system, or retire the one it replaces.
+        </Text>
+      )}
       {buys.length > 0 && (
         <div className={styles.field}>
           <label htmlFor={productId}>
             <Text as="span" size="sm" tone="muted">
-              Product that replaces it (optional; name one that is not on the list if you like)
+              Product that replaces it (optional; used by the replace buttons only)
             </Text>
           </label>
           <input
