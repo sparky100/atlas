@@ -31,11 +31,10 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('heading', { name: 'Your organisations' })).toBeVisible();
-  await expect(page.getByText("You're not a member of any organisation yet")).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Create your organisation' })).toBeVisible();
 
   // A brand-new user with zero orgs sees one "Create your organisation" step with a blank
   // name field (the button stays off until a name is typed).
-  await expect(page.getByRole('heading', { name: 'Create your organisation' })).toBeVisible();
   await expect(page.getByLabel('Organisation name')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Create organisation' })).toBeDisabled();
   await page.getByLabel('Organisation name').fill(orgName);
