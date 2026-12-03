@@ -10,6 +10,12 @@ export interface ProjectDiagramProps {
   /** The systems the project's scope names; others that share the capability are not drawn. */
   scopeSystemIds: ReadonlySet<UUID>;
   base: string;
+  /**
+   * Decision page (`decision`): the caller says what is not drawn and where the facts are, so the project hints are
+   * left out, and with `includeOthers` the systems outside the scope are drawn too, the scoped ones outlined.
+   */
+  variant?: 'project' | 'decision';
+  includeOthers?: boolean;
 }
 
 function classes(...names: (string | false | undefined)[]): string {
@@ -26,7 +32,7 @@ function curve(x1: number, y1: number, x2: number, y2: number): string {
   return ['M', pt(x1, y1), 'C', pt(mid, y1) + ',', pt(mid, y2) + ',', pt(x2, y2)].join(' ');
 }
 
-function NodeBox({ node, href, onOpen }: { node: DiagramNode; href: string; onOpen: (href: string) => void }) {
+function NodeBox({ node, href, onOpen, inScope }: { node: DiagramNode; href: string; onOpen: (href: string) => void; inScope: boolean }) {
   const label = node.caption ? `${node.name} (${node.caption})` : node.name;
   return (
     <a
@@ -37,7 +43,7 @@ function NodeBox({ node, href, onOpen }: { node: DiagramNode; href: string; onOp
         onOpen(href);
       }}
     >
-      <rect className={classes(styles.node, styles[node.kind], node.mark === 'new' && styles.markNew, node.mark === 'ends' && styles.markEnds)} x={node.x} y={node.y} width={node.width} height={node.height} rx={6} />
+      <rect className={classes(styles.node, styles[node.kind], node.mark === 'new' && styles.markNew, node.mark === 'ends' && styles.markEnds, inScope && styles.inScope)} x={node.x} y={node.y} width={node.width} height={node.height} rx={6} />
       <title>{label}</title>
       {node.lines.map((line, i) => (
         <text key={line} className={styles.nodeName} x={node.x + 10} y={node.y + 22 + i * 16}>
@@ -61,10 +67,11 @@ function NodeBox({ node, href, onOpen }: { node: DiagramNode; href: string; onOp
  * a dashed line, never colour alone. Wide diagrams scroll sideways inside
  * their own box; the lists beside it carry the same facts for a small screen.
  */
-export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds, base }: ProjectDiagramProps) {
+export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds, base, variant = 'project', includeOthers = false }: ProjectDiagramProps) {
   const navigate = useNavigate();
   const { inProject, alsoSupports } = splitBySystemScope(fullColumn.systems, scopeSystemIds);
-  const column = { ...fullColumn, systems: inProject };
+  const decision = variant === 'decision';
+  const column = { ...fullColumn, systems: decision && includeOthers ? fullColumn.systems : inProject };
   const layout = layoutProjectDiagram(capability, column);
   const hrefOf = (n: DiagramNode) => `${base}/e/${n.elementId}`;
   const open = (href: string) => {
@@ -90,17 +97,17 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
           )}
           {layout.nodes.map((n) => {
             const node = byKey.get(n.key);
-            return node ? <NodeBox key={n.key} node={node} href={hrefOf(node)} onOpen={open} /> : null;
+            return node ? <NodeBox key={n.key} node={node} href={hrefOf(node)} onOpen={open} inScope={decision && includeOthers && node.kind === 'system' && scopeSystemIds.has(node.elementId)} /> : null;
           })}
         </svg>
       </div>
-      {inProject.length === 0 && <p className={styles.hint}>No system is named in this project yet, so none is drawn.</p>}
-      {alsoSupports.length > 0 && (
+      {!decision && inProject.length === 0 && <p className={styles.hint}>No system is named in this project yet, so none is drawn.</p>}
+      {!decision && alsoSupports.length > 0 && (
         <p className={styles.hint} data-testid="diagram-also-supports">
           Not drawn, because this project does not name {alsoSupports.length === 1 ? 'it' : 'them'}: {alsoSupports.map((s) => s.name).join(', ')} also {alsoSupports.length === 1 ? 'supports' : 'support'} this capability.
         </p>
       )}
-      <p className={styles.hint}>Wide picture: scroll sideways. The List view carries the same facts.</p>
+      <p className={styles.hint}>{decision ? 'Wide picture: scroll sideways. The same facts are written out below.' : 'Wide picture: scroll sideways. The List view carries the same facts.'}</p>
     </figure>
   );
 }

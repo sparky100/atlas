@@ -29,9 +29,12 @@ describe('decisionSectionDefault', () => {
     expect(decisionSectionDefault('concerns', 'add', { concernCount: 0 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'add', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);
+    expect(decisionSectionDefault('context', 'add', { concernCount: 2 })).toBe(true);
+    expect(decisionSectionDefault('context', 'add', { concernCount: 0 })).toBe(false);
+    expect(decisionSectionDefault('context', 'compare', { concernCount: 2 })).toBe(false);
   });
   it('folds everything but Options once settled', () => {
-    for (const id of ['concerns', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
+    for (const id of ['concerns', 'context', 'products', 'effects'] as const) expect(decisionSectionDefault(id, 'settled', { concernCount: 0 })).toBe(false);
     expect(decisionSectionDefault('options', 'settled', { concernCount: 0 })).toBe(true);
   });
 });

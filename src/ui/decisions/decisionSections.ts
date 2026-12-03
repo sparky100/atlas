@@ -1,7 +1,7 @@
 import type { DecisionNextAction } from './decisionNextStep';
 
 /** The sections of the decision page that open and close. Principles, Packs, Comments and Second opinion keep their own defaults. */
-export type DecisionSectionId = 'concerns' | 'options' | 'products' | 'effects';
+export type DecisionSectionId = 'concerns' | 'context' | 'options' | 'products' | 'effects';
 
 /** Where the decision is, for deciding which sections start open. */
 export type DecisionStage = 'add' | 'compare' | 'choosing' | 'settled';
@@ -25,11 +25,14 @@ export function decisionStage(i: DecisionStageInput): DecisionStage {
 }
 
 /** Open or closed when the person has not touched the section: the step they are on is open, finished or optional sections are closed. */
-export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, _input: { concernCount: number }): boolean {
+export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionStage, input: { concernCount: number }): boolean {
   switch (id) {
     case 'concerns':
       // Open while options are still being added, so adding the first concern does not fold the list away under the person.
       return stage === 'add';
+    case 'context':
+      // Open while the person is still shaping the decision and something is linked; folded once options exist or it is settled.
+      return stage === 'add' && input.concernCount > 0;
     case 'options':
       // Still open once chosen: it holds the chosen option and the ratings read-only.
       return true;

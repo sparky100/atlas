@@ -24,11 +24,22 @@ export interface CreateOrganisationInput {
   isPersonal?: boolean;
 }
 
+/** The slug is already used by another organisation (Postgres unique violation on `organisations_slug_key`). Callers pick another slug; it is not a failure the person needs to see. */
+export class OrganisationSlugTakenError extends Error {
+  constructor(public readonly slug: string) {
+    super(`createOrganisation: the slug "${slug}" is already taken`);
+    this.name = 'OrganisationSlugTakenError';
+  }
+}
+
 export async function createOrganisation(supabase: Client, input: CreateOrganisationInput): Promise<OrganisationRow> {
   const row = { id: input.id, name: input.name, slug: input.slug, created_by: input.createdBy, is_personal: input.isPersonal ?? false };
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- untyped client; see module comment.
   const { data, error } = await supabase.from('organisations').insert(row).select('*').single();
-  if (error) throw new Error(`createOrganisation: ${error.message}`);
+  if (error) {
+    if (error.code === '23505' && error.message.includes('organisations_slug_key')) throw new OrganisationSlugTakenError(input.slug);
+    throw new Error(`createOrganisation: ${error.message}`);
+  }
   return data as OrganisationRow;
 }
 
