@@ -83,7 +83,7 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
     abort.current = null;
     try { sessionStorage.removeItem(`${key}:running`); } catch { /* Storage may be unavailable. */ }
     setRunning(null);
-    setMessage({ kind: 'stopped', text: 'Stopped waiting. Nothing from this run was kept. The request may already be with the AI provider and may still use tokens; an owner can see usage in organisation settings.' });
+    setMessage({ kind: 'stopped', text: 'Stopped waiting. Nothing from this run was kept. The request may already be with the AI provider and may still be charged; an owner can see usage in organisation settings.' });
   }
 
   function updateQuestion(lens: ReviewLens, index: number, question: string) {
@@ -176,7 +176,7 @@ export function SecondOpinion({ orgId, userId, decisionId, orgSlug, shareCost, a
                 </div>
               </li>;
             })}</ol>}
-            <Text as="p" size="sm" tone="muted">These questions reflect the decision as it stood when you asked. Ask again after changing it. This run used about {(review.inputTokens + review.outputTokens).toLocaleString('en-GB')} tokens. Held on this device only, not for the team; expires after 24 hours. A question you keep is saved to the decision.</Text>
+            <Text as="p" size="sm" tone="muted">These questions reflect the decision as it stood when you asked. Ask again after changing it. Held on this device only, not for the team; expires after 24 hours. A question you keep is saved to the decision.</Text>
           </div>;
         })}
         </CollapsibleSection>

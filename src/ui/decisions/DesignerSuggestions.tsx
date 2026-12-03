@@ -10,7 +10,6 @@ import type { AskEvent } from '../../tools/askLoop';
 import { DESIGNER_MAX_FINDING_CHARS } from '../../tools/designPrompt';
 import { Button } from '../components/Button/Button';
 import { loadBrowserEnv } from '../env';
-import { useMembership } from '../orgs/useMembership';
 import { useMembers } from '../orgs/useMembers';
 import { ownerNames as namesOfOwners } from '../orgs/ownerNames';
 import { Chip } from '../components/Chip/Chip';
@@ -18,7 +17,7 @@ import { Text } from '../components/Text/Text';
 import { supabase } from '../supabaseClient';
 import { ResearchResultCard } from './ResearchResultCard';
 import { hostOf } from './researchCatalogueMatches';
-import { designerCostLine, designerTrialLine } from './designerRequest';
+import { designerTrialLine } from './designerRequest';
 import { useDesignerTrial } from './useDesignerTrial';
 import { clockNow, loadPending, pendingKey, savePending, type PendingOption } from './pendingOptions';
 import { suggestedApproach, type ModelElementName } from './productInModel';
@@ -110,7 +109,6 @@ function productSuggestion(product: DesignerCatalogueProduct, draftedAt: string,
 export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, scope, onChange }: DesignerSuggestionsProps) {
   const modelElements = useModelElementNames(modelId);
   // What a run cost is the organisation owner's business, not every contributor's (Simon, 2026-11-20).
-  const { role } = useMembership(orgId, userId);
   const trial = useDesignerTrial(orgId, 'panel');
   const { members } = useMembers(orgId);
   const ownerNames = namesOfOwners(members);
@@ -122,7 +120,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
   const [message, setMessage] = useState('');
   const [cards, setCards] = useState<SuggestionCard[]>([]);
   const [earlier, setEarlier] = useState<SuggestionCard[]>([]);
-  const [meta, setMeta] = useState<Omit<Pick<DesignerDraft, 'gaps' | 'stayNote' | 'problems' | 'citedNames' | 'grounded' | 'usage'>, 'usage'> & { usage: DesignerDraft['usage'] & { trial?: boolean } } | null>(null);
+  const [meta, setMeta] = useState<Pick<DesignerDraft, 'gaps' | 'stayNote' | 'problems' | 'citedNames' | 'grounded'> | null>(null);
   const [held, setHeld] = useState<SuggestionCard[]>(() => loadPending(localStorage, heldKey, clockNow()) as SuggestionCard[]);
   const abort = useRef<AbortController | null>(null);
   const runNo = useRef(0);
@@ -183,7 +181,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
       if (mine !== runNo.current) return;
       setEarlier((prev) => [...cards, ...prev]);
       setCards(newCards(draft, new Date().toISOString(), modelElements));
-      setMeta({ gaps: draft.gaps, stayNote: draft.stayNote, problems: draft.problems, citedNames: draft.citedNames, grounded: draft.grounded, usage: { ...draft.usage, trial: onTrial } });
+      setMeta({ gaps: draft.gaps, stayNote: draft.stayNote, problems: draft.problems, citedNames: draft.citedNames, grounded: draft.grounded });
       setState('idle');
       if (onTrial) setRanOnTrial((n) => n + 1);
     } catch (e) {
@@ -379,14 +377,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
         </details>
       )}
       {meta !== null && (
-        <>
-          <Text as="p" tone="muted" size="sm">{meta.grounded ? `Based on: ${meta.citedNames.join(', ')}.` : 'Not tied to specific records Atlas holds, so check it carefully.'}</Text>
-          {role === 'owner' && (
-            <div data-testid="designer-cost">
-              <Text as="p" tone="muted" size="sm">{designerCostLine(meta.usage)}</Text>
-            </div>
-          )}
-        </>
+        <Text as="p" tone="muted" size="sm">{meta.grounded ? `Based on: ${meta.citedNames.join(', ')}.` : 'Not tied to specific records Atlas holds, so check it carefully.'}</Text>
       )}
       {all.length > 0 && (
         <div data-testid="designer-selection">
