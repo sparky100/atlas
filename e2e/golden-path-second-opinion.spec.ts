@@ -5,6 +5,7 @@
  * This does not assess the quality or price of a live provider response.
  */
 import { expect, test, type Page } from '@playwright/test';
+import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
 import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
@@ -113,8 +114,18 @@ test('no organisation key, interrupted run and empty answer are explained withou
   await createDecisionWithOption(page);
   await enableReviewers(page, false);
   const panel = page.getByTestId('second-opinion');
-  await expect(panel.getByText("Add your organisation's AI key")).toBeVisible();
+  // No key of its own: the shared free trial is offered, with what is left of it.
+  await expect(panel.getByTestId('second-opinion-trial-line')).toContainText('Free trial: 100% left');
+  await expect(panel.getByRole('button', { name: 'Ask the Challenger' })).toBeVisible();
+  // Trial used up: the earlier trial runs as the page reads the call log.
+  await page.route('**/rest/v1/llm_proxy_requests*', async (route) => {
+    const rows = Array.from({ length: TRIAL_RUNS }, (_v, i) => ({ key_source: 'trial', status: 'ok', run_id: `00000000-0000-4000-8000-0000000002${String(i).padStart(2, '0')}`, input_tokens: 1000, output_tokens: 100 }));
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows) });
+  });
+  await page.reload();
+  await expect(panel.getByText('The free trial is used up')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Ask the Challenger' })).toHaveCount(0);
+  await page.unroute('**/rest/v1/llm_proxy_requests*');
   await page.unroute('**/rest/v1/organisations*');
   await enableReviewers(page);
 
