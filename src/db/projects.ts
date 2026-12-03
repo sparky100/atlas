@@ -261,3 +261,36 @@ export async function countProposedProjects(supabase: Client, modelId: UUID): Pr
   if (error) throw new Error(`countProposedProjects: ${error.message}`);
   return count ?? 0;
 }
+
+export interface ProjectListFactRows {
+  scope: { projectId: UUID; elementId: UUID }[];
+  decisions: { projectId: UUID; status: DecisionRow['status'] }[];
+  changes: { projectId: UUID; status: BranchRow['status'] }[];
+}
+
+/**
+ * What the Projects list needs beyond the project rows: each project's
+ * declared scope, and its decisions' and changes' statuses (counted on the
+ * card, never stored). Three model-scoped reads with no id list, so nothing
+ * here can outgrow a URL (rule 8); the caller matches rows to projects
+ * client-side. Ordered on a unique column so paging is stable.
+ */
+export async function listProjectListFacts(supabase: Client, modelId: UUID): Promise<ProjectListFactRows> {
+  assertRealId('listProjectListFacts', 'model_id', modelId);
+  const [links, decisions, changes] = await Promise.all([
+    selectAll<{ project_id: UUID; linked_id: UUID }>(
+      supabase.from('project_links').select('project_id, linked_id, projects!inner(model_id)', { count: 'exact' }).eq('linked_type', 'element').eq('projects.model_id', modelId).order('project_id').order('linked_id'),
+    ),
+    selectAll<{ id: UUID; project_id: UUID; status: DecisionRow['status'] }>(
+      supabase.from('decisions').select('id, project_id, status', { count: 'exact' }).eq('model_id', modelId).not('project_id', 'is', null).order('id'),
+    ),
+    selectAll<{ id: UUID; project_id: UUID; status: BranchRow['status'] }>(
+      supabase.from('branches').select('id, project_id, status', { count: 'exact' }).eq('model_id', modelId).not('project_id', 'is', null).order('id'),
+    ),
+  ]);
+  return {
+    scope: links.map((l) => ({ projectId: l.project_id, elementId: l.linked_id })),
+    decisions: decisions.map((d) => ({ projectId: d.project_id, status: d.status })),
+    changes: changes.map((c) => ({ projectId: c.project_id, status: c.status })),
+  };
+}
