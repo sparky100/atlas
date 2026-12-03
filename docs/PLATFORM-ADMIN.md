@@ -5,6 +5,8 @@ one organisation (owner/architect/contributor/viewer, `member_role` — see
 `docs/SPEC-data-model.md` §9 and `docs/ADR-000-foundations.md`'s ADR-009).
 A platform administrator is scoped to the whole deployment instead.
 
+For the short "where do I start and how do I keep it up" guide to the product library, see `docs/GUIDE-catalogue-build-and-upkeep.md`.
+
 ## What a platform admin can do today
 
 These are reached from `/platform-admin`, each on its own route (the section
