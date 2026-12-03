@@ -33,3 +33,28 @@
   color: var(--text);
   min-width: 240px;
 }
+
+/* First-organisation step: a stacked form (label, input, hint, button) that reflows at any width. */
+.firstOrgForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.firstOrgForm .input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.firstOrgForm button {
+  align-self: flex-start;
+}
+
+@media (max-width: 480px) {
+  .firstOrgForm button {
+    align-self: stretch;
+  }
+}

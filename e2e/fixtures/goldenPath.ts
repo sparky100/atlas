@@ -57,9 +57,9 @@ export async function signUpCreateOrgAndModel(page: Page, prefix: string): Promi
   const modelName = `${prefix} Model ${randomUUID().slice(0, 8)}`;
 
   // A brand-new user with zero orgs sees one "Create your organisation" step with a
-  // pre-filled, editable name. This fixture always wants a real, named org (most golden
-  // paths invite a second member into it later), so it replaces the offered name.
-  await page.getByPlaceholder('Organisation name').fill(orgName);
+  // blank name field. This fixture always wants a real, named org (most golden
+  // paths invite a second member into it later), so it types one.
+  await page.getByLabel('Organisation name').fill(orgName);
   await page.getByRole('button', { name: 'Create' }).click();
 
   await expect(page.getByRole('heading', { name: 'What should we call you?' })).toBeVisible();

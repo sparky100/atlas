@@ -13,7 +13,6 @@ import { ConnectClaudeDesktop } from '../mcp/ConnectClaudeDesktop';
 import { OrganisationSlugTakenError } from '../../db/organisations';
 import { organisationSlugCandidates } from '../../db/organisationSlug';
 import { reportError } from '../errors/errorBannerStore';
-import { suggestedOrganisationName } from '../orgs/suggestedOrganisationName';
 import { useOrganisations } from '../orgs/useOrganisations';
 import styles from './Home.module.css';
 
@@ -34,15 +33,11 @@ import styles from './Home.module.css';
  * has a profile with a name, so gating there too would be redundant.
  */
 export function Home() {
-  const { userId, email, microsoftJoin } = useAuth();
+  const { userId, microsoftJoin } = useAuth();
   const { profile, loading: profileLoading, refresh: refreshProfile } = useOwnProfile(userId);
   const { organisations, loading, error, createOrganisation } = useOrganisations();
   const [creating, setCreating] = useState(false);
-  // First sign-in: the name is offered pre-filled and stays editable. `null` = not edited yet, so the offer follows the profile once it loads.
-  const [typedName, setTypedName] = useState<string | null>(null);
-  // Only the very first organisation is pre-filled; "New organisation" later starts blank.
-  const name = typedName ?? (organisations.length === 0 ? suggestedOrganisationName(profile?.display_name, email) : '');
-  const setName = setTypedName;
+  const [name, setName] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -79,7 +74,7 @@ export function Home() {
     setCreateError(null);
     try {
       const created = await createWithFreeSlug(name.trim());
-      setTypedName(null);
+      setName('');
       setCreating(false);
       // The org's own creation trigger (`atlas.on_organisation_created`)
       // adds this user as its owner, which — for a first organisation —
@@ -124,7 +119,7 @@ export function Home() {
                 Your company hasn't set up Atlas yet. Ask your Atlas owner to add your Microsoft tenant ID in Organisation settings, then sign in again. Or start your own below.
               </Text>
             )}
-            <form onSubmit={(e) => void handleCreate(e)} className={styles.createForm}>
+            <form onSubmit={(e) => void handleCreate(e)} className={styles.firstOrgForm}>
               <label htmlFor="first-organisation-name">
                 <Text as="span" size="sm">
                   Organisation name
@@ -132,7 +127,7 @@ export function Home() {
               </label>
               <input
                 id="first-organisation-name"
-                placeholder="Organisation name"
+                placeholder="Your team or company name"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -140,7 +135,7 @@ export function Home() {
                 className={styles.input}
               />
               <Text as="p" tone="muted" size="sm">
-                Use your team or company name if you will invite people. You can rename it later in settings, and invite people when you are ready.
+                Colleagues will see this name. You can rename it later in settings, and invite people when you are ready.
               </Text>
               <Button type="submit" variant="primary" disabled={submitting || name.trim().length === 0}>
                 {submitting ? 'Creating…' : 'Create organisation'}
