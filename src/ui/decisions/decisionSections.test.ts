@@ -20,9 +20,10 @@ describe('decisionSectionDefault', () => {
     expect(decisionSectionDefault('effects', 'compare', { concernCount: 3 })).toBe(true);
     expect(decisionSectionDefault('effects', 'add', { concernCount: 3 })).toBe(false);
   });
-  it('opens Products only while adding options', () => {
+  it('keeps Products open until settled: it only shows for a Buy or Replace option and is how the product is picked', () => {
     expect(decisionSectionDefault('products', 'add', { concernCount: 1 })).toBe(true);
-    expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(false);
+    expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(true);
+    expect(decisionSectionDefault('products', 'settled', { concernCount: 1 })).toBe(false);
   });
   it('opens Concerns while options are being added, whatever the count, so adding one does not fold it away', () => {
     expect(decisionSectionDefault('concerns', 'add', { concernCount: 0 })).toBe(true);

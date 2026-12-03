@@ -34,7 +34,8 @@ export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionSta
       // Still open once chosen: it holds the chosen option and the ratings read-only.
       return true;
     case 'products':
-      return stage === 'add';
+      // Only shown for a Buy or Replace option, where it is the way to pick the product, so it stays open until the decision is settled.
+      return stage !== 'settled';
     case 'effects':
       return stage === 'compare' || stage === 'choosing';
   }
