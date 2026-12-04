@@ -168,7 +168,8 @@ export function CatalogueProductsAdmin() {
   }, [products]);
   const publishedCount = products.filter((product) => statusOf(product) === 'published').length;
   const firstWithWork = STEPS.find((step) => stepCounts[step.id] > 0)?.id;
-  const view: View = picked ?? firstWithWork ?? 'all';
+  // Searching with no step chosen looks across everything, so a platform (which is in no step) is still found.
+  const view: View = picked ?? (term !== '' ? 'all' : firstWithWork ?? 'all');
   const choose = (next: View) => { setPicked(next); setShowAll(false); };
 
   const rows = useMemo(() => view === 'all'
