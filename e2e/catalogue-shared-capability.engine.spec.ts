@@ -103,9 +103,15 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 }
 
 /** A saved claim is collapsed; open it if it is not already. */
+async function openBlock(page: Page, id: string): Promise<void> {
+  const block = page.getByTestId(`section-product-${id}`);
+  if ((await block.getAttribute('open')) === null) await block.locator(':scope > summary').click();
+}
+
 async function openClaim(page: Page): Promise<void> {
-  const details = page.locator('details').first();
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator('summary').click();
+  await openBlock(page, 'claims');
+  const card = page.getByTestId('claim-card').first();
+  if (!(await card.evaluate((element) => (element as HTMLDetailsElement).open))) await card.locator('summary').click();
 }
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
@@ -130,23 +136,31 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(page.getByText(/Product saved/)).toBeVisible();
 
     // Not reviewed yet: publishing is blocked and says why.
+    await openBlock(page, 'more');
     await expect(page.getByTestId('publication-status')).toContainText('Not published');
     // The same state is at the top of the page, so no scrolling is needed to see where the product stands.
     await expect(page.getByTestId('status-publication')).toContainText('Not published');
     await expect(page.getByTestId('status-claims')).toContainText('waiting for review');
-    await expect(page.getByTestId('publish-blocked')).toContainText('waiting for review');
-    await expect(page.getByRole('button', { name: 'Publish product' })).toBeDisabled();
+    await expect(page.getByTestId('status-next')).toContainText('waiting for review');
+    // The next step is a button beside the sentence, at the top: here it is to review the claim, not Publish.
+    await expect(page.getByRole('button', { name: 'Publish product' })).toHaveCount(0);
+    await expect(page.getByTestId('primary-action')).toHaveText('Review 1 claim');
 
     // Review the claim, then publish.
     await openClaim(page);
     await page.getByLabel(/I have checked this claim against its source/).check();
     await page.getByRole('button', { name: 'Save product' }).click();
     await expect(page.getByTestId('claim-status')).toContainText('Reviewed by');
+    // Ready: the Publish button is in the strip under the header, in the first screen without scrolling.
+    await expect(page.getByTestId('status-next')).toContainText('ready to publish');
+    await expect(page.getByRole('button', { name: 'Publish product' })).toBeInViewport();
     await page.getByRole('button', { name: 'Publish product' }).click();
+    await openBlock(page, 'more');
     await expect(page.getByTestId('publication-status')).toContainText('Published, revision 1, approved by');
     await expect(page.getByTestId('status-publication')).toContainText('Published, revision 1');
 
     // Editing leaves the published revision as it was.
+    await openBlock(page, 'details');
     await page.getByLabel('Summary').fill('A product used to check publication, edited.');
     await page.getByRole('button', { name: 'Save product' }).click();
     await expect(page.getByTestId('publication-status')).toContainText('unpublished changes');
@@ -225,7 +239,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     // The product editor says what was found for each claim's link.
     await flagged.getByRole('link', { name: productName }).first().click();
     await expect(page.getByLabel('Product', { exact: true })).toHaveValue(productName);
-    await page.locator('details').first().locator('summary').click();
+    await openClaim(page);
     await expect(page.getByTestId('claim-link-check').first()).toContainText('Link: Gone (404)');
     await page.screenshot({ path: `test-results/catalogue-source-links-${String(viewport.width)}.png`, fullPage: true });
   });
@@ -267,7 +281,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     // The product editor says what the AI found.
     await flagged.getByRole('link', { name: productName }).first().click();
     await expect(page.getByLabel('Product', { exact: true })).toHaveValue(productName);
-    await page.locator('details').first().locator('summary').click();
+    await openClaim(page);
     await expect(page.getByTestId('claim-ai-check').first()).toContainText('Source check: Changed, checked by the AI');
     await page.screenshot({ path: `test-results/catalogue-claim-checks-${String(viewport.width)}.png`, fullPage: true });
 
@@ -277,7 +291,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByTestId('claim-checks-flagged').getByRole('button', { name: 'I looked: it still stands' }).click();
     await expect(page.getByTestId('claim-checks-flagged')).toHaveCount(0);
     await page.goto(`/platform-admin/catalogue/products/${productId}`);
-    await page.locator('details').first().locator('summary').click();
+    await openClaim(page);
     await expect(page.getByTestId('claim-ai-check').first()).toContainText('Looked at and kept by');
   });
 }
@@ -577,6 +591,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 
     await signUpAdmin(page);
     await page.goto(`/platform-admin/catalogue/products/${platformId}`);
+    await openBlock(page, 'platform');
     const section = page.getByTestId('find-components');
     await expect(section.getByRole('button', { name: `Find components of ${platformName}` })).toBeEnabled();
     await section.getByRole('button', { name: `Find components of ${platformName}` }).click();
@@ -704,11 +719,12 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.goto('/platform-admin/catalogue');
     await page.getByLabel('Find a product').fill(platformName);
     await page.getByTestId('section-products-needs_review').getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
+    await openBlock(page, 'more');
     await page.getByLabel('Reason for setting aside').fill('Not needed for this test.');
     await page.getByRole('button', { name: 'Set aside (don’t publish)' }).click();
     await expect(page.getByTestId('status-publication')).toContainText('Set aside');
     await expect(page.getByTestId('status-publication')).toContainText('Not needed for this test.');
-    await expect(page.getByTestId('publish-blocked')).toContainText('set aside');
+    await expect(page.getByTestId('status-next')).toContainText('set aside');
     await page.getByRole('link', { name: '← Product catalogue' }).click();
     await page.getByLabel('Find a product').fill(platformName);
     await expect(page.getByTestId('section-products-set_aside')).toContainText(`${platformName} Field`);
@@ -1100,6 +1116,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 
     // A loose product is named as a component in the editor, and the choice is saved.
     await page.goto(`/platform-admin/catalogue/products/${looseId}`);
+    await openBlock(page, 'platform');
     const select = page.getByTestId('part-of-select');
     await expect(select.locator('option', { hasText: `Gridsuite ${suffix} (${vendor})` })).toHaveCount(1);
     await expect(select.locator('option', { hasText: `Gridsuite ${suffix} Network` })).toHaveCount(0);

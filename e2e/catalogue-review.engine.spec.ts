@@ -34,9 +34,15 @@ async function signUpAdmin(page: Page): Promise<void> {
 }
 
 /** A saved claim is collapsed; open it if it is not already. */
+async function openBlock(page: Page, id: string): Promise<void> {
+  const block = page.getByTestId(`section-product-${id}`);
+  if ((await block.getAttribute('open')) === null) await block.locator(':scope > summary').click();
+}
+
 async function openClaim(page: Page): Promise<void> {
-  const details = page.locator('details').first();
-  if (!(await details.evaluate((element) => (element as HTMLDetailsElement).open))) await details.locator('summary').click();
+  await openBlock(page, 'claims');
+  const card = page.getByTestId('claim-card').first();
+  if (!(await card.evaluate((element) => (element as HTMLDetailsElement).open))) await card.locator('summary').click();
 }
 
 for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {

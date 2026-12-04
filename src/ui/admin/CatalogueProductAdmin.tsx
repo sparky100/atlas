@@ -17,6 +17,7 @@ import {
   listGeneralCapabilities,
   listSourceChecks,
   publishCatalogueProduct,
+  reviewProductClaims,
   withdrawCatalogueProduct,
   setAsideCatalogueProduct,
   bringBackCatalogueProduct,
@@ -31,6 +32,7 @@ import { Text } from '../components/Text/Text';
 import { useUnsavedChanges } from '../routes/platformAdmin/unsavedChanges';
 import { supabase } from '../supabaseClient';
 import { CatalogueFindComponents } from './CatalogueFindComponents';
+import { ReviewSection } from './ReviewSection';
 import { claimCheckSentence, claimStatusText, emptyProduct, formatDay, isGeneralCapabilityCode, publicationStatusText, sameClaimText, sectorLabel, setLabel, sourceCheckSentence } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
@@ -38,6 +40,25 @@ import { errorText } from './adminErrorText';
 const BASE = '/platform-admin/catalogue';
 const CLAIM_KINDS = ['functional', 'deployment', 'licensing_model', 'support_end', 'integration'] as const;
 const today = () => new Date().toISOString().slice(0, 10);
+
+/**
+ * Which blocks start open: the ones that hold work still to do. Worked out once
+ * when the product loads, so a block never closes under a person who is using it.
+ */
+function startingBlocks(detail: CatalogueProductDetail | null, findNow: boolean): Record<string, boolean> {
+  if (detail === null) return { claims: true, links: true, details: true, platform: false, more: false };
+  const claimTotal = detail.claimReviews.length;
+  const waiting = detail.claimReviews.filter((review) => review.reviewState !== 'reviewed').length;
+  const isPlatform = detail.components.length > 0;
+  const linkTotal = detail.content.capabilities.length + (detail.content.generalCapabilities ?? []).length;
+  return {
+    claims: waiting > 0 || (claimTotal === 0 && !isPlatform),
+    links: linkTotal === 0 && !isPlatform,
+    details: false,
+    platform: isPlatform || detail.partOf !== null || findNow,
+    more: productSetAside(detail.product) !== null,
+  };
+}
 
 /**
  * `/platform-admin/catalogue/products/:productId` (and `/new`) — one product
@@ -72,6 +93,8 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  /** Blocks a person opened or closed by hand; the rest open when they hold the next step. */
+  const [opened, setOpened] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     void (async () => {
@@ -84,6 +107,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
         setSets(nextSets);
         setGeneral(nextGeneral);
         setDetail(nextDetail);
+        setOpened(startingBlocks(nextDetail, findNow));
         setContent(nextDetail === null ? emptyProduct() : nextDetail.content);
         // The link checks are extra information: if they cannot be read the editor still works and says nothing about links.
         setSourceChecks(await listSourceChecks(supabase).then((rows) => new Map(rows.map((row) => [row.url, row])), () => null));
@@ -96,7 +120,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
         setLoading(false);
       }
     })();
-  }, [productId]);
+  }, [productId, findNow]);
 
   const dirty = content !== null && JSON.stringify(content) !== JSON.stringify(detail?.content ?? emptyProduct());
   useUnsavedChanges(dirty);
@@ -216,6 +240,14 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     setNotice('Brought back. It is back in the product list and the review queue.');
   });
 
+  const markReviewed = (claimId: string) => void run(async () => {
+    if (detail === null) return;
+    await reviewProductClaims(supabase, detail.product.id, [claimId]);
+    const next = await readCatalogueProduct(supabase, detail.product.id);
+    setDetail(next); setContent(next.content); setIssues(null);
+    setNotice('Claim marked as reviewed by you.');
+  });
+
   const validate = () => void run(async () => {
     if (content === null) return;
     const found = await validateCatalogueProduct(supabase, content);
@@ -255,6 +287,20 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     : upToDate ? 'This revision is already published.' : '';
   const claimTotal = detail?.claimReviews.length ?? 0;
 
+  // The next step, in one sentence with its action beside it. The blocks below open on whatever holds it.
+  const goTo = (id: string) => {
+    setOpened((current) => ({ ...current, [id]: true }));
+    window.setTimeout(() => { document.querySelector(`[data-testid="section-product-${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 0);
+  };
+  const nextAction: { label: string; run: () => void } | null = detail === null || aside !== null || upToDate ? null
+    : dirty ? null
+    : blocked === '' ? { label: detail.publication?.withdrawnAt == null ? 'Publish product' : 'Publish new revision', run: publish }
+    : waiting > 0 ? { label: `Review ${String(waiting)} claim${waiting === 1 ? '' : 's'}`, run: () => { goTo('claims'); } }
+    : isPlatform && claimTotal === 0 ? { label: 'Open its components', run: () => { goTo('platform'); } }
+    : claimTotal === 0 || claimTotal > 8 ? { label: claimTotal === 0 ? 'Add a claim' : 'Fix the claims', run: () => { goTo('claims'); } }
+    : linkCount === 0 ? { label: 'Add a capability link', run: () => { goTo('links'); } }
+    : null;
+
   return (
     <div className={[styles.page, styles.editorPage].join(' ')} data-testid="catalogue-product-admin">
       <Link to={BASE} className={styles.backLink} onClick={leave}>← Product catalogue</Link>
@@ -273,60 +319,78 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
             <div><dt>Publication</dt><dd data-testid="status-publication">{aside === null ? publicationStatusText(detail.publication) : `Set aside ${formatDay(aside.at)}${aside.byName === null ? '' : ` by ${aside.byName}`}: ${aside.reason}. Not for the published catalogue.`}</dd></div>
             <div><dt>Claims</dt><dd data-testid="status-claims">{claimTotal === 0 ? (isPlatform ? 'None needed on a platform. Claims sit on its components.' : 'No claims yet') : `${String(claimTotal - waiting)} of ${String(claimTotal)} reviewed${waiting > 0 ? `, ${String(waiting)} waiting for review` : ''}`}</dd></div>
             <div><dt>Capabilities</dt><dd data-testid="status-links">{detail.components.length > 0 ? `A platform with ${String(detail.components.length)} component${detail.components.length === 1 ? '' : 's'}. Capabilities are linked on its components.` : linkCount === 0 ? 'No capability linked yet' : `Linked to ${String(linkCount)} capabilit${linkCount === 1 ? 'y' : 'ies'}`}</dd></div>
-            <div><dt>Next</dt><dd data-testid="status-next">{blocked !== '' ? <a href="#publication-section">{blocked}</a> : 'Ready to publish.'}</dd></div>
           </dl>
         )}
       </div>
 
-      <div className={[styles.actions, styles.stickyActions, styles.actionsRow].join(' ')}>
-        <button type="button" onClick={save} disabled={busy || !dirty}>Save product</button>
-        <button type="button" onClick={validate} disabled={busy}>Check it’s ready</button>
+      <div className={styles.nextStrip} data-testid="next-step">
+        <p data-testid="status-next">
+          {detail === null ? 'Next: fill in the details and save the product.'
+            : dirty ? 'Next: save your changes.'
+            : blocked === '' ? 'Next: ready to publish.' : `Next: ${blocked}`}
+        </p>
+        <div className={styles.nextButtons}>
+          {nextAction !== null && <button type="button" className={styles.primaryAction} data-testid="primary-action" onClick={nextAction.run} disabled={busy}>{nextAction.label}</button>}
+          <button type="button" onClick={save} disabled={busy || !dirty}>Save product</button>
+          <button type="button" onClick={validate} disabled={busy}>Check it’s ready</button>
+        </div>
       </div>
       {dirty && <p role="status">Unsaved edits. Save before leaving this product.</p>}
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       {notice !== '' && <p role="status">{notice}</p>}
 
-      <div className={styles.fields}>
-        <label>Product <input value={content.product} onChange={(event) => { updateProduct({ product: event.target.value }); }} /></label>
-        <label>Vendor <input value={content.vendor} onChange={(event) => { updateProduct({ vendor: event.target.value }); }} /></label>
-        <label>Stable code <input value={content.code} onChange={(event) => { updateProduct({ code: event.target.value }); }} placeholder="shopify-plus" /></label>
-        <label>Summary <textarea value={content.summary} onChange={(event) => { updateProduct({ summary: event.target.value }); }} /></label>
+      <ReviewSection id="product-claims" title={`Claims (${String(content.claims.length)})`} hint={claimTotal === 0 ? (isPlatform ? 'None needed on a platform' : 'No claims yet') : waiting > 0 ? `${String(waiting)} of ${String(claimTotal)} waiting for review` : `Done: ${String(claimTotal)} reviewed`} open={opened.claims === true} onToggle={(open) => { setOpened((current) => ({ ...current, 'claims': open })); }}>
+      <p>A claim is dated vendor evidence with an HTTPS source. A catalogue entry needs 1-8 claims (a platform needs none, because its claims sit on its components), and every claim must be reviewed before the product can be published. Anyone with admin rights can review, including the person who entered the claim. Names and dates are recorded and shown to platform admins only.</p>
+      <div className={styles.cards}>
+        {content.claims.map((claim, index) => {
+          const saved = detail?.content.claims.find((candidate) => sameClaimText(candidate, claim));
+          const record = saved === undefined ? undefined : detail?.claimReviews.find((review) => review.position === saved.position);
+          const reviewed = record?.reviewState === 'reviewed';
+          const changed = saved === undefined && claim.statement.trim() !== '' && (detail?.content.claims.some((candidate) => candidate.position === claim.position) ?? false);
+          const notSavedText = changed ? 'Changed since it was saved: it will need review again.' : 'Not saved yet. It is saved as a draft until someone reviews it.';
+          return (
+            <details className={styles.itemCard} key={index} open={record === undefined} data-testid="claim-card">
+              <summary>{claim.statement.trim() === '' ? 'New claim' : claim.statement.slice(0, 70)}{reviewed ? ' · reviewed' : ' · needs review'}</summary>
+              <p role="status" data-testid="claim-status">
+                {record === undefined ? notSavedText : claimStatusText(record)}
+              </p>
+              {sourceChecks !== null && claim.sourceUrl.trim() !== '' && (
+                <p data-testid="claim-link-check">
+                  {(() => { const check = sourceChecks.get(claim.sourceUrl.trim()); return check === undefined ? 'Link not checked yet.' : `Link: ${sourceCheckSentence(check)}`; })()}
+                </p>
+              )}
+              {claimChecks !== null && detail !== null && claim.statement.trim() !== '' && claim.sourceUrl.trim() !== '' && (
+                <p data-testid="claim-ai-check">
+                  {claimCheckSentence(claimChecks.get(claimCheckKey({ productId: detail.product.id, sourceUrl: claim.sourceUrl, statement: claim.statement })))}
+                </p>
+              )}
+              <div className={styles.claimGrid}>
+                <label>Position <input type="number" min={1} value={claim.position} onChange={(event) => { updateClaim(index, { position: Number(event.target.value) }); }} /></label>
+                <label>Kind <select value={claim.kind} onChange={(event) => { updateClaim(index, { kind: event.target.value as typeof claim.kind }); }}>{CLAIM_KINDS.map((kind) => <option key={kind} value={kind}>{kind.replaceAll('_', ' ')}</option>)}</select></label>
+                <label>Source date <input type="date" value={claim.sourceDate} onChange={(event) => { updateClaim(index, { sourceDate: event.target.value }); }} /></label>
+                <UrlField label="Source URL" value={claim.sourceUrl} onChange={(value) => { updateClaim(index, { sourceUrl: value }); }} />
+              </div>
+              <label>Statement <textarea value={claim.statement} onChange={(event) => { updateClaim(index, { statement: event.target.value }); }} /></label>
+              {!reviewed && (
+                <label className={styles.checkLine}>
+                  <input type="checkbox" checked={claim.review === true} onChange={(event) => { updateClaim(index, { review: event.target.checked }); }} />{' '}
+                  I have checked this claim against its source: mark it reviewed by me when I save
+                </label>
+              )}
+              {record !== undefined && !reviewed && !dirty && (
+                <button type="button" onClick={() => { markReviewed(record.claimId); }} disabled={busy} data-testid="mark-reviewed">Mark reviewed by me</button>
+              )}
+              <button type="button" onClick={() => { updateProduct({ claims: content.claims.filter((_, position) => position !== index) }); }} disabled={busy}>Remove claim</button>
+            </details>
+          );
+        })}
       </div>
+      <div className={styles.actions}>
+        <button type="button" onClick={addClaim} disabled={busy}>Add claim</button>
+      </div>
+      </ReviewSection>
 
-      <h2>Platform and components</h2>
-      {(detail?.components.length ?? 0) > 0 ? (
-        <div data-testid="product-components">
-          <p>This product is a platform. Its components are listed below. Link capabilities on the components, not on the platform.</p>
-          <ul>
-            {detail?.components.map((component) => (
-              <li key={component.id}><Link to={`${BASE}/products/${component.id}`}>{component.product}</Link></li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <div className={styles.partOf}>
-          <label htmlFor="part-of-select">Part of</label>
-          <select id="part-of-select" value={content.partOfProductId ?? ''} onChange={(event) => { updateProduct({ partOfProductId: event.target.value === '' ? null : event.target.value }); }} data-testid="part-of-select">
-            <option value="">Not part of another product</option>
-            {platformChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.product} ({choice.vendor})</option>)}
-          </select>
-        </div>
-      )}
-      {(detail?.components.length ?? 0) === 0 && detail?.partOf != null && content.partOfProductId === detail.partOf.id && (
-        <p data-testid="part-of-note">A component of <Link to={`${BASE}/products/${detail.partOf.id}`}>{detail.partOf.product}</Link>.</p>
-      )}
-
-      {detail !== null && detail.partOf === null && (
-        <CatalogueFindComponents
-          platform={{ id: detail.product.id, product: detail.product.product, vendor: detail.product.vendor }}
-          knownComponents={detail.components.map((c) => c.product)}
-          disabled={dirty || busy}
-          autoRun={findNow}
-          onChanged={() => { void readCatalogueProduct(supabase, detail.product.id).then((next) => { setDetail(next); setContent(next.content); }, () => undefined); }}
-        />
-      )}
-
-      <h2>Capability links ({content.capabilities.length + (content.generalCapabilities ?? []).length})</h2>
+      <ReviewSection id="product-links" title={`Capability links (${String(linkCount)})`} hint={isPlatform ? 'Carried by its components' : linkCount === 0 ? 'None yet' : `Done: linked to ${String(linkCount)}`} open={opened.links === true} onToggle={(open) => { setOpened((current) => ({ ...current, 'links': open })); }}>
       <p>A shared capability is the same in every sector, so one link covers them all and survives new versions of any set. A sector capability belongs to one sector&apos;s set; it carries over to that sector&apos;s newer versions by its code.</p>
 
       <h3>Shared capability (every sector)</h3>
@@ -407,17 +471,58 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
         {content.capabilities.length === 0 && <p>No sector capability links yet. A catalogue entry needs 1-10 links that apply to its pinned set, counting shared capabilities.</p>}
       </div>
 
-      <h2 id="publication-section">Publication</h2>
+      </ReviewSection>
+
+      <ReviewSection id="product-details" title="Details" hint={`${content.vendor} · ${content.code}`} open={opened.details === true} onToggle={(open) => { setOpened((current) => ({ ...current, 'details': open })); }}>
+      <div className={styles.fields}>
+        <label>Product <input value={content.product} onChange={(event) => { updateProduct({ product: event.target.value }); }} /></label>
+        <label>Vendor <input value={content.vendor} onChange={(event) => { updateProduct({ vendor: event.target.value }); }} /></label>
+        <label>Stable code <input value={content.code} onChange={(event) => { updateProduct({ code: event.target.value }); }} placeholder="shopify-plus" /></label>
+        <label>Summary <textarea value={content.summary} onChange={(event) => { updateProduct({ summary: event.target.value }); }} /></label>
+      </div>
+
+      </ReviewSection>
+
+      <ReviewSection id="product-platform" title="Platform and components" hint={isPlatform ? `A platform with ${String(detail?.components.length ?? 0)} component${detail?.components.length === 1 ? '' : 's'}` : detail?.partOf != null ? `Part of ${detail.partOf.product}` : 'Not part of a platform'} open={opened.platform === true} onToggle={(open) => { setOpened((current) => ({ ...current, 'platform': open })); }}>
+      {(detail?.components.length ?? 0) > 0 ? (
+        <div data-testid="product-components">
+          <p>This product is a platform. Its components are listed below. Link capabilities on the components, not on the platform.</p>
+          <ul>
+            {detail?.components.map((component) => (
+              <li key={component.id}><Link to={`${BASE}/products/${component.id}`}>{component.product}</Link></li>
+            ))}
+          </ul>
+        </div>
+      ) : (
+        <div className={styles.partOf}>
+          <label htmlFor="part-of-select">Part of</label>
+          <select id="part-of-select" value={content.partOfProductId ?? ''} onChange={(event) => { updateProduct({ partOfProductId: event.target.value === '' ? null : event.target.value }); }} data-testid="part-of-select">
+            <option value="">Not part of another product</option>
+            {platformChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.product} ({choice.vendor})</option>)}
+          </select>
+        </div>
+      )}
+      {(detail?.components.length ?? 0) === 0 && detail?.partOf != null && content.partOfProductId === detail.partOf.id && (
+        <p data-testid="part-of-note">A component of <Link to={`${BASE}/products/${detail.partOf.id}`}>{detail.partOf.product}</Link>.</p>
+      )}
+
+      {detail !== null && detail.partOf === null && (
+        <CatalogueFindComponents
+          platform={{ id: detail.product.id, product: detail.product.product, vendor: detail.product.vendor }}
+          knownComponents={detail.components.map((c) => c.product)}
+          disabled={dirty || busy}
+          autoRun={findNow}
+          onChanged={() => { void readCatalogueProduct(supabase, detail.product.id).then((next) => { setDetail(next); setContent(next.content); }, () => undefined); }}
+        />
+      )}
+
+      </ReviewSection>
+
+      <ReviewSection id="product-more" title="Set aside, withdraw and history" hint={aside !== null ? 'Set aside' : published ? 'Withdraw from users' : 'Set aside (don’t publish)'} open={opened.more === true} onToggle={(open) => { setOpened((current) => ({ ...current, 'more': open })); }}>
       <p data-testid="publication-status">{publicationStatusText(detail?.publication ?? null)}</p>
       {detail !== null && (() => {
         return (
           <>
-            {blocked !== '' && <p role="status" data-testid="publish-blocked">{blocked}</p>}
-            <div className={styles.actions}>
-              <button type="button" onClick={publish} disabled={busy || blocked !== ''}>
-                {detail.publication?.withdrawnAt == null ? 'Publish product' : 'Publish new revision'}
-              </button>
-            </div>
             {aside !== null && (
               <div className={styles.actions}>
                 <button type="button" onClick={bringBack} disabled={busy} data-testid="bring-back">Bring back</button>
@@ -440,52 +545,8 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
       })()}
       {detail === null && <p>Save the product first. Publishing needs every claim reviewed and at least one capability link.</p>}
 
-      <h2>Claims ({content.claims.length})</h2>
-      <p>A claim is dated vendor evidence with an HTTPS source. A catalogue entry needs 1-8 claims (a platform needs none, because its claims sit on its components), and every claim must be reviewed before the product can be published. Anyone with admin rights can review, including the person who entered the claim. Names and dates are recorded and shown to platform admins only.</p>
-      <div className={styles.cards}>
-        {content.claims.map((claim, index) => {
-          const saved = detail?.content.claims.find((candidate) => sameClaimText(candidate, claim));
-          const record = saved === undefined ? undefined : detail?.claimReviews.find((review) => review.position === saved.position);
-          const reviewed = record?.reviewState === 'reviewed';
-          const changed = saved === undefined && claim.statement.trim() !== '' && (detail?.content.claims.some((candidate) => candidate.position === claim.position) ?? false);
-          const notSavedText = changed ? 'Changed since it was saved: it will need review again.' : 'Not saved yet. It is saved as a draft until someone reviews it.';
-          return (
-            <details className={styles.itemCard} key={index} open={record === undefined}>
-              <summary>{claim.statement.trim() === '' ? 'New claim' : claim.statement.slice(0, 70)}{reviewed ? ' · reviewed' : ' · needs review'}</summary>
-              <p role="status" data-testid="claim-status">
-                {record === undefined ? notSavedText : claimStatusText(record)}
-              </p>
-              {sourceChecks !== null && claim.sourceUrl.trim() !== '' && (
-                <p data-testid="claim-link-check">
-                  {(() => { const check = sourceChecks.get(claim.sourceUrl.trim()); return check === undefined ? 'Link not checked yet.' : `Link: ${sourceCheckSentence(check)}`; })()}
-                </p>
-              )}
-              {claimChecks !== null && detail !== null && claim.statement.trim() !== '' && claim.sourceUrl.trim() !== '' && (
-                <p data-testid="claim-ai-check">
-                  {claimCheckSentence(claimChecks.get(claimCheckKey({ productId: detail.product.id, sourceUrl: claim.sourceUrl, statement: claim.statement })))}
-                </p>
-              )}
-              <div className={styles.claimGrid}>
-                <label>Position <input type="number" min={1} value={claim.position} onChange={(event) => { updateClaim(index, { position: Number(event.target.value) }); }} /></label>
-                <label>Kind <select value={claim.kind} onChange={(event) => { updateClaim(index, { kind: event.target.value as typeof claim.kind }); }}>{CLAIM_KINDS.map((kind) => <option key={kind} value={kind}>{kind.replaceAll('_', ' ')}</option>)}</select></label>
-                <label>Source date <input type="date" value={claim.sourceDate} onChange={(event) => { updateClaim(index, { sourceDate: event.target.value }); }} /></label>
-                <UrlField label="Source URL" value={claim.sourceUrl} onChange={(value) => { updateClaim(index, { sourceUrl: value }); }} />
-              </div>
-              <label>Statement <textarea value={claim.statement} onChange={(event) => { updateClaim(index, { statement: event.target.value }); }} /></label>
-              {!reviewed && (
-                <label className={styles.checkLine}>
-                  <input type="checkbox" checked={claim.review === true} onChange={(event) => { updateClaim(index, { review: event.target.checked }); }} />{' '}
-                  I have checked this claim against its source: mark it reviewed by me when I save
-                </label>
-              )}
-              <button type="button" onClick={() => { updateProduct({ claims: content.claims.filter((_, position) => position !== index) }); }} disabled={busy}>Remove claim</button>
-            </details>
-          );
-        })}
-      </div>
-      <div className={styles.actions}>
-        <button type="button" onClick={addClaim} disabled={busy}>Add claim</button>
-      </div>
+      </ReviewSection>
+
       {issues && <div className={styles.review} role="status"><h2>Product validation</h2>{issues.length ? <ul>{issues.map((issue, index) => <li key={index}>{issue}</li>)}</ul> : <p>Product details are valid.</p>}</div>}
     </div>
   );
