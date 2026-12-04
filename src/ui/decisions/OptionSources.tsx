@@ -5,6 +5,7 @@ import { MakeProductOption, type MakeProductOptionProps } from './MakeProductOpt
 import { ProductInModelNote } from './ProductInModelNote';
 import type { ModelElementName } from './productInModel';
 import styles from './OptionSources.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 function standingText(source: OptionCatalogueSource): string {
   switch (source.standing) {
@@ -54,9 +55,9 @@ export function OptionSources({ sources, makeOption, modelElements = [] }: { sou
                   <ul className={styles.claims}>
                     {source.claims.map((claim) => (
                       <li key={String(claim.position)}>
-                        <a href={claim.sourceUrl} target="_blank" rel="noreferrer">
+                        <ExternalLink href={claim.sourceUrl}>
                           {claim.statement}
-                        </a>
+                        </ExternalLink>
                         <Text as="span" size="xs" tone="muted">
                           {' '}
                           — source dated {claim.sourceDate}
@@ -74,11 +75,11 @@ export function OptionSources({ sources, makeOption, modelElements = [] }: { sou
                 </>
               ) : (
                 <>
-                  <a href={source.url} target="_blank" rel="noreferrer">
+                  <ExternalLink href={source.url}>
                     <Text as="p" size="sm">
                       {source.title}
                     </Text>
-                  </a>
+                  </ExternalLink>
                   <Text as="p" size="xs" tone="muted">
                     {source.publisher ?? 'Web page'} · retrieved {source.retrievedAt.slice(0, 10)}
                     {source.checkedAt !== null ? ` · checked by a person on ${source.checkedAt.slice(0, 10)}` : ' · not checked'}

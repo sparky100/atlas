@@ -7,6 +7,7 @@ import { supabase } from '../supabaseClient';
 import { formatDay } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 /**
  * The "Claims" section of Waiting for review (step 5b-1). It asks the claim
@@ -143,7 +144,7 @@ export function CatalogueClaimChecks({ part, onRunRecorded, onCount }: { part: '
             <strong>{check.model === null ? 'Not checked' : claimCheckVerdictLabel(check.verdict)}</strong>: {claim.statement}
           </p>
           <small>
-            <Link to={`/platform-admin/catalogue/products/${claim.productId}`}>{claim.product}</Link> ({claim.vendor}) · <a href={claim.sourceUrl} target="_blank" rel="noopener noreferrer">open the source</a>
+            <Link to={`/platform-admin/catalogue/products/${claim.productId}`}>{claim.product}</Link> ({claim.vendor}) · <ExternalLink href={claim.sourceUrl}>open the source</ExternalLink>
           </small>
           {check.quote !== null && <small data-testid="claim-check-quote">The page says: “{check.quote}”</small>}
           {check.note !== null && <small>{check.note}</small>}

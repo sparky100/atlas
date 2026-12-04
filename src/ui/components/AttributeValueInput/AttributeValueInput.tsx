@@ -1,6 +1,7 @@
 import type { AttributeFieldSchema } from '../../../contracts/attributeSchema';
 import type { DraftValue } from '../../elements/useElementEditor';
 import styles from './AttributeValueInput.module.css';
+import { UrlField } from '../UrlField/UrlField';
 
 export interface AttributeValueInputProps {
   id: string;
@@ -106,17 +107,9 @@ export function AttributeValueInput({ id, field, value, onChange, invalid, descr
 
   if (field.kind === 'link') {
     return (
-      <input
-        id={id}
-        type="url"
-        className={styles.input}
-        value={stringValue}
-        onChange={(e) => {
-          onChange(e.target.value);
-        }}
-        aria-invalid={invalid}
-        aria-describedby={describedBy}
-        aria-label={ariaLabel}
+      <UrlField
+        id={id} inputClassName={styles.input} value={stringValue} onChange={onChange}
+        ariaInvalid={invalid} ariaDescribedBy={describedBy} ariaLabel={ariaLabel}
       />
     );
   }

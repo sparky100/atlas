@@ -6,6 +6,7 @@ import { useAuth } from '../auth/useAuth';
 import { Button } from '../components/Button/Button';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
+import { UrlField } from '../components/UrlField/UrlField';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
 import styles from './ProfileView.module.css';
@@ -125,16 +126,7 @@ export function ProfileView({ profile, userId, onSaved }: ProfileViewProps) {
               Avatar URL
             </Text>
           </label>
-          <input
-            id={avatarUrlId}
-            className={styles.input}
-            type="url"
-            placeholder="https://…"
-            value={avatarUrl}
-            onChange={(e) => {
-              setAvatarUrl(e.target.value);
-            }}
-          />
+          <UrlField id={avatarUrlId} inputClassName={styles.input} placeholder="https://…" value={avatarUrl} onChange={setAvatarUrl} />
 
           <Text as="p" tone="muted" size="sm">
             Email: {email ?? '—'}

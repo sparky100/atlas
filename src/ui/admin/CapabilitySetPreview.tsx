@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { CapabilityMapContent } from '../../contracts/capabilityMapContent';
 import { treeOrder } from './capabilitySetTree';
 import styles from './CapabilitySetAdmin.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface CapabilitySetPreviewProps {
   content: CapabilityMapContent;
@@ -91,7 +92,7 @@ export function CapabilitySetPreview({ content, code, onSelectCode, filter, onFi
         <ul>
           {content.sources.map((source, index) => (
             <li key={index}>
-              {source.url !== '' ? <a href={source.url} target="_blank" rel="noreferrer">{source.citation}</a> : source.citation}
+              {source.url !== '' ? <ExternalLink href={source.url}>{source.citation}</ExternalLink> : source.citation}
               {' · reviewed '}{source.reviewedAt}
             </li>
           ))}

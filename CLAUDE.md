@@ -82,7 +82,7 @@ Atlas is for business users as well as architects. Every feature must help a per
 
 **Where it is written down.** The full vision and the delivery plan are kept outside this public repository (the vision stays private until Simon says otherwise). Ask Simon for them before work on a new phase. Keep the plan updated after each PR, and keep the vision current whenever a decision changes direction. A change that does not fit the vision is raised, not merged.
 
-**The 12 UX and delivery rules (Simon, 2026-11-19).**
+**The 13 UX and delivery rules (Simon, 2026-11-19).**
 
 1. Define the user task before implementing: who, where they start, what they want, what success is, with a realistic example.
 2. Inspect the existing journey: entry points, screens, permissions, actions, what comes before and after. Reuse existing patterns.
@@ -96,6 +96,7 @@ Atlas is for business users as well as architects. Every feature must help a per
 10. Separate functional evidence from usability evidence. Automated tests do not show discoverability or comprehension, and mocked AI tests do not show real AI quality.
 11. Report completion against the task: what the user can now complete, what was tested, what is manual or missing. Say implemented, merged, deployed and accepted separately. Update the plan and user guide.
 12. Treat repeated UX corrections as a signal to review the whole journey before adding another local fix.
+13. Web addresses must be easily clickable (Simon, 2026-12-04). Any address shown to a person, including in a form box, opens in a new tab. Use `ExternalLink` to show one and `UrlField` to ask for one; never write your own `target="_blank"` link or `type="url"` box. `src/tools/clickableAddresses.test.ts` fails if you do.
 
 ## Code layout
 

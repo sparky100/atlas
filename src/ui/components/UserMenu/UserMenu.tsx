@@ -10,6 +10,7 @@ import { Text } from '../Text/Text';
 import { ThemeDensityToggle } from '../ThemeDensityToggle/ThemeDensityToggle';
 import { headerDisplayName, headerInitials } from './headerIdentity';
 import styles from './UserMenu.module.css';
+import { ExternalLink } from '../ExternalLink/ExternalLink';
 
 type OpenMenu = 'settings' | 'account' | null;
 
@@ -126,16 +127,16 @@ export function UserMenu() {
             </Link>
           )}
           {/* AGPL section 13: offer the source to network users (src/ui/licence.ts). */}
-          <a href={SOURCE_CODE_URL} className={styles.profileLink} target="_blank" rel="noopener noreferrer">
+          <ExternalLink href={SOURCE_CODE_URL} className={styles.profileLink}>
             <Text as="span" size="sm">
               Source code
             </Text>
-          </a>
-          <a href={LICENCE_URL} className={styles.profileLink} target="_blank" rel="noopener noreferrer">
+          </ExternalLink>
+          <ExternalLink href={LICENCE_URL} className={styles.profileLink}>
             <Text as="span" size="sm">
               Licence (AGPL-3.0)
             </Text>
-          </a>
+          </ExternalLink>
           {/* Sprint F7 item 2: this device only — the profile page's own "Sign out everywhere" is the explicit, heavier action (`{scope:'global'}`); this one previously had no scope at all, which supabase-js v2 defaults to 'global' — narrowing it to 'local' is the actual behaviour change this decision makes, not just a label. */}
           <Button
             variant="ghost"

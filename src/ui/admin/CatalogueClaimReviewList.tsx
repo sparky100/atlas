@@ -9,6 +9,7 @@ import { supabase } from '../supabaseClient';
 import { errorText } from './adminErrorText';
 import { claimDraftedText, formatDay } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 const PAGE = 25;
 const ORIGIN_LABEL: Record<ClaimOrigin, string> = { imported: 'loaded from a file', researcher: 'found by the Researcher', person: 'entered by a person' };
@@ -151,7 +152,7 @@ export function CatalogueClaimReviewList({ claims, total, onChanged }: { claims:
                 <span>{claim.statement}</span>
               </label>
               <small>
-                Source: {href === null ? claim.sourceUrl : <a href={href} target="_blank" rel="noopener noreferrer">{addressText(href)} ↗</a>} · dated {claim.sourceDate} · {claimDraftedText(claim.origin, claim.draftedByName, claim.draftedAt)}
+                Source: {href === null ? claim.sourceUrl : <ExternalLink href={href}>{addressText(href)} ↗</ExternalLink>} · dated {claim.sourceDate} · {claimDraftedText(claim.origin, claim.draftedByName, claim.draftedAt)}
               </small>
               <small data-testid="review-claim-ai">{aiText(checkFor(claim, checks))}</small>
               <div className={styles.actions}>
