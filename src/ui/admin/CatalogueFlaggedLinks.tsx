@@ -5,6 +5,7 @@ import { checkClaims, keepSourceLink, recheckSourceLink, replaceClaimSource, sav
 import { CLAIM_CHECK_MAX_CLAIMS } from '../../tools/catalogueClaimCheck';
 import { isKept, KEEP_FOR_NOW_DAYS, KEEP_OLD_ADDRESS_DAYS, movedLinkIsSameSite } from '../../tools/catalogueResultActions';
 import { supabase } from '../supabaseClient';
+import { UrlField } from '../components/UrlField/UrlField';
 import { formatDay } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
@@ -193,9 +194,7 @@ export function CatalogueFlaggedLinks({ flagged, onChanged, onClaimsChecked }: {
                     </div>
                     {replacing === item.check.url && (
                       <div className={styles.replaceForm}>
-                        <label>New address
-                          <input type="url" value={replacement} onChange={(event) => { setReplacement(event.target.value); }} placeholder="https://" />
-                        </label>
+                        <UrlField label="New address" value={replacement} onChange={setReplacement} placeholder="https://" />
                         <button type="button" disabled={busy !== null || replacement.trim() === ''} onClick={() => { void replaceAddress(item); }}>Check it and use it</button>
                       </div>
                     )}

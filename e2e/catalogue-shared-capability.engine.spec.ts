@@ -688,7 +688,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByLabel('Find a product').fill(platformName);
     await expect(page.getByTestId('section-products-needs_review')).toContainText(`${platformName} Billing`);
     await expect(page.getByTestId('section-products-needs_review')).toContainText('2 claims to review · no capability link');
-    await expect(page.getByTestId('section-products-missing')).toContainText('no published component yet');
+    await expect(page.getByTestId('section-products-missing')).toContainText('publish one of its components first');
     await expect(page.getByTestId('section-products-ready-count')).toHaveText('0');
     // The platform has no claims, so it counts as added that day; the modules count as entered by this person.
     const { data: claimRow }: { data: { drafted_by_name: string | null } | null } = await createServiceRoleClient(loadEnv())

@@ -25,6 +25,7 @@ import {
   validateCatalogueProduct,
   type CatalogueProductDetail,
 } from '../../db/catalogueAdmin';
+import { UrlField } from '../components/UrlField/UrlField';
 import { Loading } from '../components/Loading/Loading';
 import { Text } from '../components/Text/Text';
 import { useUnsavedChanges } from '../routes/platformAdmin/unsavedChanges';
@@ -248,6 +249,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     : aside !== null ? 'This product is set aside. Bring it back before publishing it.'
     : dirty ? 'Save your changes first.'
     : waiting > 0 ? `${String(waiting)} claim${waiting === 1 ? ' is' : 's are'} waiting for review. Review ${waiting === 1 ? 'it' : 'them'} before publishing.`
+    : detail.claimReviews.length === 0 && isPlatform && detail.publishedComponentCount === 0 ? 'Publish one of its components first. A platform with no claims of its own is published once a component is.'
     : (detail.claimReviews.length === 0 && !isPlatform) || detail.claimReviews.length > 8 ? 'A published product needs 1 to 8 claims.'
     : linkCount === 0 && detail.components.length === 0 ? 'Add at least one capability link before publishing, or make this the platform of products that have them.'
     : upToDate ? 'This revision is already published.' : '';
@@ -467,7 +469,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
                 <label>Position <input type="number" min={1} value={claim.position} onChange={(event) => { updateClaim(index, { position: Number(event.target.value) }); }} /></label>
                 <label>Kind <select value={claim.kind} onChange={(event) => { updateClaim(index, { kind: event.target.value as typeof claim.kind }); }}>{CLAIM_KINDS.map((kind) => <option key={kind} value={kind}>{kind.replaceAll('_', ' ')}</option>)}</select></label>
                 <label>Source date <input type="date" value={claim.sourceDate} onChange={(event) => { updateClaim(index, { sourceDate: event.target.value }); }} /></label>
-                <label>Source URL <input type="url" value={claim.sourceUrl} onChange={(event) => { updateClaim(index, { sourceUrl: event.target.value }); }} /></label>
+                <UrlField label="Source URL" value={claim.sourceUrl} onChange={(value) => { updateClaim(index, { sourceUrl: value }); }} />
               </div>
               <label>Statement <textarea value={claim.statement} onChange={(event) => { updateClaim(index, { statement: event.target.value }); }} /></label>
               {!reviewed && (
