@@ -1512,6 +1512,38 @@ export async function acceptLinkProposals(
   return { accepted, failed };
 }
 
+/**
+ * Accept links to shared (general) capabilities: each product gets them as an
+ * edit through the one guarded save, like sector links. One save per product; a
+ * product that fails is skipped and named.
+ */
+export async function acceptGeneralLinks(
+  client: Client,
+  links: readonly { productId: UUID; product: string; capabilityId: UUID; howItSupports: string }[],
+): Promise<{ accepted: { productId: string; capabilityId: string }[]; failed: { product: string; message: string }[] }> {
+  const byProduct = new Map<string, typeof links[number][]>();
+  for (const link of links) byProduct.set(link.productId, [...(byProduct.get(link.productId) ?? []), link]);
+  const accepted: { productId: string; capabilityId: string }[] = [];
+  const failed: { product: string; message: string }[] = [];
+  for (const [productId, list] of byProduct) {
+    const first = list[0];
+    if (first === undefined) continue;
+    try {
+      const detail = await readCatalogueProduct(client, productId);
+      const have = new Set((detail.content.generalCapabilities ?? []).map((link) => link.capabilityId));
+      const added = list.filter((link) => !have.has(link.capabilityId));
+      await saveCatalogueProduct(client, productId, detail.product.edit_revision, {
+        ...detail.content,
+        generalCapabilities: [...(detail.content.generalCapabilities ?? []), ...added.map((link) => ({ capabilityId: link.capabilityId, howItSupports: link.howItSupports.slice(0, 300) }))],
+      });
+      accepted.push(...list.map((link) => ({ productId, capabilityId: link.capabilityId })));
+    } catch (cause) {
+      failed.push({ product: first.product, message: cause instanceof Error ? cause.message : String(cause) });
+    }
+  }
+  return { accepted, failed };
+}
+
 /** Tokens product discovery has used since midnight UTC, from the run record. */
 export async function findTokensUsedToday(client: Client): Promise<number> {
   const midnight = new Date();
