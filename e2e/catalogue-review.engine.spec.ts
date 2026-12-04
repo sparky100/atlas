@@ -62,7 +62,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Save product' }).click();
     await expect(page.getByText(/Product saved/)).toBeVisible();
 
-    // A saved product is renamed from the header, without opening Details.
+    // The summary is always shown under the title; a saved product is renamed from the header, without opening Details.
+    await expect(page.getByTestId('product-summary')).toContainText('A product used to check claim review.');
     await page.getByRole('button', { name: 'Rename' }).click();
     await page.getByLabel('Product name').fill(`Review test ${suffix} renamed`);
     await page.getByRole('button', { name: 'Done' }).click();

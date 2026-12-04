@@ -139,3 +139,6 @@
 .renameRow { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-2); }
 .renameRow label { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1 1 14rem; }
 .renameRow input { width: 100%; font: inherit; padding: var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.renameWide { flex: 1 1 100%; }
+.renameRow textarea { width: 100%; min-height: 5rem; font: inherit; padding: var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
+.summaryText { margin: var(--space-2) 0 0; max-width: 70ch; color: var(--text); }
