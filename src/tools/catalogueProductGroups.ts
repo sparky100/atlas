@@ -26,7 +26,7 @@ export function missingParts(product: GroupInput): string[] {
   const out: string[] = [];
   if (product.componentCount > 0) {
     // A platform carries no claims of its own: it publishes once one of its components is. If it does carry claims, they count as for any product.
-    if (product.claimCount === 0 && product.publishedComponentCount === 0) out.push('no published component yet');
+    if (product.claimCount === 0 && product.publishedComponentCount === 0) out.push('publish one of its components first');
     return out;
   }
   if (product.claimCount === 0) out.push('no claim');

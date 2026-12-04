@@ -116,6 +116,8 @@ export interface CatalogueProductDetail {
   partOf: { id: string; product: string } | null;
   /** The products that are part of this one. */
   components: { id: string; product: string }[];
+  /** How many of those components are published now (a platform with no claims of its own publishes once one is). */
+  publishedComponentCount: number;
 }
 
 interface RevisionRow {
@@ -231,10 +233,11 @@ export async function readCatalogueProduct(client: Client, productId: UUID): Pro
     client.from('catalogue_product_revisions')
       .select('revision,product_edit_revision,published_by_name,published_at,withdrawn_at,withdrawn_reason,withdrawn_by_name')
       .eq('product_id', productId).order('revision', { ascending: false }).limit(1).maybeSingle(),
-    client.from('catalogue_products').select('id,product').eq('part_of_product_id', productId).order('product'),
+    client.from('catalogue_products').select('id,product,catalogue_product_revisions(revision,withdrawn_at)').eq('part_of_product_id', productId).order('product'),
   ]);
   if (componentRows.error) throw new Error(`readCatalogueProduct: ${componentRows.error.message}`);
   const mergedIds = new Set((await listProductMerges(client)).map((merge) => merge.mergedProductId));
+  const components = (componentRows.data as { id: string; product: string; catalogue_product_revisions: { revision: number; withdrawn_at: string | null }[] }[]).filter((component) => !mergedIds.has(component.id));
   if (revision.error) throw new Error(`readCatalogueProduct: ${revision.error.message}`);
   if (product.error) throw new Error(`readCatalogueProduct: ${product.error.message}`);
   if (shared.error) throw new Error(`readCatalogueProduct: ${shared.error.message}`);
@@ -295,7 +298,11 @@ export async function readCatalogueProduct(client: Client, productId: UUID): Pro
     publication: revision.data ? publicationState(revision.data, row.edit_revision) : null,
     partOf,
     // A product merged into another is a record, not a component, so it is left out here as it is in the list.
-    components: componentRows.data.filter((component: { id: string }) => !mergedIds.has(component.id)),
+    components: components.map(({ id, product }) => ({ id, product })),
+    publishedComponentCount: components.filter((component) => {
+      const latest = [...component.catalogue_product_revisions].sort((a, b) => b.revision - a.revision)[0];
+      return latest?.withdrawn_at === null;
+    }).length,
   };
 }
 

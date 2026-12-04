@@ -1,4 +1,11 @@
 .page { display: flex; flex-direction: column; gap: var(--space-3); }
+/* Headings and paragraphs in a flex column keep their browser margins on top of the gap, which doubled the space between blocks. */
+.page > h2, .page > h3 { margin: var(--space-3) 0 0; }
+.page > p { margin: 0; }
+/* The product editor is a form: keep its fields to a readable width on a wide screen. */
+.editorPage { max-width: 72rem; }
+/* A button in a form grid keeps its own width instead of stretching across the column, so it still reads as a button. */
+.linkForm > button { justify-self: start; padding-inline: var(--space-4); }
 .backLink { align-self: flex-start; font-size: var(--text-sm-size); }
 .stickyActions { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: var(--space-2) 0; }
 .productList { display: flex; flex-direction: column; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); }
@@ -115,5 +122,5 @@
 .statusPanel dt { color: var(--text-muted); font-size: var(--text-sm-size); }
 .statusPanel dd { margin: 0; font-weight: 600; }
 .actionsRow { flex-direction: row !important; align-items: center; }
-.actionsRow button { width: auto !important; flex: 1 1 0; min-height: 44px; }
+.actionsRow button { width: auto !important; flex: 0 0 auto; min-height: 44px; padding-inline: var(--space-4); }
 .prompt { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-raised); padding: var(--space-2); border-radius: var(--radius-sm); font-size: var(--text-sm-size); }

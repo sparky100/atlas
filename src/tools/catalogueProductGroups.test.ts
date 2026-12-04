@@ -17,7 +17,7 @@ describe('productGroup', () => {
   });
   it('treats a platform with no claims as ready once one of its components is published, like the publish rule', () => {
     expect(productGroup({ ...base, claimCount: 0, capabilityCount: 0, componentCount: 3 })).toBe('missing');
-    expect(missingParts({ ...base, claimCount: 0, capabilityCount: 0, componentCount: 3 })).toEqual(['no published component yet']);
+    expect(missingParts({ ...base, claimCount: 0, capabilityCount: 0, componentCount: 3 })).toEqual(['publish one of its components first']);
     expect(productGroup({ ...base, claimCount: 0, capabilityCount: 0, componentCount: 3, publishedComponentCount: 1 })).toBe('ready');
   });
   it('names what is missing', () => {
