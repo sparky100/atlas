@@ -19,6 +19,8 @@ import { memberEventSentence } from './memberEventFormat';
 import { canManageOrgSettings } from './roleGates';
 import { useInvites } from './useInvites';
 import { useMemberEvents } from './useMemberEvents';
+import { useOrgAccessEvents } from './useOrgAccessEvents';
+import { accessEventSentence } from '../../contracts/accessRevocation';
 import { useMembers } from './useMembers';
 import { useOrganisationSettings } from './useOrganisationSettings';
 import styles from './OrganisationSettingsView.module.css';
@@ -47,6 +49,7 @@ export function OrganisationSettingsView({ organisation, role, userId, onChanged
   const { status, error, update, remove, updateReviewPeriod, updateStaleThreshold } = useOrganisationSettings(organisation.id, onChanged);
   const { members, loading: membersLoading, error: membersError, changeRole, remove: removeMemberRow } = useMembers(organisation.id);
   const { invites, error: invitesError, create: createInviteRow, revoke: revokeInviteRow, resend: resendInviteRow } = useInvites(organisation.id, userId);
+  const platformAccessEvents = useOrgAccessEvents(canManage ? organisation.id : null);
   const { events: memberEvents, profilesById: memberEventProfiles, loading: memberEventsLoading, error: memberEventsError } = useMemberEvents(canManage ? organisation.id : null);
   const [name, setName] = useState(organisation.name);
   const [slug, setSlug] = useState(organisation.slug);
@@ -473,7 +476,7 @@ export function OrganisationSettingsView({ organisation, role, userId, onChanged
         </SettingsSection>
       )}
 
-      {canManage && (memberEventsLoading || memberEvents.length > 0 || memberEventsError !== null) && (
+      {canManage && (memberEventsLoading || memberEvents.length > 0 || memberEventsError !== null || platformAccessEvents.length > 0) && (
           <SettingsSection id="audit" title="Membership audit">
             {memberEventsError !== null && <Text as="p">{memberEventsError}</Text>}
             {memberEvents.length > 0 && (
@@ -495,6 +498,25 @@ export function OrganisationSettingsView({ organisation, role, userId, onChanged
                   );
                 })}
               </ul>
+            )}
+            {platformAccessEvents.length > 0 && (
+              <>
+                <Text as="h3" size="sm">
+                  Access changed by the platform administrator
+                </Text>
+                <ul className={styles.memberList}>
+                  {platformAccessEvents.map((event) => (
+                    <li key={event.id} className={styles.memberRow}>
+                      <Text as="span">
+                        {event.userName ?? event.userEmail ?? 'Someone'}: {accessEventSentence(event)} Reason: {event.reason}
+                      </Text>
+                      <Text as="span" tone="muted" size="sm">
+                        {formatDate(event.createdAt)}
+                      </Text>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </SettingsSection>
       )}

@@ -23,6 +23,8 @@ export function authErrorMessage(rawMessage: string): string {
   const lower = rawMessage.toLowerCase();
 
   if (lower.includes('invalid login credentials')) return "That email or password doesn't match an account.";
+  // GoTrue's wording for a banned account ("User is banned"): set by a platform admin stopping sign-in.
+  if (lower.includes('user is banned') || lower.includes('user_banned')) return 'Your access to Atlas has been stopped. Contact your organisation\'s owner or the platform administrator.';
   if (lower.includes('already registered')) return 'An account already exists for that email — sign in instead.';
   if (lower.includes('email not confirmed')) return 'Confirm your email first — check your inbox for the link, then sign in.';
   // GoTrue's own over_email_send_rate_limit / per-user frequency wording: "For security purposes, you can only request this after N seconds."
