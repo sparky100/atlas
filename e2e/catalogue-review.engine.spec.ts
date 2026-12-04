@@ -62,6 +62,13 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Save product' }).click();
     await expect(page.getByText(/Product saved/)).toBeVisible();
 
+    // A saved product is renamed from the header, without opening Details.
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByLabel('Product name').fill(`Review test ${suffix} renamed`);
+    await page.getByRole('button', { name: 'Done' }).click();
+    await page.getByRole('button', { name: 'Save product' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Review test ${suffix} renamed`);
+
     // Saved but not reviewed: the claim says so, with who drafted it.
     await expect(page.getByTestId('claim-status')).toContainText('Waiting for review');
     await expect(page.getByTestId('claim-status')).toContainText('Entered by');

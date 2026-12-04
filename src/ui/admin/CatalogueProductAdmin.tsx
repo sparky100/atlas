@@ -141,6 +141,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     finally { setBusy(false); }
   };
 
+  const [renaming, setRenaming] = useState(false);
   const updateProduct = (patch: Partial<CatalogueProductContent>) => {
     setContent((current) => (current === null ? current : { ...current, ...patch }));
     setIssues(null);
@@ -304,10 +305,21 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   return (
     <div className={[styles.page, styles.editorPage].join(' ')} data-testid="catalogue-product-admin">
       <Link to={BASE} className={styles.backLink} onClick={leave}>← Product catalogue</Link>
-      <div>
-        <Text as="h1" size="2xl">
-          {content.product !== '' ? content.product : 'New product'}
-        </Text>
+      <div data-testid="product-header">
+        {renaming && detail !== null ? (
+          <div className={styles.renameRow}>
+            <label>Product name <input value={content.product} onChange={(event) => { updateProduct({ product: event.target.value }); }} /></label>
+            <label>Vendor name <input value={content.vendor} onChange={(event) => { updateProduct({ vendor: event.target.value }); }} /></label>
+            <button type="button" onClick={() => { setRenaming(false); }}>Done</button>
+          </div>
+        ) : (
+          <div className={styles.titleRow}>
+            <Text as="h1" size="2xl">
+              {content.product !== '' ? content.product : 'New product'}
+            </Text>
+            {detail !== null && <button type="button" onClick={() => { setRenaming(true); }}>Rename</button>}
+          </div>
+        )}
         <Text as="p" tone="muted" size="sm">
           {detail === null ? 'Not saved yet' : `${detail.product.vendor} · ${detail.product.code} · revision ${String(detail.product.edit_revision)}`}
         </Text>
