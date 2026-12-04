@@ -7,6 +7,7 @@ import { Loading } from '../components/Loading/Loading';
 import { supabase } from '../supabaseClient';
 import { errorText } from './adminErrorText';
 import { cameFromText, formatDay, publicationLabelText } from './catalogueShared';
+import { CataloguePublishBatch } from './CataloguePublishBatch';
 import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
 import { ReviewSection } from './ReviewSection';
 import { cameFromKey, componentGroupCounts, missingParts, PRODUCT_GROUPS, productGroup, type ProductGroup } from '../../tools/catalogueProductGroups';
@@ -160,6 +161,7 @@ export function CatalogueProductsAdmin() {
               open={isOpen(group)} onToggle={(open) => { setOpened((current) => (current[group] === open ? current : { ...current, [group]: open })); }}
               emptyText={GROUP_TEXT[group].empty}
             >
+              {group === 'ready' && <CataloguePublishBatch ready={rows} onDone={reload} />}
               {rows.length > 0 && (
                 <div className={styles.productList}>
                   {shown.map((product) => (
