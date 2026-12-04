@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { CatalogueClaimChecks } from './CatalogueClaimChecks';
 import { CatalogueCoverage } from './CatalogueCoverage';
 import { CatalogueFindPlatforms } from './CatalogueFindPlatforms';
@@ -19,7 +20,12 @@ import styles from './CatalogueAdmin.module.css';
  * page, opening and closing the same way.
  */
 export function CatalogueTools() {
-  const sections = useReviewSections([], { openFirst: 'monthly' });
+  // A link such as `?open=set-products` opens that block and brings it into view, so a person arrives at the tool they were sent to.
+  const [params] = useSearchParams();
+  const wanted = params.get('open');
+  const sections = useReviewSections([], { openFirst: wanted ?? 'monthly' });
+  const { jumpTo } = sections;
+  useEffect(() => { if (wanted !== null) jumpTo(wanted); }, [wanted, jumpTo]);
   const [runsVersion, setRunsVersion] = useState(0);
   const recordRun = useCallback(() => { setRunsVersion((version) => version + 1); }, []);
   const block = (id: string, title: string, hint: string, children: ReactNode) => (
@@ -46,7 +52,7 @@ export function CatalogueTools() {
           <CatalogueFindProducts onRunRecorded={recordRun} />)}
         {block('load-research', 'Load your own research', 'Paste a table of products or modules you researched yourself, in a spreadsheet or an AI chat. New ones are added as drafts for review.',
           <CatalogueLoadResearch />)}
-        {block('set-products', 'Find products for a set', 'Propose links from products already in the library, and search for the capabilities that have none.',
+        {block('set-products', 'Suggest links and find products for a set', 'Suggest capabilities for products that have no link, propose links from products already in the library, and search for the capabilities that have no product.',
           <CatalogueSetProducts onRunRecorded={recordRun} onChanged={() => undefined} />)}
       </div>
     </div>
