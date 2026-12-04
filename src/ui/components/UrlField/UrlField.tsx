@@ -24,7 +24,7 @@ export function UrlField({ label, value, onChange, placeholder, disabled }: UrlF
       <span className={styles.row}>
         <input type="url" value={value} placeholder={placeholder} disabled={disabled} onChange={(event) => { onChange(event.target.value); }} />
         {href !== null ? (
-          <a className={styles.open} href={href} target="_blank" rel="noopener noreferrer" aria-label={'Open ' + label + ' in a new tab'}>Open ↗</a>
+          <a className={styles.open} href={href} target="_blank" rel="noopener noreferrer" aria-label={'Open the page at this address'}>Open ↗</a>
         ) : (
           <span className={[styles.open, styles.off].join(' ')} role="link" aria-disabled="true" title="Type a full web address starting with http:// or https:// to open it">Open ↗</span>
         )}
