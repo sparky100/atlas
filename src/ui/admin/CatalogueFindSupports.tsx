@@ -168,7 +168,8 @@ export function CatalogueFindSupports({ candidates, onChanged }: { candidates: r
     }
   };
 
-  if (candidates.length === 0 && proposals.length === 0) return null;
+  // Stay on screen while there is something to say: the last accept or reject empties the list and its own result must not vanish with it.
+  if (candidates.length === 0 && proposals.length === 0 && notice === '' && summary === '' && error === '') return null;
   const calls = plan === null ? 0 : plan.products.length * plan.chunks.length;
   return (
     <div data-testid="find-supports">
