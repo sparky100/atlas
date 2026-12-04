@@ -93,16 +93,29 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(claimsBlock).not.toHaveAttribute('open', '');
     await page.getByTestId('chip-claims').click();
     await expect(claimsBlock).toHaveAttribute('open', '');
-    const section = page.getByTestId('review-product').filter({ hasText: `Review test ${suffix}` });
     await expect(page.getByTestId('review-counts')).toContainText('on');
-    // Each product is a closed card showing its name and how many claims wait; opening it shows the claims.
-    await expect(section.getByText('changed test product')).toBeHidden();
-    await section.locator('summary').click();
-    await expect(section.getByText('changed test product')).toBeVisible();
-    await expect(section.getByRole('link', { name: 'Open the source' })).toHaveAttribute('href', 'https://example.test/review');
-    await section.getByRole('button', { name: 'Mark as reviewed by me' }).click();
-    await expect(page.getByText(/marked as reviewed by you/)).toBeVisible();
-    await expect(page.getByTestId('review-product').filter({ hasText: `Review test ${suffix}` })).toHaveCount(0);
+    // The claims are one flat list: everything needed to check one is on its row, with nothing to open first.
+    await claimsBlock.getByLabel('Search products, vendors or statements').fill(`Review test ${suffix}`);
+    const row = page.getByTestId('review-claim').filter({ hasText: `Review test ${suffix}` });
+    await expect(row).toHaveCount(1);
+    await expect(row.getByText('changed test product')).toBeVisible();
+    await expect(row.getByRole('link', { name: /example\.test\/review/ })).toHaveAttribute('href', 'https://example.test/review');
+    await expect(row.getByTestId('review-claim-ai')).toContainText('AI check: not run');
+    // Nothing is ticked at first, and the bulk button says so.
+    await expect(page.getByTestId('mark-selected')).toBeDisabled();
+    await expect(row.getByRole('button', { name: 'Mark reviewed by me' })).toBeEnabled();
+    // Ticking it and marking the selection asks once, saying what the person is confirming; cancelling changes nothing.
+    await row.getByRole('checkbox').check();
+    await expect(page.getByTestId('mark-selected')).toContainText('Mark 1 selected as reviewed by me');
+    await page.getByTestId('mark-selected').click();
+    await expect(page.getByTestId('confirm-review')).toContainText('You are confirming that you have checked these 1 claim');
+    await page.getByTestId('confirm-review').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByTestId('confirm-review')).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+    await page.getByTestId('mark-selected').click();
+    await page.getByTestId('confirm-review').getByRole('button', { name: 'Mark 1 as reviewed' }).click();
+    await expect(page.getByText(/Marked 1 claim as reviewed by you/)).toBeVisible();
+    await expect(page.getByTestId('review-claim').filter({ hasText: `Review test ${suffix}` })).toHaveCount(0);
     await page.screenshot({ path: `test-results/catalogue-review-${String(viewport.width)}.png`, fullPage: true });
   });
 }
