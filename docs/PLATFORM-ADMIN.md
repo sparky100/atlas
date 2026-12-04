@@ -53,6 +53,17 @@ else in this product checks platform-admin status.
    drafted and who reviewed each claim, with dates, and who published a
    catalogue version, and a product cannot be published while any of its claims
    is waiting for review.
+   **Claims to review is one flat list (4 December 2026).** Each row shows the
+   product, the full statement, the source as a link that opens in a new tab,
+   the source date, where the claim came from and what the AI check said
+   ("still supported", "could not confirm" or "not run"). Press "Mark reviewed by
+   me" on a row, or tick rows and press "Mark N selected as reviewed by me",
+   which asks once. Nothing is ticked at first. Search and the filters for where
+   it came from and the AI check help you take the claims in an order that suits
+   you; the AI result never marks a claim reviewed, only you do. Each product is
+   marked through its checked save, one by one, so a failure is named and the
+   rest still go through. Fix a claim's wording on its product page (the product
+   name is a link).
    **Two pages, one pattern (28 November 2026).** **Waiting for review** holds
    only what needs a person to decide, in five blocks: Claims to review, Claims
    to look at, Source links to look at, Possible duplicates and Suggested
