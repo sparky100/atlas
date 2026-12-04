@@ -8,6 +8,7 @@ import { Button } from '../Button/Button';
 import { EmptyState } from '../EmptyState/EmptyState';
 import { Text } from '../Text/Text';
 import styles from './DocumentsSection.module.css';
+import { ExternalLink } from '../ExternalLink/ExternalLink';
 
 export interface DocumentsSectionProps {
   modelId: UUID;
@@ -116,9 +117,9 @@ export function DocumentsSection({ modelId, orgId, elementId, userId, canManage,
             ) : (
               <li key={link.id} className={styles.row}>
                 {isWebLink(link.pointer) ? (
-                  <a href={link.pointer} target="_blank" rel="noopener noreferrer">
+                  <ExternalLink href={link.pointer}>
                     {link.label}
-                  </a>
+                  </ExternalLink>
                 ) : (
                   <Text as="span">{link.label}</Text>
                 )}

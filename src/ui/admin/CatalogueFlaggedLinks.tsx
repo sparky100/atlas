@@ -9,6 +9,7 @@ import { UrlField } from '../components/UrlField/UrlField';
 import { formatDay } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 const GROUPS: { result: Exclude<SourceCheckResult, 'works'>; title: string }[] = [
   { result: 'moved', title: 'Moved' },
@@ -154,9 +155,9 @@ export function CatalogueFlaggedLinks({ flagged, onChanged, onClaimsChecked }: {
                 const products = usedBy(item);
                 return (
                   <div key={item.check.url} className={styles.resultRow} data-testid="source-link-row">
-                    <p><a href={item.check.url} target="_blank" rel="noopener noreferrer">{item.check.url}</a></p>
+                    <p><ExternalLink href={item.check.url}>{item.check.url}</ExternalLink></p>
                     {group.result === 'moved' && item.check.finalUrl !== null && (
-                      <small>Now leads to <a href={item.check.finalUrl} target="_blank" rel="noopener noreferrer">{item.check.finalUrl}</a>{movedLinkIsSameSite(item.check.url, item.check.finalUrl) ? ' (same site)' : ' (a different page, so look before using it)'}</small>
+                      <small>Now leads to <ExternalLink href={item.check.finalUrl}>{item.check.finalUrl}</ExternalLink>{movedLinkIsSameSite(item.check.url, item.check.finalUrl) ? ' (same site)' : ' (a different page, so look before using it)'}</small>
                     )}
                     {group.result !== 'moved' && <small>{item.check.note ?? (item.check.httpStatus === null ? 'No answer.' : `The site answered ${String(item.check.httpStatus)}.`)}</small>}
                     <small>

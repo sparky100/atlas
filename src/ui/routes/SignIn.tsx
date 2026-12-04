@@ -9,6 +9,7 @@ import { Text } from '../components/Text/Text';
 import { LICENCE_URL, SOURCE_CODE_URL } from '../licence';
 import { WHAT_ATLAS_IS } from '../whatAtlasIs';
 import styles from './SignIn.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 interface LocationState {
   from?: { pathname: string; search?: string; hash?: string };
@@ -196,10 +197,10 @@ export function SignIn() {
         </div>
         <Text tone="muted" size="sm" as="p">
           Atlas is open source under the{' '}
-          <a href={LICENCE_URL} target="_blank" rel="noopener noreferrer">
+          <ExternalLink href={LICENCE_URL}>
             AGPL-3.0 licence
-          </a>
-          . <a href={SOURCE_CODE_URL} target="_blank" rel="noopener noreferrer">Get the source code</a>.
+          </ExternalLink>
+          . <ExternalLink href={SOURCE_CODE_URL}>Get the source code</ExternalLink>.
         </Text>
       </Panel>
     </div>

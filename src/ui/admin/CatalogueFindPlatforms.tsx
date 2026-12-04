@@ -6,6 +6,7 @@ import { supabase } from '../supabaseClient';
 import { sectorLabel } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 const BASE = '/platform-admin/catalogue';
 
@@ -148,7 +149,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
                     onChange={(event) => { setTicked((current) => { const next = new Set(current); if (event.target.checked) next.add(keyOf(row)); else next.delete(keyOf(row)); return next; }); }}
                   />
                   {' '}<strong>{row.product}</strong> ({row.vendor}). {row.summary}{' '}
-                  <a href={row.source} target="_blank" rel="noreferrer">Source</a>
+                  <ExternalLink href={row.source}>Source</ExternalLink>
                 </label>
               </li>
             ))}

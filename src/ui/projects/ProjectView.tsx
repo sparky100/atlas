@@ -55,6 +55,7 @@ import { evidenceSummary } from './projectStepSummary';
 import type { ProjectData } from './useProject';
 import { moduleDisplayNameFromMap } from '../elements/moduleDisplayName';
 import styles from './ProjectView.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface ProjectViewProps {
   data: ProjectData;
@@ -297,9 +298,9 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
                 <li key={e.id} className={styles.row}>
                   <div>
                     {e.kind === 'link' && /^https?:\/\//i.test(e.pointer) ? (
-                      <a href={e.pointer} target="_blank" rel="noreferrer noopener">
+                      <ExternalLink href={e.pointer}>
                         {e.description ?? e.pointer}
-                      </a>
+                      </ExternalLink>
                     ) : (
                       <Text as="span">{e.description ?? e.pointer}</Text>
                     )}

@@ -11,6 +11,7 @@ import { aiMarkLine } from './aiMarks';
 import { useEstateSuggestions } from './useEstateSuggestions';
 import { EstateReading } from './EstateReading';
 import type { UUID } from '../../contracts/delta';
+import { UrlField } from '../components/UrlField/UrlField';
 import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { decisionOptionState } from '../../engine/decisionOptionState';
@@ -98,6 +99,7 @@ import { listEarlierResearchUrls } from '../../db/webResearch';
 import { researchOptionTitle } from './researchOptionText';
 import { mergeKnownCatalogueProducts, type KnownCatalogueProduct } from './researchCatalogueMatches';
 import { useDecisionCatalogueProducts } from './useDecisionCatalogueProducts';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface DecisionViewProps {
   modelId: UUID;
@@ -556,11 +558,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           </Text>
         )}
         {decision.lens_map_url !== null && (
-          <a href={decision.lens_map_url} target="_blank" rel="noreferrer">
+          <ExternalLink href={decision.lens_map_url}>
             <Text as="span" size="sm">
               Lens map →
             </Text>
-          </a>
+          </ExternalLink>
         )}
         <Button variant="ghost" onClick={() => void copyAdrMarkdown()}>
           {adrCopied ? 'Copied' : 'Copy as ADR markdown'}
@@ -1682,19 +1684,7 @@ function DecisionEdit({ decision, members, onSaved, startOpen, openRequest }: { 
             }}
           />
         </label>
-        <label>
-          <Text as="span" size="sm" tone="muted">
-            Lens map link (optional)
-          </Text>
-          <input
-            type="url"
-            placeholder="https://…"
-            value={lensMapUrl}
-            onChange={(e) => {
-              setLensMapUrl(e.target.value);
-            }}
-          />
-        </label>
+        <UrlField label="Lens map link (optional)" placeholder="https://…" value={lensMapUrl} onChange={setLensMapUrl} />
         <div className={styles.addOptionForm}>
           <Button variant="primary" type="submit" disabled={busy || title.trim().length === 0}>
             {busy ? 'Saving…' : 'Save'}

@@ -4,6 +4,7 @@ import { Button } from '../components/Button/Button';
 import { Chip, type ChipTone } from '../components/Chip/Chip';
 import { Text } from '../components/Text/Text';
 import styles from './ResearchResultCard.module.css';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface ResearchEvidence {
   /** The claim or the provider's cited sentence. */
@@ -81,9 +82,9 @@ export function ResearchResultCard({
         )}
         <div className={styles.titleBlock}>
           {url !== undefined ? (
-            <a href={url} target="_blank" rel="noreferrer">
+            <ExternalLink href={url}>
               <Text as="span" size="md">{title}</Text>
-            </a>
+            </ExternalLink>
           ) : (
             <Text as="span" size="md">{title}</Text>
           )}
@@ -103,9 +104,9 @@ export function ResearchResultCard({
           {evidence.map((item, index) => (
             <li key={`${item.text}\u0000${String(index)}`}>
               {item.sourceUrl !== undefined ? (
-                <a href={item.sourceUrl} target="_blank" rel="noreferrer">
+                <ExternalLink href={item.sourceUrl}>
                   <Text as="span" size="sm">{item.text}</Text>
-                </a>
+                </ExternalLink>
               ) : (
                 <Text as="span" size="sm">{item.text}</Text>
               )}
@@ -127,9 +128,9 @@ export function ResearchResultCard({
         <div className={styles.actions}>
           {actions.map((action) =>
             action.href !== undefined ? (
-              <a key={action.label} className={styles.actionLink} href={action.href} target="_blank" rel="noreferrer">
+              <ExternalLink key={action.label} className={styles.actionLink} href={action.href}>
                 {action.label}
-              </a>
+              </ExternalLink>
             ) : (
               <Button
                 key={action.label}

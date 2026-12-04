@@ -439,3 +439,7 @@ Click **Help** (the **?** in the top bar) from any organisation or model page to
 ### Reviewed product evidence
 
 The catalogue supports dated product claims and a permanent copy of the sources used for an option. Reviewed products appear beside a **Buy a product** suggestion and in the products list on a decision, and any of them can become a **Use <product>** option with its citation (**Make it an option**). They are still not shown on capability pages or in Find options, and no product is recommended or approved by the catalogue itself.
+
+## Web addresses
+
+Every web address in Atlas can be opened with one click, and it opens in a new tab so you keep your place. Where Atlas asks you for an address (a claim's source, a profile picture, a lens map link), an "Open ↗" link sits beside the box. It is switched off until the address starts with http:// or https://. Anything that is not a web address, such as a SharePoint folder path, is shown as plain text.

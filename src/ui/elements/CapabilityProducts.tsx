@@ -14,6 +14,7 @@ import { CollapsibleSection } from '../components/CollapsibleSection/Collapsible
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { supabase } from '../supabaseClient';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 import { catalogueAsOf, formatCatalogueDate as formatDate, sourceDomain } from './capabilityProductsText';
 import styles from './CapabilityProducts.module.css';
 
@@ -37,7 +38,7 @@ function Entry({ entry, makeOption, modelElements }: { entry: CitableCatalogueEn
             <li key={`${claim.sourceUrl}-${String(i)}`}>
               <Text as="p" size="sm">{claim.statement}</Text>
               <Text as="p" size="xs" tone="muted">
-                {sourceDomain(claim.sourceUrl)} · read {formatDate(claim.sourceDate)}
+                <ExternalLink href={claim.sourceUrl}>{sourceDomain(claim.sourceUrl)}</ExternalLink> · read {formatDate(claim.sourceDate)}
               </Text>
             </li>
           ))}

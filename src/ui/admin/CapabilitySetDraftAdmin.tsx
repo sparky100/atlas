@@ -1,3 +1,4 @@
+import { UrlField } from '../components/UrlField/UrlField';
 import { useEffect, useState, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { capabilityMapContentSchema, type CapabilityMapContent } from '../../contracts/capabilityMapContent';
@@ -247,7 +248,7 @@ export function CapabilitySetDraftAdmin({ draftId }: { draftId: string }) {
       <p>Evidence and review details are part of the published record. The reviewer is recorded automatically and kept internal.</p>
       <div className={styles.cards}>{content.sources.map((source, index) => <details className={styles.itemCard} key={index}><summary>{source.citation || 'New source'}</summary>
         <label>Citation <input value={source.citation} onChange={(e) => { change({ ...content, sources: content.sources.map((s, n) => n === index ? { ...s, citation: e.target.value } : s) }); }} /></label>
-        <label>URL <input type="url" value={source.url ?? ''} onChange={(e) => { change({ ...content, sources: content.sources.map((s, n) => n === index ? { ...s, url: e.target.value } : s) }); }} /></label>
+        <UrlField label="URL" value={source.url ?? ''} onChange={(url) => { change({ ...content, sources: content.sources.map((s, n) => n === index ? { ...s, url } : s) }); }} />
         <label>Review date <input type="date" value={source.reviewedAt} onChange={(e) => { change({ ...content, sources: content.sources.map((s, n) => n === index ? { ...s, reviewedAt: e.target.value } : s) }); }} /></label>
         <button type="button" onClick={() => { change({ ...content, sources: content.sources.filter((_, n) => n !== index) }); }}>Remove source</button>
       </details>)}</div>

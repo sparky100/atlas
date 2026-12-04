@@ -8,6 +8,7 @@ import { supabase } from '../supabaseClient';
 import { sectorLabel } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
 import { errorText } from './adminErrorText';
+import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 const BASE = '/platform-admin/catalogue';
 
@@ -79,7 +80,7 @@ export function CatalogueVersionAdmin({ catalogueId, sector }: { catalogueId: st
                   <li key={index}>
                     {claim.statement}{' '}
                     <small>
-                      {claim.kind} · <a href={claim.sourceUrl} target="_blank" rel="noreferrer">source</a> dated {claim.sourceDate}
+                      {claim.kind} · <ExternalLink href={claim.sourceUrl}>source</ExternalLink> dated {claim.sourceDate}
                     </small>
                   </li>
                 ))}
