@@ -51,7 +51,7 @@ function NoLinkNote({ rows }: { rows: readonly CatalogueProductSummary[] }) {
   if (unlinked.length === 0) return null;
   return (
     <p role="status" data-testid="no-link-note">
-      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} no capability link. <Link to="/platform-admin/catalogue/tools">Suggest links</Link> reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
+      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} no capability link. <Link to="/platform-admin/catalogue/tools?open=set-products">Suggest links</Link> opens that tool. It reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
     </p>
   );
 }

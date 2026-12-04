@@ -117,6 +117,7 @@ describe('checkClaim', () => {
     expect(aiFailureReason(new Error('provider 429'))).toContain('rate limit');
     expect(aiFailureReason(new Error('provider 529'))).toContain('had a problem');
     expect(aiFailureReason(new Error('provider 400'))).toContain('rejected the request');
+    expect(aiFailureReason(new Error('provider 400: temperature is not supported'))).toContain('temperature is not supported');
     expect(aiFailureReason(new Error('socket closed'))).toBe('The call to the AI provider did not complete.');
   });
 });

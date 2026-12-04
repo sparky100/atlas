@@ -244,9 +244,13 @@ Deno.serve(async (req: Request) => {
           const res = await fetch(ANTHROPIC_API_URL, {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': ANTHROPIC_VERSION },
-            body: JSON.stringify({ model, max_tokens: 300, temperature: 0, system, messages: [{ role: 'user', content: user }] }),
+            body: JSON.stringify({ model, max_tokens: 300, system, messages: [{ role: 'user', content: user }] }),
           });
-          if (!res.ok) throw new Error(`provider ${String(res.status)}`);
+          if (!res.ok) {
+            // The provider says why it refused (never the key). Keep one short sentence so a refusal can be diagnosed from the run record.
+            const detail = await res.json().then((body: { error?: { message?: string } }) => body.error?.message ?? '', () => '');
+            throw new Error(`provider ${String(res.status)}: ${detail.replace(/\s+/g, ' ').slice(0, 160)}`);
+          }
           const data = (await res.json()) as { content?: { type: string; text?: string }[]; usage?: { input_tokens?: number; output_tokens?: number } };
           const text = (data.content ?? []).filter((block) => block.type === 'text').map((block) => block.text ?? '').join('');
           return { text, inputTokens: data.usage?.input_tokens ?? 0, outputTokens: data.usage?.output_tokens ?? 0 };

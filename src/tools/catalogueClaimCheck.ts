@@ -212,7 +212,8 @@ export function aiFailureReason(cause: unknown): string {
   if (code === 404) return `The AI provider does not know the model (status ${status}).`;
   if (code === 429) return `The AI provider is busy: rate limit (status ${status}).`;
   if (code >= 500) return `The AI provider had a problem (status ${status}).`;
-  return `The AI provider rejected the request (status ${status}).`;
+  const detail = /provider \d{3}: (.+)/.exec(cause instanceof Error ? cause.message : '')?.[1]?.trim() ?? '';
+  return detail === '' ? `The AI provider rejected the request (status ${status}).` : `The AI provider rejected the request (status ${status}): ${detail}`;
 }
 
 /** Only real checks are saved: a failed call to the AI means the claim was not checked. */
