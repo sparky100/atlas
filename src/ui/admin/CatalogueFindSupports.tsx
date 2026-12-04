@@ -1,5 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
-import type { CatalogueProductSummary } from '../../contracts/catalogueAdmin';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   acceptGeneralLinks, acceptLinkProposals, finishCheckRun, listCapabilitySetItems, listCapabilitySets, listGeneralCapabilities,
   listLinkProposalInputs, listProductsWithNoLink, rejectLinkProposals, startCheckRun, suggestLinksForProduct,
@@ -23,8 +22,9 @@ interface Plan { products: Awaited<ReturnType<typeof listProductsWithNoLink>>; c
  * a rejection needs a reason and is never proposed again. Marked as the
  * Researcher's (rule A1). A run can be stopped.
  */
-export function CatalogueFindSupports({ candidates, onChanged }: { candidates: readonly CatalogueProductSummary[]; onChanged: () => void }) {
-  const [plan, setPlan] = useState<Plan | null>(null);
+export function CatalogueFindSupports({ candidates, onChanged, autoRun = false }: { candidates: readonly { id: string }[]; onChanged: () => void; autoRun?: boolean }) {
+  const [planState, setPlan] = useState<Plan | null>(null);
+  const plan = planState;
   const [preparing, setPreparing] = useState(false);
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
@@ -42,7 +42,7 @@ export function CatalogueFindSupports({ candidates, onChanged }: { candidates: r
   const wanted = useMemo(() => new Set(candidates.map((product) => product.id)), [candidates]);
 
   /** Reads every published set, once, and says what a run would cover before anything is sent. */
-  const prepare = async () => {
+  const buildPlan = async (): Promise<Plan | null> => {
     setPreparing(true); setError(''); setNotice(''); setSummary('');
     try {
       const [allSets, general, none, inputs] = await Promise.all([listCapabilitySets(supabase), listGeneralCapabilities(supabase), listProductsWithNoLink(supabase), listLinkProposalInputs(supabase)]);
@@ -53,15 +53,18 @@ export function CatalogueFindSupports({ candidates, onChanged }: { candidates: r
       const products = none.filter((product) => wanted.has(product.id)).slice(0, SUGGEST_MAX_PRODUCTS);
       if (pool.length === 0) throw new Error('There are no published capability sets to compare with.');
       if (products.length === 0) throw new Error('None of these products can be suggested for: each needs to be unlinked, not set aside and not a platform.');
-      setPlan({ products, chunks: chunkPool(pool), poolSize: pool.length, sets: sectorSets.length + (generalMapId === null ? 0 : 1), rejected: inputs.rejected });
+      return { products, chunks: chunkPool(pool), poolSize: pool.length, sets: sectorSets.length + (generalMapId === null ? 0 : 1), rejected: inputs.rejected };
     } catch (cause) {
       setError(errorText(cause));
+      return null;
     } finally {
       setPreparing(false);
     }
   };
+  const prepare = async () => { setPlan(await buildPlan()); };
 
-  const run = async () => {
+  const run = async (given?: Plan) => {
+    const plan = given ?? planState;
     if (plan === null) return;
     stopRequested.current = false;
     setRunning(true); setError(''); setNotice(''); setSummary('');
@@ -108,6 +111,14 @@ export function CatalogueFindSupports({ candidates, onChanged }: { candidates: r
       setRunning(false); setProgress(''); setPlan(null);
     }
   };
+
+  // After the Researcher adds drafts the check starts by itself, once for this batch (the page remounts this for a new batch): the run still shows its progress and can be stopped.
+  useEffect(() => {
+    if (!autoRun) return undefined;
+    const timer = window.setTimeout(() => { void buildPlan().then((built) => { if (built !== null) return run(built); return undefined; }); }, 0);
+    return () => { window.clearTimeout(timer); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- starts once when this batch is shown
+  }, []);
 
   const chosen = proposals.filter((row) => picked.has(row.key));
   const toggle = (key: string, on: boolean) => { setPicked((current) => { const next = new Set(current); if (on) next.add(key); else next.delete(key); return next; }); };

@@ -22,7 +22,7 @@ interface Done { product: string; platformId: string; saved: number; found: numb
  * for, one platform at a time, with a Stop button. Nothing is published, and
  * only the sector name is sent to the AI.
  */
-export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () => void } = {}) {
+export function CatalogueFindPlatforms({ onRunRecorded, onAdded }: { onRunRecorded?: () => void; onAdded?: (added: { id: string; product: string }[]) => void } = {}) {
   const [sectors, setSectors] = useState<string[]>([]);
   const [sector, setSector] = useState('');
   const [loading, setLoading] = useState(true);
@@ -98,6 +98,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
         const outcome = await findAndSaveComponents(supabase, { id: added.platformId, product: added.product, vendor: row.vendor }, [], today);
         finished.push({ product: added.product, platformId: added.platformId, saved: outcome.saved.length, found: outcome.found, existingModules: outcome.existing.length, note: outcome.note });
         setDone([...finished]);
+        onAdded?.([{ id: added.platformId, product: added.product }, ...outcome.saved.map((saved) => ({ id: saved.productId, product: saved.product }))]);
         onRunRecorded?.();
       }
     } catch (cause) {

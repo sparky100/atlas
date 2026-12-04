@@ -22,7 +22,8 @@ Everything is reached from **Home, the account menu (top right), Platform admin*
 1. **Publish the capability sets you want products for.** *Platform admin, Capability sets.* Choose a sector, **View current set** to check it, copy it into a draft if it needs changing, then publish. Check each sector you care about has a published set before going on.
 2. **Get products into the library.** Pick whichever fits:
    - **Load your own research** (*Find and check*): paste a table from a spreadsheet or an AI chat. **Copy the research prompt** gives you the prompt and the columns; claims are drafted under your name. No AI is called.
-   - **New product** (*Products*): one at a time. A search of the library runs first so you do not make a second copy.
+   - **Add products** (button on *Products*, page `/platform-admin/catalogue/add`) puts the three ways in one place: type one (**New product** or **Add a platform**), **Load your own research**, or **Let the Researcher search** from a capability or a sector's main platforms. After products are added the page shows them and runs **Find what it supports** automatically for products the Researcher found; for typed or loaded products press the button. The older copies of these tools on *Find and check* stay until the Checks screen replaces that page.
+   - **New product**: one at a time. A search of the library runs first so you do not make a second copy.
    - **Find new products** (*Find and check*): pick a published set and a capability, and the platform AI searches the web and drafts products, each with a quoted sentence from the vendor's page.
    - **Find the main platforms for a sector** and **Find components of X** (a platform's own page): for platforms such as SAP or Esri and their modules.
    The old JSON product files were loaded once and are history. Do not maintain products in files.

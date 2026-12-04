@@ -7,6 +7,7 @@ import { useAuth } from '../auth/useAuth';
 import { CapabilitySetDraftPage } from './platformAdmin/CapabilitySetDraftPage';
 import { CapabilitySetVersionPage } from './platformAdmin/CapabilitySetVersionPage';
 import { CapabilitySetsPage } from './platformAdmin/CapabilitySetsPage';
+import { CatalogueAddPage } from './platformAdmin/CatalogueAddPage';
 import { CataloguePage } from './platformAdmin/CataloguePage';
 import { CatalogueProductPage } from './platformAdmin/CatalogueProductPage';
 import { CatalogueToolsPage } from './platformAdmin/CatalogueToolsPage';
@@ -62,6 +63,7 @@ export function PlatformAdminPage() {
                 <Route path="capability-sets/versions/:mapId" element={<CapabilitySetVersionPage />} />
                 <Route path="capability-sets/drafts/:draftId" element={<CapabilitySetDraftPage />} />
                 <Route path="catalogue" element={<CataloguePage />} />
+                <Route path="catalogue/add" element={<CatalogueAddPage />} />
                 <Route path="catalogue/products/new" element={<CatalogueProductPage />} />
                 <Route path="catalogue/products/:productId" element={<CatalogueProductPage />} />
                 <Route path="catalogue/review" element={<CatalogueReviewPage />} />

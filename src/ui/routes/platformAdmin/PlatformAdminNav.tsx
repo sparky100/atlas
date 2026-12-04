@@ -25,7 +25,7 @@ interface Section {
 const SECTIONS: Record<SectionId, Section> = {
   overview: { id: 'overview', to: '/platform-admin', label: 'Overview', icon: Home, match: (pathname) => pathname === '/platform-admin' || pathname === '/platform-admin/' },
   'capability-sets': { id: 'capability-sets', to: '/platform-admin/capability-sets', label: 'Capability sets', icon: Grid, match: (pathname) => pathname === '/platform-admin/capability-sets' || pathname.startsWith('/platform-admin/capability-sets/') },
-  products: { id: 'products', to: '/platform-admin/catalogue', label: 'Products', icon: Package, match: (pathname) => pathname === '/platform-admin/catalogue' || pathname.startsWith('/platform-admin/catalogue/products') },
+  products: { id: 'products', to: '/platform-admin/catalogue', label: 'Products', icon: Package, match: (pathname) => pathname === '/platform-admin/catalogue' || pathname.startsWith('/platform-admin/catalogue/products') || pathname.startsWith('/platform-admin/catalogue/add') },
   review: { id: 'review', to: '/platform-admin/catalogue/review', label: 'Waiting for review', shortLabel: 'Review', icon: ClipboardCheck, match: (pathname) => pathname.startsWith('/platform-admin/catalogue/review') },
   tools: { id: 'tools', to: '/platform-admin/catalogue/tools', label: 'Find and check', shortLabel: 'Find', icon: Search, match: (pathname) => pathname.startsWith('/platform-admin/catalogue/tools') },
   sectors: { id: 'sectors', to: '/platform-admin/catalogue/sectors', label: 'Sector catalogues', icon: History, tag: 'History', match: (pathname) => pathname.startsWith('/platform-admin/catalogue/sectors') },
