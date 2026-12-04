@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { CatalogueProductSummary, ClaimWaitingForReview } from '../../contracts/catalogueAdmin';
-import { addPlatform, listCatalogueProducts, listClaimsWaitingForReview } from '../../db/catalogueAdmin';
+import { listCatalogueProducts, listClaimsWaitingForReview } from '../../db/catalogueAdmin';
 import { LinkButton } from '../components/Button/LinkButton';
 import { Loading } from '../components/Loading/Loading';
 import { supabase } from '../supabaseClient';
@@ -122,10 +122,6 @@ export function CatalogueProductsAdmin() {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const navigate = useNavigate();
-  const [platformName, setPlatformName] = useState('');
-  const [platformVendor, setPlatformVendor] = useState('');
-  const [adding, setAdding] = useState(false);
 
   const reload = () => {
     void listCatalogueProducts(supabase)
@@ -154,7 +150,10 @@ export function CatalogueProductsAdmin() {
       .catch((cause: unknown) => { setError(errorText(cause)); });
   }, []);
   const [cameFrom, setCameFrom] = useState('');
-  const [picked, setPicked] = useState<View | null>(null);
+  // A link from Add products opens a step directly (?step=link).
+  const [params] = useSearchParams();
+  const wantedStep = params.get('step');
+  const [picked, setPicked] = useState<View | null>(wantedStep === 'tidy' || wantedStep === 'link' || wantedStep === 'review' || wantedStep === 'publish' || wantedStep === 'all' ? wantedStep : null);
   const [status, setStatus] = useState<Status>('all');
   const [showAll, setShowAll] = useState(false);
 
@@ -208,7 +207,7 @@ export function CatalogueProductsAdmin() {
       <div className={styles.controls}>
         <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor, code or description" /></label>
         <span>{String(filtered.length)} shown</span>
-        <LinkButton variant="secondary" to="/platform-admin/catalogue/products/new">New product</LinkButton>
+        <LinkButton to="/platform-admin/catalogue/add">Add products</LinkButton>
       </div>
       <p data-testid="library-totals">
         {plural(products.length, 'product')}. {String(publishedCount)} published.{' '}
@@ -232,25 +231,6 @@ export function CatalogueProductsAdmin() {
           </button>
         </li>
       </ol>
-      <details className={styles.section} data-testid="add-platform">
-        <summary>
-          <span className={styles.sectionTitle}>Add a platform</span>
-          <span className={styles.sectionHint}>Enter its name and vendor. It is added as a draft and the Researcher then searches for its components.</span>
-        </summary>
-        <form className={styles.sectionBody} onSubmit={(event) => {
-          event.preventDefault();
-          setAdding(true); setError('');
-          void addPlatform(supabase, platformVendor, platformName)
-            // A platform already in the library is opened, not copied (rule I1), and its search starts there.
-            .then((result) => navigate(`/platform-admin/catalogue/products/${result.platformId}`, { state: { findComponents: true } }))
-            .catch((cause: unknown) => { setError(errorText(cause)); })
-            .finally(() => { setAdding(false); });
-        }}>
-          <label>Platform name <input value={platformName} onChange={(event) => { setPlatformName(event.target.value); }} placeholder="SAP S/4HANA Utilities" /></label>
-          <label>Vendor <input value={platformVendor} onChange={(event) => { setPlatformVendor(event.target.value); }} placeholder="SAP" /></label>
-          <button type="submit" disabled={adding || platformName.trim() === '' || platformVendor.trim() === ''}>{adding ? 'Adding…' : 'Add platform and find its components'}</button>
-        </form>
-      </details>
       {products.length === 0 && <p>No products in the library yet.</p>}
       {sources.length > 1 && (
         <div>

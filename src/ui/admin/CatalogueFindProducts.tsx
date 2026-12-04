@@ -29,7 +29,7 @@ interface Outcome {
  * published. Only the capability's name and definition, the sector and the word
  * "product" are sent to the AI: no organisation data exists on this screen.
  */
-export function CatalogueFindProducts({ onRunRecorded }: { onRunRecorded?: () => void } = {}) {
+export function CatalogueFindProducts({ onRunRecorded, onAdded }: { onRunRecorded?: () => void; onAdded?: (added: { id: string; product: string }[]) => void } = {}) {
   const [sets, setSets] = useState<CapabilitySetOption[]>([]);
   const [setId, setSetId] = useState('');
   const [items, setItems] = useState<CapabilitySetItem[]>([]);
@@ -91,6 +91,7 @@ export function CatalogueFindProducts({ onRunRecorded }: { onRunRecorded?: () =>
         const today = new Date().toISOString().slice(0, 10);
         const saving = await saveFoundProducts(supabase, split.added, { capabilityMapId: set.id, capabilityCode: picked.code, capabilityName: picked.name }, library, today);
         savedCount = saving.saved.length;
+        if (saving.saved.length > 0) onAdded?.(saving.saved.map((row) => ({ id: row.productId, product: row.product })));
         setOutcome({
           capability: picked.name, searched: result.searches, found: result.found.length,
           existing: split.existing.map((row) => ({ productId: row.productId, product: row.product, vendor: row.vendor })),

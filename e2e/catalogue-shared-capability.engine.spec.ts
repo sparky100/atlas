@@ -632,7 +632,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     });
 
     await signUpAdmin(page);
-    await page.goto('/platform-admin/catalogue');
+    await page.goto('/platform-admin/catalogue/add');
     await page.getByTestId('add-platform').locator(':scope > summary').click();
     await page.getByLabel('Platform name').fill(platformName);
     await page.getByLabel('Vendor').fill(vendor);
@@ -643,7 +643,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     expect(searches).toBe(1);
 
     // Adding the same platform again finds it first (rule I1) and opens it; no second copy is made.
-    await page.goto('/platform-admin/catalogue');
+    await page.goto('/platform-admin/catalogue/add');
     await page.getByTestId('add-platform').locator(':scope > summary').click();
     await page.getByLabel('Platform name').fill(platformName.toUpperCase());
     await page.getByLabel('Vendor').fill(vendor);

@@ -67,7 +67,7 @@ else in this product checks platform-admin status.
    **Two pages, one pattern (28 November 2026).** **Waiting for review** holds
    only what needs a person to decide, in five blocks: Claims to review, Claims
    to look at, Source links to look at, Possible duplicates and Suggested
-   platforms. **Find and check** (`/platform-admin/catalogue/tools`, in the
+   platforms. **Add products** (`/platform-admin/catalogue/add`, the button on Products) gathers the ways to add products: type one, load your own research, or let the Researcher search; products the Researcher finds are checked against every published capability set automatically. **Find and check** (`/platform-admin/catalogue/tools`, in the
    Product library group) holds the tools that run and report: Monthly check,
    Check source links and claims, Find new products and Find products for a
    set. Every block has the same header (title, how many are waiting, one line

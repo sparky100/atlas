@@ -22,7 +22,7 @@ interface Loaded { saved: { productId: string; product: string }[]; skipped: str
  * shown and left as they are (rule I1). Every claim is drafted by the person
  * who loads it and waits for review; nothing is published.
  */
-export function CatalogueLoadResearch() {
+export function CatalogueLoadResearch({ onAdded }: { onAdded?: (added: { id: string; product: string }[]) => void } = {}) {
   const [text, setText] = useState('');
   const [checking, setChecking] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -66,6 +66,7 @@ export function CatalogueLoadResearch() {
     try {
       const result = await loadResearch(supabase, chosen, new Date().toISOString().slice(0, 10));
       setLoaded(result);
+      if (result.saved.length > 0) onAdded?.(result.saved.map((row) => ({ id: row.productId, product: row.product })));
       setChecked(null);
       if (result.failed.length === 0) setText('');
     } catch (cause) {
