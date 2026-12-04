@@ -471,3 +471,15 @@ POST `{ decisionId, branchId, query }` under the caller's session. This is the o
 POST `{ decisionId, lens: 'challenge' | 'cyber' | 'data' }` under the caller's session. This backend has no user-facing entry point until the decision-page step. Owners, architects and contributors can request a second opinion on a **proposed** decision when Ask Atlas and agents are on and the organisation has saved its own AI key. The Designer trial does not cover reviewers. A reviewer makes one bounded provider call, returns up to five validated questions and token counts, writes nothing and does not sign off a lens. The function reads the saved decision and the main commit through the caller's RLS session. The outgoing digest uses the same ADR formatter and derived, visible What-changes rows as the decision page, over an explicit allowlist of saved decision fields, linked options, ratings, principles, goals and declared concerns. The cost rating and the Run cost row are withheld unless an owner opted into sharing; the extra estate context also excludes run cost. When sharing is off and an obvious currency amount occurs in saved free text, the function refuses the run; this check is not a guarantee of finding every money reference. The digest hash is returned, not persisted. No reviewer result is an approval, and no user can reach this backend until the decision-page step ships.
 
 Deploy `llm-proxy` first, then `pnpm functions:deploy:review-agent`. The new proxy fields `requireOrgKey: true` and `modelTier: 'light'` are opt-in: every reviewer request sets the former, including after a key is removed mid-run; the Steward requests the latter. The Challenger uses `agentStandardModel` in platform configuration, or `LLM_PROXY_AGENT_STANDARD_MODEL`, or `claude-sonnet-5-5`; the Steward uses `lightModel`, or `LLM_PROXY_LIGHT_MODEL`, or `claude-haiku-5-5`. The Designer's model is unchanged. The proxy refuses an unknown tier and never uses the platform key or Designer trial for a reviewer. Organisation-key requests now record the caller's validated `runId` in `llm_proxy_requests`; no migration is needed. The proxy's upstream fetch is not tied to a browser abort, so leaving or stopping a client request discards the notes but may still use tokens.
+
+## `platform-admin-access`
+
+Platform admin only: revoke or restore a person's access (`docs/PLATFORM-ADMIN.md`, "Revoking a
+person's access"). Holds the service-role key. It first proves the caller with their own session and
+reads their own `platform_admins` row (403 for anyone else), then calls one of five service-role-only
+`atlas.*` functions (`access_impact`, `revoke_org_access`, `restore_org_access`,
+`record_sign_in_stop`, `record_sign_in_restore`), which check the acting platform admin again.
+Stopping sign-in bans the auth account first and lifts the ban if the record is refused; restoring
+lifts the ban first and re-bans if the record is refused. Emails the person through Resend
+(`RESEND_API_KEY`, `RESEND_FROM_ADDRESS`; without them the action still works and the answer says
+`emailed: false`). Deploy: `pnpm functions:deploy:platform-admin-access` (uses `--use-api`).

@@ -189,6 +189,41 @@ that's a real, named gap (CLAUDE.md rule 7), not silently implied to exist.
 A natural follow-up if it's ever needed: list `platform_admins`, grant/revoke
 via a new admin-gated RPC, the same shape as the two `llm-proxy` RPCs below.
 
+## Revoking a person's access (4 December 2026)
+
+A platform admin can revoke access from **Platform admin > Overview > People > Access…**
+(`proposals/revoke-access/PROPOSAL-platform-admin-revoke-access.md`). Two actions, both
+reversible, both needing a written reason (up to 1,000 characters), both asking twice (choose and
+write the reason, then confirm what stays):
+
+- **Remove from one organisation.** The person keeps their account and other organisations. Their
+  `members` row goes through the existing audited delete (the membership log names the platform
+  admin), and nothing can add them back (the Entra join, a pending invite, an owner adding them
+  directly) until the revoke is restored.
+- **Stop sign-in to Atlas altogether.** The `platform-admin-access` edge function bans the account
+  and ends every session; memberships are kept so **Restore sign-in** is exact. A page already open
+  may keep working until its token expires (up to an hour by default).
+
+What stays: nothing the person wrote is removed. Changes, comments and approvals keep their name and
+date, because `former_members` records who was a member and `profiles_select` lets current members
+read a former member's profile (this also fixes names disappearing after an owner removed someone).
+
+Guards: the only owner of an organisation cannot be removed or stopped (the answer names the
+organisation); you cannot revoke yourself; a platform admin cannot be stopped from here.
+
+Record: `platform_access_events` is append-only (revoked / restored, scope, who, when, reason,
+previous role and join date). Platform admins read all of it; an organisation's owners read that
+organisation's own events, shown under "Access changed by the platform administrator" in its
+Membership audit with the reason. Restore is a new row.
+
+The person is emailed (Resend, best effort) with what changed and who to ask, never the reason; the
+admin can add a short note. If the email could not be sent the panel says so. A person whose
+sign-in was stopped sees "Your access to Atlas has been stopped" on the sign-in page.
+
+Not built: permanently deleting a person (erasure), a screen to manage platform admins, instant
+cut-off of an already-open page, and making another member owner so a sole-owner revoke can proceed
+(the block tells the admin to ask the organisation first).
+
 ## Publishing one product
 
 On a product's page, **Publication** shows whether it is not published,

@@ -62,6 +62,7 @@
     "functions:deploy:catalogue-find-products": "pnpm functions:bundle:catalogue-find-products && supabase functions deploy catalogue-find-products --use-api",
     "functions:bundle:catalogue-monthly-check": "tsx scripts/bundleCatalogueMonthlyCheckFunction.ts",
     "functions:deploy:catalogue-monthly-check": "pnpm functions:bundle:catalogue-monthly-check && supabase functions deploy catalogue-monthly-check --use-api --no-verify-jwt",
+    "functions:deploy:platform-admin-access": "supabase functions deploy platform-admin-access --use-api",
     "functions:deploy:catalogue-link-check": "pnpm functions:bundle:catalogue-link-check && supabase functions deploy catalogue-link-check --use-api",
     "functions:bundle:review-agent": "tsx scripts/bundleReviewAgentFunction.ts",
     "functions:deploy:review-agent": "pnpm functions:bundle:review-agent && supabase functions deploy review-agent --use-api",

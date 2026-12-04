@@ -42,8 +42,8 @@ export function fromOrgEntraTenantRow(row: OrgEntraTenantRow): OrgEntraTenant {
   return { orgId: row.org_id, tenantId: row.tenant_id, createdBy: row.created_by, createdAt: row.created_at };
 }
 
-/** What `atlas.join_my_entra_org` reports after a sign-in. */
-export const ENTRA_JOIN_RESULTS = ['joined', 'already_member', 'unknown_tenant', 'not_microsoft'] as const;
+/** What `atlas.join_my_entra_org` reports after a sign-in. `revoked`: a platform admin removed this person from that organisation, so they are not added back. */
+export const ENTRA_JOIN_RESULTS = ['joined', 'already_member', 'unknown_tenant', 'revoked', 'not_microsoft'] as const;
 export type EntraJoinResult = (typeof ENTRA_JOIN_RESULTS)[number];
 
 export function isEntraJoinResult(value: unknown): value is EntraJoinResult {

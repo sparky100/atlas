@@ -114,6 +114,11 @@ export function Home() {
               Create your organisation
             </Text>
             <Text as="p">{WHAT_ATLAS_IS}</Text>
+            {microsoftJoin === 'revoked' && (
+              <Text as="p">
+                Your access to your company's Atlas organisation has been stopped. Contact its owner or the platform administrator.
+              </Text>
+            )}
             {microsoftJoin === 'unknown_tenant' && (
               <Text as="p">
                 Your company hasn't set up Atlas yet. Ask your Atlas owner to add your Microsoft tenant ID in Organisation settings, then sign in again. Or start your own below.

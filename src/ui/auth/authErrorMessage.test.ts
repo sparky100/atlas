@@ -27,6 +27,10 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage('INVALID LOGIN CREDENTIALS')).toBe("That email or password doesn't match an account.");
   });
 
+  it('says plainly when a platform admin has stopped the account', () => {
+    expect(authErrorMessage('User is banned')).toContain('Your access to Atlas has been stopped');
+  });
+
   it('falls back to one plain generic sentence for anything unrecognised — never the raw text', () => {
     expect(authErrorMessage('pq: connection refused, some internal detail')).toBe('Something went wrong — try again.');
   });

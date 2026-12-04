@@ -1,9 +1,12 @@
 import { Fragment, useMemo, useState } from 'react';
 import { isInactive, latestUse, PLATFORM_ADMIN_INACTIVE_DAYS, type PlatformAdminPerson } from '../../contracts/platformAdmin';
+import { accessStateOf } from '../../contracts/accessRevocation';
+import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { Loading } from '../components/Loading/Loading';
 import { SettingsSection } from '../components/SettingsSection/SettingsSection';
 import { Text } from '../components/Text/Text';
+import { PlatformAdminAccessPanel } from './PlatformAdminAccessPanel';
 import { usePlatformAdminOverview } from './usePlatformAdminOverview';
 import styles from './PlatformAdminOverview.module.css';
 
@@ -25,8 +28,9 @@ function Inactive({ lastUse, now }: { lastUse: string | null; now: Date }) {
  * because someone who only reads never makes a change.
  */
 export function PlatformAdminOverview() {
-  const state = usePlatformAdminOverview();
+  const { state, reload } = usePlatformAdminOverview();
   const [openOrg, setOpenOrg] = useState<string | null>(null);
+  const [accessFor, setAccessFor] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const now = useMemo(() => new Date(), []);
 
@@ -127,6 +131,17 @@ export function PlatformAdminOverview() {
             setSearch(e.target.value);
           }}
         />
+        {accessFor !== null && (
+          <PlatformAdminAccessPanel
+            key={accessFor}
+            person={state.people.find((p) => p.userId === accessFor) ?? { userId: accessFor, email: null, signedUpAt: new Date().toISOString(), lastSignInAt: null, lastChangeAt: null, memberships: [] }}
+            events={state.accessEvents}
+            onClose={() => {
+              setAccessFor(null);
+            }}
+            onChanged={reload}
+          />
+        )}
         <div className={styles.scroll}>
           <table className={styles.table}>
             <thead>
@@ -136,6 +151,7 @@ export function PlatformAdminOverview() {
                 <th>Signed up</th>
                 <th>Last signed in</th>
                 <th>Last change</th>
+                <th />
                 <th />
               </tr>
             </thead>
@@ -153,6 +169,17 @@ export function PlatformAdminOverview() {
                   <td>{formatDate(p.lastChangeAt)}</td>
                   <td>
                     <Inactive lastUse={latestUse(p.lastSignInAt, p.lastChangeAt)} now={now} />
+                    {accessStateOf((state.accessEvents ?? []).filter((e) => e.userId === p.userId)).signInStopped !== null && <Chip tone="danger">Sign-in stopped</Chip>}
+                  </td>
+                  <td>
+                    <Button
+                      variant="ghost"
+                      onClick={() => {
+                        setAccessFor(p.userId);
+                      }}
+                    >
+                      Access…
+                    </Button>
                   </td>
                 </tr>
               ))}
