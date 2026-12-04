@@ -45,6 +45,17 @@ function rowText(product: CatalogueProductSummary, all: readonly CatalogueProduc
   return parts.join(' · ');
 }
 
+/** Products with no capability link, apart from platforms (their components carry the links), with the way to get suggestions for them. */
+function NoLinkNote({ rows }: { rows: readonly CatalogueProductSummary[] }) {
+  const unlinked = rows.filter((product) => product.componentCount === 0 && product.capabilityCount + product.sharedCapabilityCount === 0 && product.claimCount > 0);
+  if (unlinked.length === 0) return null;
+  return (
+    <p role="status" data-testid="no-link-note">
+      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} no capability link. <Link to="/platform-admin/catalogue/tools">Suggest links</Link> reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
+    </p>
+  );
+}
+
 /**
  * `/platform-admin/catalogue` — the product library, grouped by what to do
  * next: publish, review, fill a gap, or nothing (published, withdrawn). A
@@ -162,6 +173,7 @@ export function CatalogueProductsAdmin() {
               emptyText={GROUP_TEXT[group].empty}
             >
               {group === 'ready' && <CataloguePublishBatch ready={rows} onDone={reload} />}
+              {group === 'missing' && <NoLinkNote rows={rows} />}
               {rows.length > 0 && (
                 <div className={styles.productList}>
                   {shown.map((product) => (
