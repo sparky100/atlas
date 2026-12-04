@@ -58,7 +58,7 @@ export function CatalogueMonthlyCheck({ refreshKey }: { refreshKey: number }) {
               <p data-testid="monthly-check-state">
                 {schedule.enabled ? 'On' : 'Off'}
                 {schedule.switchedByName !== null && schedule.switchedAt !== null ? `: switched ${schedule.enabled ? 'on' : 'off'} by ${schedule.switchedByName} on ${formatDay(schedule.switchedAt)}.` : '. It has not been switched on yet.'}
-                {' '}It runs in the first days of the month, reads the claims that have no check from the last 25 days, uses the platform AI key within a daily limit, and only flags what it finds. Flagged claims appear below, and published products stay as they are until a person acts.
+                {' '}It runs in the first days of the month, reads the claims that have no check from the last 25 days, uses the platform AI key, and only flags what it finds. Flagged claims appear below, and published products stay as they are until a person acts.
               </p>
             </>
           )}

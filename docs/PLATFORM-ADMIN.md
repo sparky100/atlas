@@ -111,8 +111,9 @@ else in this product checks platform-admin status.
    with the reason, and if the call to the AI failed (for example the key was
    refused) nothing is saved, the run stops after a batch that all failed, and
    the page says why. Those claims stay waiting for a check. The check only flags: it never edits a claim or
-   unpublishes a product, and it uses the platform AI key with a daily token
-   limit (1,000,000; re-checks are not counted until saved). It needs the
+   unpublishes a product, and it uses the platform AI key. There is no daily token limit
+   (Simon, 2026-12-04); each request is limited to 5 claims, and the platform's own
+   spending limit is the backstop. It needs the
    `catalogue-claim-check` function deployed
    (`pnpm functions:deploy:catalogue-claim-check`) and the platform AI key set.
    Above both, **Monthly check** has a switch, **Check source links and claims
@@ -121,7 +122,7 @@ else in this product checks platform-admin status.
    `catalogue-monthly-check` function on days 1 to 3 of each month, every 30
    minutes from 03:00 to 05:30 UTC. Each call checks a batch of 20 claims that
    have no check from the last 25 days: links first, then the claims, with the
-   same quote rule and the same daily token limit as the buttons. Results are
+   same quote rule as the buttons, and no daily token limit. Results are
    saved as "Monthly check (switched on by <your name>)". **Latest checks**
    lists the last five runs, by a person or by the monthly job, with links and
    claims checked, how many need a look, and tokens used. It only flags.
@@ -141,7 +142,7 @@ else in this product checks platform-admin status.
    saved as drafts linked to that capability, with claims marked "Found by the
    Researcher" and dated today; nothing is published. Only the capability's name
    and definition, the sector and the word "product" are sent to the provider.
-   A separate daily limit of 300,000 tokens applies, and every run appears in
+   There is no daily token limit, and every run appears in
    **Latest checks**. It needs the `catalogue-find-products` function deployed
    (`pnpm functions:deploy:catalogue-find-products`), the platform AI key set, and
    web search switched on for the platform AI account in the provider's console;
@@ -158,8 +159,7 @@ else in this product checks platform-admin status.
    pair is not proposed again. General capabilities (codes 1 to 8) link through
    their shared identity and are never proposed. Below, **Capabilities with no
    product** lets you choose up to 10 and press **Find products for these**: the
-   single-capability search above runs on each in turn, with **Stop**, under the
-   same 300,000-token daily limit. A product the search finds that is already in
+   single-capability search above runs on each in turn, with **Stop**, with no daily token limit. A product the search finds that is already in
    the library becomes a proposed link, not a duplicate. The run appears in
    **Latest checks**. Nothing is published.
    **Possible duplicates** (also on Waiting for review) lists products by the same
@@ -244,7 +244,7 @@ product has 1 to 8 claims and at least one capability link. A platform needs no 
 
 **Add a platform** (on the Product catalogue page) takes a name and a vendor. It searches the library first and opens the platform if it is already there (no second copy); otherwise it adds a draft platform with no links and no claims, and the Researcher's "Find components" search starts on the platform's page by itself. Each component is a draft with its claims waiting for review.
 
-**Find the main platforms for a sector** (Find and check) starts from the sector instead of one platform. Pick a published sector; the Researcher searches for the main platforms organisations in it run, each backed by a quoted sentence on a public page. Platforms already in the library are named and not offered again. You tick the ones to add; each is saved as a draft platform and its components are searched for, one platform at a time, with a Stop button. Only the sector name is sent to the AI. The daily AI limit applies; if it is reached the run says how many platforms were done and the rest can continue the next day. "Search again for more components" on a platform's page repeats the component search, skipping the modules it already has, up to 20 modules per search.
+**Find the main platforms for a sector** (Find and check) starts from the sector instead of one platform. Pick a published sector; the Researcher searches for the main platforms organisations in it run, each backed by a quoted sentence on a public page. Platforms already in the library are named and not offered again. You tick the ones to add; each is saved as a draft platform and its components are searched for, one platform at a time, with a Stop button. Only the sector name is sent to the AI. There is no daily token limit. "Search again for more components" on a platform's page repeats the component search, skipping the modules it already has, up to 20 modules per search.
 
 **Coverage by sector** (Find and check) shows, for one published capability set, which capabilities have a published product, which have only drafts, and which have none. General capabilities (codes 1 to 8, shared by every sector) come first, then the sector's own capabilities grouped by area. A product counts when it is linked at the same code in any version of that sector's set, or through a shared (general) link. Platforms and merged products are not counted, since a platform's modules carry the links. "Show gaps only" hides capabilities that already have a published product. The report only reads; fill a gap with Find new products or Find products for a set.
 
@@ -258,7 +258,7 @@ The products list is a work queue. A step bar counts the products waiting on eac
 
 **Where it came from** filters to the products that arrived one way on one day, read from each product's first claim: loaded from a file, found by the Researcher, or entered by a named admin (including Load your own research); a product with no claim yet counts from the day it was added.
 
-**Suggest links for products with none** (Find and check, in Suggest links and find products for a set) is for products that have no capability link at all, such as modules found by Find components or loaded from your own research. Choose a published capability set and press "Suggest links for products with none". For up to 30 products per run, the AI reads only the product's summary and claim sentences already in the library (no web search, no outside knowledge) and suggests up to three capabilities from that set, quoting the words it relied on. A suggestion is kept only if its capability is on the set's list and its quoted words are really in the product's text. Platforms (their modules carry the links), set-aside and merged products are not offered. Suggestions appear with the other proposed links, under one line saying they are suggested by the Researcher (AI), each showing the reason and the product text it relied on, and nothing is stored or linked until you accept; Accept makes the link as an edit through the guarded save, and Reject needs a reason and stops that pair coming back. Each run is recorded as "Suggest links" with its tokens, which count toward the same daily limit as the searches. Only the product's name, vendor, summary and claim sentences, and the set's capability names and definitions, are sent to the AI.
+**Suggest links for products with none** (Find and check, in Suggest links and find products for a set) is for products that have no capability link at all, such as modules found by Find components or loaded from your own research. Choose a published capability set and press "Suggest links for products with none". For up to 30 products per run, the AI reads only the product's summary and claim sentences already in the library (no web search, no outside knowledge) and suggests up to three capabilities from that set, quoting the words it relied on. A suggestion is kept only if its capability is on the set's list and its quoted words are really in the product's text. Platforms (their modules carry the links), set-aside and merged products are not offered. Suggestions appear with the other proposed links, under one line saying they are suggested by the Researcher (AI), each showing the reason and the product text it relied on, and nothing is stored or linked until you accept; Accept makes the link as an edit through the guarded save, and Reject needs a reason and stops that pair coming back. Each run is recorded as "Suggest links" with its tokens. Only the product's name, vendor, summary and claim sentences, and the set's capability names and definitions, are sent to the AI.
 
 The **Link** step of the products list says how many of its products have a claim but no capability link (platforms are not counted) and links straight to the Suggest links tool (the Find and check page opens with that block open).
 

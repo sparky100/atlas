@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { addPlatform, findAndSaveComponents, findPlatformsForSector, finishCheckRun, listCapabilitySets, listLibraryProductKeys, startCheckRun } from '../../db/catalogueAdmin';
-import { FIND_DAILY_TOKEN_LIMIT, FIND_MAX_PLATFORMS, splitByLibrary, type FindResult } from '../../tools/catalogueFindProducts';
+import { FIND_MAX_PLATFORMS, splitByLibrary, type FindResult } from '../../tools/catalogueFindProducts';
 import { supabase } from '../supabaseClient';
 import { sectorLabel } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
@@ -56,7 +56,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
   const search = async () => {
     setSearching(true); setError(''); setNotice(''); setOffered(null); setExisting([]); setDone([]); setTicked(new Set());
     const runId = await startCheckRun(supabase, 'find').catch(() => null);
-    let status: 'finished' | 'failed' | 'limit_reached' = 'finished';
+    let status: 'finished' | 'failed' = 'finished';
     let note: string | null = null;
     let result: FindResult | null = null;
     try {
@@ -69,7 +69,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
       if (result.found.length === 0) setNotice(result.note ?? 'No platforms were found with a quoted sentence on a public page.');
     } catch (cause) {
       const message = errorText(cause);
-      status = message.includes('daily AI limit') ? 'limit_reached' : 'failed';
+      status = 'failed';
       note = message;
       setError(`${message} Nothing was added.`);
     } finally {
@@ -102,9 +102,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
       }
     } catch (cause) {
       const message = errorText(cause);
-      setError(message.includes('daily AI limit')
-        ? `The daily AI limit was reached after ${String(finished.length)} of ${String(rows.length)} platforms. Continue tomorrow: the ones added stay as drafts.`
-        : `${message} ${String(finished.length)} of ${String(rows.length)} platforms were done.`);
+      setError(`${message} ${String(finished.length)} of ${String(rows.length)} platforms were done; the ones added stay as drafts.`);
     } finally {
       setAdding(false); setProgress('');
     }
@@ -127,7 +125,7 @@ export function CatalogueFindPlatforms({ onRunRecorded }: { onRunRecorded?: () =
             </label>
           </div>
           <p data-testid="find-platforms-sends">
-            What will be sent to the AI: the sector name and the word “platform”. No organisation data is on this screen to send. Up to {String(FIND_MAX_PLATFORMS)} platforms per search; a daily limit of {FIND_DAILY_TOKEN_LIMIT.toLocaleString('en-GB')} tokens applies to finding, and each platform’s module search uses part of it.
+            What will be sent to the AI: the sector name and the word “platform”. No organisation data is on this screen to send. Up to {String(FIND_MAX_PLATFORMS)} platforms per search.
           </p>
           <div className={styles.actions}>
             <button type="button" onClick={() => { void search(); }} disabled={sector === '' || busy}>{searching ? 'Searching…' : `Find the main platforms for ${sectorLabel(sector)}`}</button>
