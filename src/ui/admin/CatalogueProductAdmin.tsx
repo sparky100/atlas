@@ -254,7 +254,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   const claimTotal = detail?.claimReviews.length ?? 0;
 
   return (
-    <div className={styles.page} data-testid="catalogue-product-admin">
+    <div className={[styles.page, styles.editorPage].join(' ')} data-testid="catalogue-product-admin">
       <Link to={BASE} className={styles.backLink} onClick={leave}>← Product catalogue</Link>
       <div>
         <Text as="h1" size="2xl">
