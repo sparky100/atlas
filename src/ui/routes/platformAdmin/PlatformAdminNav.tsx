@@ -1,4 +1,4 @@
-import { ClipboardCheck, Ellipsis, Grid, History, Home, Monitor, Package, Search, Sparkles, type LucideIcon } from 'lucide-react';
+import { ClipboardCheck, Ellipsis, Grid, History, Home, Monitor, Package, Sparkles, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Text } from '../../components/Text/Text';
@@ -8,7 +8,7 @@ import navStyles from '../../components/ModelNav/ModelNav.module.css';
 import { useUnsavedChangesGuard } from './unsavedChanges';
 import styles from './PlatformAdminNav.module.css';
 
-type SectionId = 'overview' | 'capability-sets' | 'products' | 'review' | 'tools' | 'sectors' | 'sample-models' | 'llm-proxy';
+type SectionId = 'overview' | 'capability-sets' | 'products' | 'checks' | 'sectors' | 'sample-models' | 'llm-proxy';
 
 interface Section {
   id: SectionId;
@@ -26,8 +26,7 @@ const SECTIONS: Record<SectionId, Section> = {
   overview: { id: 'overview', to: '/platform-admin', label: 'Overview', icon: Home, match: (pathname) => pathname === '/platform-admin' || pathname === '/platform-admin/' },
   'capability-sets': { id: 'capability-sets', to: '/platform-admin/capability-sets', label: 'Capability sets', icon: Grid, match: (pathname) => pathname === '/platform-admin/capability-sets' || pathname.startsWith('/platform-admin/capability-sets/') },
   products: { id: 'products', to: '/platform-admin/catalogue', label: 'Products', icon: Package, match: (pathname) => pathname === '/platform-admin/catalogue' || pathname.startsWith('/platform-admin/catalogue/products') || pathname.startsWith('/platform-admin/catalogue/add') },
-  review: { id: 'review', to: '/platform-admin/catalogue/review', label: 'Waiting for review', shortLabel: 'Review', icon: ClipboardCheck, match: (pathname) => pathname.startsWith('/platform-admin/catalogue/review') },
-  tools: { id: 'tools', to: '/platform-admin/catalogue/tools', label: 'Find and check', shortLabel: 'Find', icon: Search, match: (pathname) => pathname.startsWith('/platform-admin/catalogue/tools') },
+  checks: { id: 'checks', to: '/platform-admin/catalogue/checks', label: 'Checks', icon: ClipboardCheck, match: (pathname) => pathname.startsWith('/platform-admin/catalogue/checks') || pathname.startsWith('/platform-admin/catalogue/review') || pathname.startsWith('/platform-admin/catalogue/tools') },
   sectors: { id: 'sectors', to: '/platform-admin/catalogue/sectors', label: 'Sector catalogues', icon: History, tag: 'History', match: (pathname) => pathname.startsWith('/platform-admin/catalogue/sectors') },
   'sample-models': { id: 'sample-models', to: '/platform-admin/sample-models', label: 'Sample models', icon: Monitor, match: (pathname) => pathname.startsWith('/platform-admin/sample-models') },
   'llm-proxy': { id: 'llm-proxy', to: '/platform-admin/llm-proxy', label: 'LLM proxy', icon: Sparkles, match: (pathname) => pathname.startsWith('/platform-admin/llm-proxy') },
@@ -37,12 +36,12 @@ const SECTIONS: Record<SectionId, Section> = {
 const GROUPS: { caption: string | null; ids: SectionId[] }[] = [
   { caption: null, ids: ['overview'] },
   { caption: 'Reference data', ids: ['capability-sets'] },
-  { caption: 'Product library', ids: ['products', 'review', 'tools', 'sectors'] },
+  { caption: 'Product library', ids: ['products', 'checks', 'sectors'] },
   { caption: 'Platform', ids: ['sample-models', 'llm-proxy'] },
 ];
 
 /** On a phone these show in the bottom bar; every other section is one tap further, in the More sheet. */
-const BAR_IDS: readonly SectionId[] = ['overview', 'products', 'review', 'tools'];
+const BAR_IDS: readonly SectionId[] = ['overview', 'products', 'checks'];
 
 /**
  * The platform-admin section's own navigation. It reuses the model navigation's
@@ -51,7 +50,7 @@ const BAR_IDS: readonly SectionId[] = ['overview', 'products', 'review', 'tools'
  * the app. Real links, so every area has a URL that survives refresh and a
  * back button. Products and Sector catalogues share a path prefix, so each
  * link owns an explicit match rather than relying on prefix matching alone
- * (which would light both). The badge on Waiting for review is the number of
+ * (which would light both). The badge on Products is the number of
  * claims waiting, the same figure that screen lists; if it cannot be read, no
  * badge is shown rather than a wrong one.
  */
@@ -115,7 +114,7 @@ export function PlatformAdminNav() {
         </Text>
         {!inSheet && section.shortLabel && <span className={navStyles.barLabel} aria-hidden="true">{section.shortLabel}</span>}
         {section.tag !== undefined && <span className={styles.tag}>{section.tag}</span>}
-        {id === 'review' && waiting !== null && waiting > 0 && (
+        {id === 'products' && waiting !== null && waiting > 0 && (
           <>
             <span className={navStyles.badge} aria-hidden="true">{waiting > 99 ? '99+' : waiting}</span>
             <span className={navStyles.srOnly}>({waiting} {waiting === 1 ? 'claim' : 'claims'} waiting)</span>
