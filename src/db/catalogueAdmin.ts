@@ -906,7 +906,7 @@ export async function listFlaggedSourceLinks(client: Client, checks: readonly So
   })).filter((item) => item.claims.length > 0);
 }
 
-/** The function's own sentence when it sent one (a daily limit, a missing key), instead of a generic message. */
+/** The function's own sentence when it sent one (a missing key), instead of a generic message. */
 async function functionErrorMessage(error: unknown, fallback: string): Promise<string> {
   const context = (error as { context?: unknown }).context;
   if (context instanceof Response) {
@@ -1136,7 +1136,7 @@ export interface ComponentSearchOutcome {
 /**
  * One platform's component search, end to end: search (skipping the modules it
  * already has), keep what is not yet in the library, save each as a draft
- * component, and record the run so the daily limit counts it. A failure is
+ * component, and record the run. A failure is
  * recorded and rethrown; nothing is half-saved silently.
  */
 export async function findAndSaveComponents(
@@ -1171,7 +1171,7 @@ export async function findAndSaveComponents(
     };
   } catch (cause) {
     const message = cause instanceof Error ? cause.message : String(cause);
-    status = message.includes('daily AI limit') ? 'limit_reached' : 'failed';
+    status = 'failed';
     note = message;
     throw cause;
   } finally {

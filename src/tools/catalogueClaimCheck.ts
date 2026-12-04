@@ -13,8 +13,6 @@ import { z } from 'zod';
 import { LINK_CHECK_MAX_REDIRECTS, LINK_CHECK_TIMEOUT_MS, isPrivateAddress, publicHttpsUrl } from './catalogueLinkCheck';
 
 export const CLAIM_CHECK_MAX_CLAIMS = 5;
-/** Platform-wide tokens the catalogue checks may use in one day (counted from the saved results). */
-export const CLAIM_CHECK_DAILY_TOKEN_LIMIT = 1_000_000;
 export const CLAIM_CHECK_PAGE_CHARS = 30_000;
 export const CLAIM_CHECK_PAGE_BYTES = 500_000;
 export const CLAIM_CHECK_MIN_QUOTE_CHARS = 15;

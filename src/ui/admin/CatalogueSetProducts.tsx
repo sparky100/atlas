@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { CapabilitySetItem, CapabilitySetOption } from '../../contracts/catalogueAdmin';
 import {
-  acceptLinkProposals, findProductsForCapability, findTokensUsedToday, finishCheckRun, listCapabilitySetItems, listCapabilitySets, listLibraryProductKeys,
+  acceptLinkProposals, findProductsForCapability, finishCheckRun, listCapabilitySetItems, listCapabilitySets, listLibraryProductKeys,
   listLinkProposalInputs, listProductsWithNoLink, rejectLinkProposals, saveFoundProducts, startCheckRun, suggestLinksForProduct,
 } from '../../db/catalogueAdmin';
-import { FIND_DAILY_TOKEN_LIMIT } from '../../tools/catalogueFindProducts';
 import {
   capabilitiesWithoutProduct, proposalFromFound, proposeLinks, SET_RUN_MAX_CAPABILITIES, setCounts,
   type LinkProposal, type ProductLinkRow, type ProposalProduct, type RejectedLinkRow,
@@ -162,14 +161,12 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
     const tokens = { input: 0, output: 0 };
     let searches = 0;
     let savedTotal = 0;
-    let status: 'finished' | 'stopped' | 'limit_reached' | 'failed' = 'finished';
+    let status: 'finished' | 'stopped' | 'failed' = 'finished';
     let note: string | null = null;
     const newProposals: LinkProposal[] = [];
     try {
-      const usedBefore = await findTokensUsedToday(supabase);
       for (const [index, capability] of chosen.entries()) {
         if (stopped()) { status = 'stopped'; break; }
-        if (usedBefore + tokens.input + tokens.output >= FIND_DAILY_TOKEN_LIMIT) { status = 'limit_reached'; note = 'The daily limit for finding products was reached.'; break; }
         setProgress(`Capability ${String(index + 1)} of ${String(chosen.length)}: ${capability.name}… ${String(savedTotal)} added so far`);
         const item = items.find((candidate) => candidate.code === capability.code);
         const definition = (item?.description ?? '').trim() === '' ? capability.name : (item?.description ?? '').trim();
@@ -188,7 +185,6 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
         } catch (cause) {
           const message = errorText(cause);
           out.push({ code: capability.code, name: capability.name, found: 0, added: [], existing: [], dropped: 0, error: message });
-          if (message.includes('daily AI limit')) { status = 'limit_reached'; note = message; break; }
           if (message.includes('Web search is not switched on') || message.includes('no platform AI key')) { status = 'failed'; note = message; break; }
         }
       }
@@ -196,8 +192,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
       else note ??= `Searched ${String(out.length)} capabilities.`;
       setResults(out);
       setExtra((current) => [...current, ...newProposals]);
-      if (status === 'limit_reached') setError(`${note} What was found so far is saved.`);
-      else if (status === 'failed') setError(`${note} What was found so far is saved.`);
+      if (status === 'failed') setError(`${note} What was found so far is saved.`);
       else setNotice(note);
     } catch (cause) {
       status = 'failed';
@@ -225,13 +220,11 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
     const newProposals: LinkProposal[] = [];
     let withSuggestion = 0;
     let done = 0;
-    let status: 'finished' | 'stopped' | 'limit_reached' | 'failed' = 'finished';
+    let status: 'finished' | 'stopped' | 'failed' = 'finished';
     let note: string | null = null;
     try {
-      const usedBefore = await findTokensUsedToday(supabase);
       for (const [index, product] of chosen.entries()) {
         if (stopped()) { status = 'stopped'; break; }
-        if (usedBefore + tokens.input + tokens.output >= FIND_DAILY_TOKEN_LIMIT) { status = 'limit_reached'; note = 'The daily limit for finding products was reached.'; break; }
         setProgress(`Product ${String(index + 1)} of ${String(chosen.length)}: ${product.product}… ${String(newProposals.length)} links suggested so far`);
         try {
           const result = await suggestLinksForProduct(supabase, buildSuggestRequest(product, items));
@@ -249,7 +242,6 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
           done += 1;
         } catch (cause) {
           const message = errorText(cause);
-          if (message.includes('daily AI limit')) { status = 'limit_reached'; note = message; break; }
           if (message.includes('no platform AI key')) { status = 'failed'; note = message; break; }
           done += 1;
         }
@@ -258,7 +250,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
       else note ??= `Read ${String(done)} product${done === 1 ? '' : 's'}.`;
       setExtra((current) => [...current, ...newProposals.filter((proposal) => !current.some((row) => row.key === proposal.key))]);
       setSuggestSummary(`${note} ${String(newProposals.length)} link${newProposals.length === 1 ? '' : 's'} suggested for ${String(withSuggestion)} product${withSuggestion === 1 ? '' : 's'}; the others had no suggestion from their own text. Nothing is linked until you accept.`);
-      if (status === 'limit_reached' || status === 'failed') setError(`${note} Suggestions made so far are listed above.`);
+      if (status === 'failed') setError(`${note} Suggestions made so far are listed above.`);
     } catch (cause) {
       status = 'failed';
       note = errorText(cause);
@@ -330,7 +322,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
             {noLink.length === 0 ? <p>Every product has at least one capability link.</p> : (
               <>
                 <p>
-                  {String(noLink.length)} product{noLink.length === 1 ? ' has' : 's have'} no capability link. The AI reads each product’s summary and claims already in the library (nothing else, and no web) and suggests up to three capabilities from this set, with the words it relied on. Up to {String(SUGGEST_MAX_PRODUCTS)} products per run. The daily limit is shared with the searches above. Only the product’s name, vendor, summary and claim sentences, and this set’s capability names and definitions, are sent to the AI.
+                  {String(noLink.length)} product{noLink.length === 1 ? ' has' : 's have'} no capability link. The AI reads each product’s summary and claims already in the library (nothing else, and no web) and suggests up to three capabilities from this set, with the words it relied on. Up to {String(SUGGEST_MAX_PRODUCTS)} products per run. Only the product’s name, vendor, summary and claim sentences, and this set’s capability names and definitions, are sent to the AI.
                 </p>
                 <div className={styles.actions}>
                   <button type="button" onClick={() => { void suggest(); }} disabled={busy || running || suggesting}>Suggest links for products with none</button>
@@ -360,7 +352,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
                 ))}
               </div>
               <p>
-                {String(pickedCaps.size)} of at most {String(SET_RUN_MAX_CAPABILITIES)} chosen. The daily limit of {FIND_DAILY_TOKEN_LIMIT.toLocaleString('en-GB')} tokens for finding products is shared with the single-capability search. Only each capability’s name and definition, the sector and the word “product” are sent to the AI.
+                {String(pickedCaps.size)} of at most {String(SET_RUN_MAX_CAPABILITIES)} chosen. Only each capability’s name and definition, the sector and the word “product” are sent to the AI.
               </p>
               <div className={styles.actions}>
                 <button type="button" onClick={() => { void run(); }} disabled={running || suggesting || pickedCaps.size === 0}>Find products for these</button>

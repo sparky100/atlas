@@ -57,7 +57,7 @@ The checks only flag. They never edit a claim or unpublish a product.
 | Simon | Signs the first catalogue's claims (decided 20 Nov) and switches the monthly check on |
 | Organisation owners and everyone else | Cannot reach any of this; they only see published products |
 
-Daily AI limits: 300,000 tokens for finding and suggesting links, 1,000,000 for claim checks. Nothing sends organisation data to the provider.
+There is no daily token limit on the catalogue checks (each run is still limited in size, and Stop ends one); the platform's own spending limit is the backstop. Nothing sends organisation data to the provider.
 
 ## 5. Things to know
 

@@ -24,8 +24,6 @@ export const FIND_MAX_COMPONENT_SEARCHES = 10;
 export const FIND_MAX_KNOWN_NAMES = 60;
 /** A sector search for the main platforms returns at most this many. */
 export const FIND_MAX_PLATFORMS = 15;
-/** Platform-wide tokens that product discovery may use in one day (counted from the run record). */
-export const FIND_DAILY_TOKEN_LIMIT = 300_000;
 export const FIND_DEFAULT_MODEL = 'claude-sonnet-5-5';
 export const FIND_WEB_SEARCH_TOOL = 'web_search_20260209';
 
