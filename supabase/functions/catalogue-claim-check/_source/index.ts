@@ -9,8 +9,10 @@
  *
  * It confirms the caller is a platform admin with the caller's own session. The
  * service role is used only to read the platform AI key (Vault, via
- * `atlas.platform_llm_api_key`, as `llm-proxy` does) and the day's token total
- * from saved results, to enforce the daily limit. It never writes catalogue data.
+ * `atlas.platform_llm_api_key`, as `llm-proxy` does). It never writes catalogue
+ * data. There is no daily token limit on catalogue checks (Simon, 2026-12-04):
+ * each request is bounded by its batch size, and the platform's own cash limit
+ * is the backstop.
  *
  * **Hand-authored source, not what is deployed**: `pnpm
  * functions:bundle:catalogue-claim-check` bundles this plus its `src/` imports
@@ -19,7 +21,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.115.0';
 import { corsHeaders } from '../../_shared/cors.ts';
 import {
-  CLAIM_CHECK_DAILY_TOKEN_LIMIT, CLAIM_CHECK_DEFAULT_MODEL, checkClaim, claimCheckRequestSchema,
+  CLAIM_CHECK_DEFAULT_MODEL, checkClaim, claimCheckRequestSchema,
   type ClaimCheckDeps, type ClaimCheckResult, type PageResponse,
 } from '../../../../src/tools/catalogueClaimCheck.ts';
 
@@ -90,22 +92,6 @@ async function loadPlatformKey(supabaseUrl: string, serviceRoleKey: string): Pro
   }
 }
 
-/** Tokens the catalogue checks have used since midnight UTC, from the saved results. */
-async function tokensUsedToday(supabaseUrl: string, serviceRoleKey: string): Promise<number | null> {
-  const midnight = new Date();
-  midnight.setUTCHours(0, 0, 0, 0);
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/catalogue_claim_checks?select=input_tokens,output_tokens&checked_at=gte.${encodeURIComponent(midnight.toISOString())}&limit=20000`, {
-      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
-    });
-    if (!res.ok) return null;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Deno runtime, no shared type-checking with src/.
-    const rows = await res.json();
-    if (!Array.isArray(rows)) return null;
-    return (rows as { input_tokens: number; output_tokens: number }[]).reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0);
-  } catch {
-    return null;
-  }
 }
 
 Deno.serve(async (req: Request) => {
@@ -136,11 +122,6 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = await loadPlatformKey(supabaseUrl, serviceRoleKey);
     if (apiKey === '') return jsonResponse({ status: 'error', code: 'not_configured', message: 'The claim checker is not available: no platform AI key is set.' }, 503);
-    const used = await tokensUsedToday(supabaseUrl, serviceRoleKey);
-    if (used === null) return jsonResponse({ status: 'error', message: "Could not read today's AI use, so no claims were checked." }, 500);
-    if (used >= CLAIM_CHECK_DAILY_TOKEN_LIMIT) {
-      return jsonResponse({ status: 'error', code: 'daily_limit', message: 'The daily AI limit for catalogue checks has been reached. Results so far are saved. Try again tomorrow.' }, 429);
-    }
 
     const model = Deno.env.get('CATALOGUE_CHECK_MODEL') || CLAIM_CHECK_DEFAULT_MODEL;
     const deps: ClaimCheckDeps = {

@@ -9,58 +9,118 @@ import { errorText } from './adminErrorText';
 import { cameFromText, formatDay, publicationLabelText } from './catalogueShared';
 import { CataloguePublishBatch } from './CataloguePublishBatch';
 import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
-import { ReviewSection } from './ReviewSection';
-import { cameFromKey, componentGroupCounts, missingParts, PRODUCT_GROUPS, productGroup, type ProductGroup } from '../../tools/catalogueProductGroups';
+import { cameFromKey, componentGroupCounts, missingParts, productGroup, productStep, productType, type ProductGroup, type ProductStep } from '../../tools/catalogueProductGroups';
 import styles from './CatalogueAdmin.module.css';
 
 const PAGE = 25;
 
-const GROUP_TEXT: Record<ProductGroup, { title: string; hint: string; empty: string }> = {
-  ready: { title: 'Ready to publish', hint: 'Every claim reviewed and a capability link, or a platform with a published component. Publishing puts it in front of users.', empty: 'Nothing is ready to publish.' },
-  needs_review: { title: 'Needs review', hint: 'Claims waiting for a person to check them against their source.', empty: 'No claims are waiting for review.' },
-  missing: { title: 'Missing something', hint: 'No claim, no capability link, or a platform none of whose components is published yet. Each row says what is missing.', empty: 'Nothing is missing a claim or a link.' },
-  published: { title: 'Published', hint: 'In front of users. Edits since are marked as unpublished changes.', empty: 'Nothing is published yet.' },
-  set_aside: { title: 'Set aside', hint: 'Drafts you decided not to publish. Kept out of review and the checks, never published, and not added again by searches. Bring one back at any time.', empty: 'Nothing is set aside.' },
-  withdrawn: { title: 'Withdrawn', hint: 'Taken away from users, with a reason. Saved citations still read the old revision.', empty: 'Nothing has been withdrawn.' },
+type View = ProductStep | 'all';
+type Status = 'all' | 'not_published' | 'published' | 'set_aside' | 'withdrawn';
+
+const STEPS: { id: ProductStep; title: string; sub: string; hint: string; empty: string }[] = [
+  { id: 'link', title: 'Link', sub: 'to a capability', hint: 'No capability link yet. A product needs at least one before it can be published (a platform’s links come from its components).', empty: 'Every product has a capability link.' },
+  { id: 'review', title: 'Review', sub: 'claims', hint: 'Claims waiting for a person to check them against their source, or no claim yet.', empty: 'No claims are waiting for review.' },
+  { id: 'publish', title: 'Publish', sub: 'ready', hint: 'Every claim reviewed and a capability link, or a platform with a published component. Publishing puts it in front of users.', empty: 'Nothing is ready to publish.' },
+];
+
+const STATUS_TEXT: Record<Status, string> = {
+  all: 'Everything',
+  not_published: 'Not published yet',
+  published: 'Published',
+  set_aside: 'Set aside',
+  withdrawn: 'Withdrawn',
 };
+
+const STATUS_HINT: Record<Status, string> = {
+  all: 'Every product in the library.',
+  not_published: 'Drafts that are not set aside.',
+  published: 'In front of users. Edits since are marked as unpublished changes.',
+  set_aside: 'Drafts you decided not to publish. Kept out of review and the checks, never published, and not added again by searches. Bring one back at any time.',
+  withdrawn: 'Taken away from users, with a reason. Saved citations still read the old revision.',
+};
+
+const TYPE_TEXT = { platform: 'Platform', component: 'Component', application: 'Application' } as const;
+
+function statusOf(product: CatalogueProductSummary): Exclude<Status, 'all'> {
+  const group: ProductGroup = productGroup(product);
+  if (group === 'published' || group === 'withdrawn' || group === 'set_aside') return group;
+  return 'not_published';
+}
 
 const plural = (count: number, word: string) => `${String(count)} ${word}${count === 1 ? '' : 's'}`;
 
-/** One line under a product: what state it is in and, in words, what is missing. */
-function rowText(product: CatalogueProductSummary, all: readonly CatalogueProductSummary[]): string {
+/** What stops a product, or where it stands, in words, for the row. */
+function standingText(product: CatalogueProductSummary, all: readonly CatalogueProductSummary[]): string {
   const group = productGroup(product);
-  const links = product.capabilityCount + product.sharedCapabilityCount;
   if (group === 'set_aside' && product.setAside !== null) return `Set aside ${formatDay(product.setAside.at)}${product.setAside.byName === null ? '' : ` by ${product.setAside.byName}`}: ${product.setAside.reason}`;
   const parts: string[] = [];
   if (group === 'published' || group === 'withdrawn') parts.push(publicationLabelText(product.publication));
-  if (product.claimsWaitingForReview > 0) parts.push(`${plural(product.claimsWaitingForReview, 'claim')} to review`);
-  else if (product.claimCount > 0) parts.push(plural(product.claimCount, 'claim'));
-  if (links > 0) parts.push(plural(links, 'link'));
   if (product.componentCount > 0) {
     const counts = componentGroupCounts(product.id, all);
     const words: [ProductGroup, string][] = [['published', 'published'], ['ready', 'ready'], ['needs_review', 'need review'], ['missing', 'missing something'], ['withdrawn', 'withdrawn']];
     parts.push(`components: ${words.filter(([key]) => (counts[key] ?? 0) > 0).map(([key, word]) => `${String(counts[key] ?? 0)} ${word}`).join(', ')}`);
   }
   parts.push(...missingParts(product));
-  return parts.join(' · ');
+  return parts.filter((part) => part !== '').join(' · ');
+}
+
+/** The one line that says what a row waits on, with the same words as the step bar. */
+function nextTag(product: CatalogueProductSummary): string | null {
+  const step = productStep(product);
+  if (step === 'link') return 'Next: link';
+  if (step === 'review') return product.claimCount === 0 && product.claimsWaitingForReview === 0 ? 'Next: add a claim' : 'Next: review';
+  if (step === 'publish') return 'Next: publish';
+  return null;
 }
 
 /** Products with no capability link, apart from platforms (their components carry the links), with the way to get suggestions for them. */
 function NoLinkNote({ rows }: { rows: readonly CatalogueProductSummary[] }) {
-  const unlinked = rows.filter((product) => product.componentCount === 0 && product.capabilityCount + product.sharedCapabilityCount === 0 && product.claimCount > 0);
+  const unlinked = rows.filter((product) => product.claimCount > 0);
   if (unlinked.length === 0) return null;
   return (
     <p role="status" data-testid="no-link-note">
-      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} no capability link. <Link to="/platform-admin/catalogue/tools?open=set-products">Suggest links</Link> opens that tool. It reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
+      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} a claim but no capability link. <Link to="/platform-admin/catalogue/tools?open=set-products">Suggest links</Link> opens that tool. It reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
     </p>
   );
 }
 
+/** One product, the same on every step and in All products: name, type, vendor, description, links, claims, next step, where it came from. */
+function ProductRow({ product, all, nameById }: { product: CatalogueProductSummary; all: readonly CatalogueProductSummary[]; nameById: ReadonlyMap<string, string> }) {
+  const type = productType(product);
+  const links = product.capabilityCount + product.sharedCapabilityCount;
+  const next = nextTag(product);
+  const standing = standingText(product, all);
+  return (
+    <Link to={`/platform-admin/catalogue/products/${product.id}`} className={styles.productRow} data-testid="product-row">
+      <span className={styles.rowTop}>
+        <strong>{product.product}</strong>
+        <span className={styles.typeTag} data-testid={type === 'platform' ? 'platform-tag' : type === 'component' ? 'component-tag' : 'application-tag'}>
+          {TYPE_TEXT[type]}
+          {type === 'platform' && ` with ${plural(product.componentCount, 'component')}`}
+          {type === 'component' && ` of ${nameById.get(product.partOfProductId ?? '') ?? 'a platform'}`}
+        </span>
+        {next !== null && <span className={styles.nextTag}>{next}</span>}
+      </span>
+      <small>{product.vendor} · {product.code}</small>
+      {product.summary.trim() !== '' && <span className={styles.rowSummary}>{product.summary}</span>}
+      <small>
+        {type === 'platform' ? 'Links come from its components' : links === 0 ? 'No capability link yet' : `Supports ${String(links)} ${links === 1 ? 'capability' : 'capabilities'}`}
+        {' · '}
+        {product.claimsWaitingForReview > 0 ? `${plural(product.claimsWaitingForReview, 'claim')} to review of ${String(product.claimCount)}` : product.claimCount > 0 ? plural(product.claimCount, 'claim') : type === 'platform' ? 'no claims of its own' : 'no claim'}
+      </small>
+      {standing !== '' && <small>{standing}</small>}
+      <small>{cameFromText(product.cameFrom)}</small>
+    </Link>
+  );
+}
+
 /**
- * `/platform-admin/catalogue` — the product library, grouped by what to do
- * next: publish, review, fill a gap, or nothing (published, withdrawn). A
- * filter picks the products that arrived one way on one day. Editing is on the
- * product's own route; this page only searches and links.
+ * `/platform-admin/catalogue` — the product library as a work queue. Three
+ * steps (Link, Review, Publish) each count the products whose next step it is,
+ * and All products shows everything with a status filter. A product's step is
+ * worked out from what is true, never stored. Every row reads the same on every
+ * step. Editing is on the product's own route; this page searches, filters,
+ * and publishes or sets aside in bulk.
  */
 export function CatalogueProductsAdmin() {
   const [products, setProducts] = useState<CatalogueProductSummary[]>([]);
@@ -81,8 +141,9 @@ export function CatalogueProductsAdmin() {
   useEffect(reload, []);
 
   const [cameFrom, setCameFrom] = useState('');
-  const [opened, setOpened] = useState<Partial<Record<ProductGroup, boolean>>>({});
-  const [showAll, setShowAll] = useState<Partial<Record<ProductGroup, boolean>>>({});
+  const [picked, setPicked] = useState<View | null>(null);
+  const [status, setStatus] = useState<Status>('all');
+  const [showAll, setShowAll] = useState(false);
 
   const sources = useMemo(() => {
     const out = new Map<string, { label: string; day: string; count: number }>();
@@ -97,17 +158,28 @@ export function CatalogueProductsAdmin() {
   const term = search.trim().toLowerCase();
   const filtered = useMemo(() => products.filter((product) =>
     (cameFrom === '' || cameFromKey(product.cameFrom) === cameFrom)
-    && (term === '' || `${product.product} ${product.vendor} ${product.code}`.toLowerCase().includes(term))), [products, cameFrom, term]);
-  const grouped = useMemo(() => {
-    const out = new Map<ProductGroup, CatalogueProductSummary[]>(PRODUCT_GROUPS.map((group) => [group, []]));
-    for (const product of filtered) out.get(productGroup(product))?.push(product);
+    && (term === '' || `${product.product} ${product.vendor} ${product.code} ${product.summary}`.toLowerCase().includes(term))), [products, cameFrom, term]);
+
+  // The step bar counts what is left in the whole library; the list below follows the search and the origin filter.
+  const stepCounts = useMemo(() => {
+    const out: Record<ProductStep, number> = { link: 0, review: 0, publish: 0 };
+    for (const product of products) { const step = productStep(product); if (step !== null) out[step] += 1; }
     return out;
-  }, [filtered]);
-  const firstWithRows = PRODUCT_GROUPS.find((group) => (grouped.get(group)?.length ?? 0) > 0);
-  const isOpen = (group: ProductGroup) => opened[group] ?? (term !== '' ? (grouped.get(group)?.length ?? 0) > 0 : group === firstWithRows);
+  }, [products]);
+  const publishedCount = products.filter((product) => statusOf(product) === 'published').length;
+  const firstWithWork = STEPS.find((step) => stepCounts[step.id] > 0)?.id;
+  // Searching with no step chosen looks across everything, so a platform (which is in no step) is still found.
+  const view: View = picked ?? (term !== '' ? 'all' : firstWithWork ?? 'all');
+  const choose = (next: View) => { setPicked(next); setShowAll(false); };
+
+  const rows = useMemo(() => view === 'all'
+    ? filtered.filter((product) => status === 'all' || statusOf(product) === status)
+    : filtered.filter((product) => productStep(product) === view), [filtered, view, status]);
+  const shown = showAll ? rows : rows.slice(0, PAGE);
 
   const nameById = useMemo(() => new Map(products.map((product) => [product.id, product.product])), [products]);
-  const waiting = products.reduce((sum, product) => sum + product.claimsWaitingForReview, 0);
+  const step = STEPS.find((candidate) => candidate.id === view);
+  const nextStepWithWork = step === undefined ? undefined : STEPS.slice(STEPS.indexOf(step) + 1).find((candidate) => stepCounts[candidate.id] > 0);
 
   if (loading) return <Loading />;
 
@@ -115,10 +187,32 @@ export function CatalogueProductsAdmin() {
     <div className={styles.page} data-testid="catalogue-products-admin">
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.controls}>
-        <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); }} placeholder="Name, vendor or code" /></label>
+        <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor, code or description" /></label>
         <span>{String(filtered.length)} shown</span>
         <LinkButton variant="secondary" to="/platform-admin/catalogue/products/new">New product</LinkButton>
       </div>
+      <p data-testid="library-totals">
+        {plural(products.length, 'product')}. {String(publishedCount)} published.{' '}
+        {String(stepCounts.link + stepCounts.review + stepCounts.publish)} waiting on a next step: link, review or publish.
+      </p>
+      <ol className={styles.steps} aria-label="Steps" data-testid="step-bar">
+        {STEPS.map((candidate) => (
+          <li key={candidate.id}>
+            <button type="button" className={styles.stepButton} aria-pressed={view === candidate.id} data-testid={`step-${candidate.id}`} onClick={() => { choose(candidate.id); }}>
+              <strong data-testid={`step-${candidate.id}-count`}>{String(stepCounts[candidate.id])}</strong>
+              <span>{candidate.title}</span>
+              <small>{candidate.sub}</small>
+            </button>
+          </li>
+        ))}
+        <li>
+          <button type="button" className={styles.stepButton} aria-pressed={view === 'all'} data-testid="step-all" onClick={() => { choose('all'); }}>
+            <strong data-testid="step-all-count">{String(products.length)}</strong>
+            <span>All products</span>
+            <small>{String(publishedCount)} published</small>
+          </button>
+        </li>
+      </ol>
       <details className={styles.section} data-testid="add-platform">
         <summary>
           <span className={styles.sectionTitle}>Add a platform</span>
@@ -138,11 +232,6 @@ export function CatalogueProductsAdmin() {
           <button type="submit" disabled={adding || platformName.trim() === '' || platformVendor.trim() === ''}>{adding ? 'Adding…' : 'Add platform and find its components'}</button>
         </form>
       </details>
-      {waiting > 0 && (
-        <p role="status">
-          {String(waiting)} claim{waiting === 1 ? ' is' : 's are'} waiting for review. <Link to="/platform-admin/catalogue/review">Review them</Link>
-        </p>
-      )}
       {products.length === 0 && <p>No products in the library yet.</p>}
       {sources.length > 1 && (
         <div>
@@ -162,43 +251,42 @@ export function CatalogueProductsAdmin() {
         />
       )}
       {products.length > 0 && filtered.length === 0 && <p>No products match.</p>}
-      <div className={styles.sections} aria-label="Products">
-        {PRODUCT_GROUPS.map((group) => {
-          const rows = grouped.get(group) ?? [];
-          const shown = showAll[group] === true ? rows : rows.slice(0, PAGE);
-          return (
-            <ReviewSection
-              key={group} id={`products-${group}`} title={GROUP_TEXT[group].title} hint={GROUP_TEXT[group].hint} count={rows.length}
-              open={isOpen(group)} onToggle={(open) => { setOpened((current) => (current[group] === open ? current : { ...current, [group]: open })); }}
-              emptyText={GROUP_TEXT[group].empty}
-            >
-              {group === 'ready' && <CataloguePublishBatch ready={rows} onDone={reload} />}
-              {group === 'missing' && <NoLinkNote rows={rows} />}
-              {rows.length > 0 && (
-                <div className={styles.productList}>
-                  {shown.map((product) => (
-                    <Link key={product.id} to={`/platform-admin/catalogue/products/${product.id}`} className={styles.productRow}>
-                      <span>
-                        <strong>{product.product}</strong>{' '}
-                        <small>{product.vendor} · {product.code}</small>
-                        {product.componentCount > 0 && <small data-testid="platform-tag"> · platform with {String(product.componentCount)} component{product.componentCount === 1 ? '' : 's'}</small>}
-                        {product.partOfProductId !== null && <small data-testid="component-tag"> · part of {nameById.get(product.partOfProductId) ?? 'a platform'}</small>}
-                      </span>
-                      <span>{rowText(product, products)}</span>
-                    </Link>
-                  ))}
-                </div>
-              )}
-              {rows.length > shown.length && (
-                <div className={styles.actions}>
-                  <span>Showing {String(shown.length)} of {String(rows.length)}.</span>
-                  <button type="button" onClick={() => { setShowAll((current) => ({ ...current, [group]: true })); }}>Show all {String(rows.length)}</button>
-                </div>
-              )}
-            </ReviewSection>
-          );
-        })}
-      </div>
+      <section className={styles.panel} aria-label={step?.title ?? 'All products'} data-testid={`section-products-${view}`}>
+        <h2 className={styles.panelTitle}>
+          {step === undefined ? 'All products' : step.title}
+          <span className={styles.sectionCount} data-testid={`section-products-${view}-count`}>{String(rows.length)}</span>
+        </h2>
+        <p className={styles.sectionHint}>{step === undefined ? STATUS_HINT[status] : step.hint}</p>
+        {step === undefined && (
+          <ul className={styles.chips} aria-label="Show" data-testid="status-filter">
+            {(Object.keys(STATUS_TEXT) as Status[]).map((key) => (
+              <li key={key}><button type="button" className={styles.chipButton} aria-pressed={status === key} onClick={() => { setStatus(key); setShowAll(false); }}>{STATUS_TEXT[key]}</button></li>
+            ))}
+          </ul>
+        )}
+        {view === 'publish' && <CataloguePublishBatch ready={rows} onDone={reload} />}
+        {view === 'link' && <NoLinkNote rows={rows} />}
+        {rows.length === 0 && (
+          <p data-testid="step-empty">
+            {step === undefined ? 'No products match.' : step.empty}
+            {nextStepWithWork !== undefined && <> Next: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></>}
+          </p>
+        )}
+        {rows.length > 0 && (
+          <div className={styles.productList}>
+            {shown.map((product) => <ProductRow key={product.id} product={product} all={products} nameById={nameById} />)}
+          </div>
+        )}
+        {rows.length > shown.length && (
+          <div className={styles.actions}>
+            <span>Showing {String(shown.length)} of {String(rows.length)}.</span>
+            <button type="button" onClick={() => { setShowAll(true); }}>Show all {String(rows.length)}</button>
+          </div>
+        )}
+        {step !== undefined && nextStepWithWork !== undefined && rows.length > 0 && (
+          <p className={styles.sectionHint}>After this: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></p>
+        )}
+      </section>
     </div>
   );
 }

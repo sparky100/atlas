@@ -87,8 +87,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 
     await page.goto('/platform-admin/catalogue');
     await page.getByLabel('Find a product').fill(suffix);
-    const ready = page.getByTestId('section-products-ready');
-    if ((await ready.getAttribute('open')) === null) await ready.locator(':scope > summary').click();
+    await page.getByTestId('step-publish').click();
+    const ready = page.getByTestId('section-products-publish');
     await page.getByRole('button', { name: /Publish 2 ready products/ }).click();
     // Everything is ticked at first; hold one back, and the button says so.
     await page.getByTestId('publish-batch-form').getByRole('checkbox', { name: new RegExp(second) }).uncheck();
@@ -97,9 +97,12 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Publish 1', exact: true }).click();
     await expect(page.getByTestId('publish-batch-result')).toContainText('Published 1. Approved by you today.');
     // The published one moved on; the one held back is still ready.
-    await expect(page.getByTestId('section-products-published')).toContainText(first);
     await expect(ready).toContainText(second);
     await expect(ready).not.toContainText(first);
+    await page.getByTestId('step-all').click();
+    await page.getByTestId('status-filter').getByRole('button', { name: 'Published', exact: true }).click();
+    await expect(page.getByTestId('section-products-all')).toContainText(first);
+    await expect(page.getByTestId('section-products-all')).not.toContainText(second);
     await page.screenshot({ path: `test-results/catalogue-publish-batch-${String(viewport.width)}.png`, fullPage: true });
   });
 }

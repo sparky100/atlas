@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import type { CapabilitySetItem, CapabilitySetOption } from '../../contracts/catalogueAdmin';
 import { findProductsForCapability, finishCheckRun, listCapabilitySetItems, listCapabilitySets, listLibraryProductKeys, saveFoundProducts, startCheckRun } from '../../db/catalogueAdmin';
-import { FIND_DAILY_TOKEN_LIMIT, FIND_MAX_PRODUCTS, FIND_MAX_SEARCHES, splitByLibrary, type FindResult } from '../../tools/catalogueFindProducts';
+import { FIND_MAX_PRODUCTS, FIND_MAX_SEARCHES, splitByLibrary, type FindResult } from '../../tools/catalogueFindProducts';
 import { supabase } from '../supabaseClient';
 import { formatDay, sectorLabel, setLabel } from './catalogueShared';
 import styles from './CatalogueAdmin.module.css';
@@ -76,7 +76,7 @@ export function CatalogueFindProducts({ onRunRecorded }: { onRunRecorded?: () =>
     const definition = (picked.description ?? '').trim() === '' ? picked.name : (picked.description ?? '').trim();
     // The run record is best effort: a failure to record it never stops or hides the search itself.
     const runId = await startCheckRun(supabase, 'find').catch(() => null);
-    let status: 'finished' | 'stopped' | 'limit_reached' | 'failed' = 'finished';
+    let status: 'finished' | 'stopped' | 'failed' = 'finished';
     let note: string | null = null;
     let result: FindResult | null = null;
     let savedCount = 0;
@@ -100,7 +100,7 @@ export function CatalogueFindProducts({ onRunRecorded }: { onRunRecorded?: () =>
       }
     } catch (cause) {
       const message = errorText(cause);
-      status = message.includes('daily AI limit') ? 'limit_reached' : 'failed';
+      status = 'failed';
       note = message;
       setError(`${message} Nothing was added.`);
     } finally {
@@ -150,7 +150,7 @@ export function CatalogueFindProducts({ onRunRecorded }: { onRunRecorded?: () =>
           </div>
           {picked !== null && set !== null && (
             <p data-testid="find-products-sends">
-              Selected: <strong>{picked.name}</strong> ({sectorLabel(set.sector)}). What will be sent to the AI: the capability’s name and definition, the sector, and the word “product”. No organisation data is on this screen to send. Up to {String(FIND_MAX_SEARCHES)} searches and {String(FIND_MAX_PRODUCTS)} products per run; a daily limit of {FIND_DAILY_TOKEN_LIMIT.toLocaleString('en-GB')} tokens applies to finding products.
+              Selected: <strong>{picked.name}</strong> ({sectorLabel(set.sector)}). What will be sent to the AI: the capability’s name and definition, the sector, and the word “product”. No organisation data is on this screen to send. Up to {String(FIND_MAX_SEARCHES)} searches and {String(FIND_MAX_PRODUCTS)} products per run.
             </p>
           )}
           <div className={styles.actions}>

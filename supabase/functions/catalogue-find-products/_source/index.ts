@@ -28,7 +28,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.115.0';
 import { corsHeaders } from '../../_shared/cors.ts';
 import type { PageResponse } from '../../../../src/tools/catalogueClaimCheck.ts';
 import {
-  FIND_DAILY_TOKEN_LIMIT, FIND_DEFAULT_MODEL, FIND_MAX_COMPONENTS, FIND_MAX_COMPONENT_SEARCHES, FIND_MAX_PLATFORMS, FIND_PLATFORMS_SYSTEM, findPlatformsRequestSchema, findPlatformsUserMessage, FIND_MAX_SEARCHES, FIND_SYSTEM, FIND_WEB_SEARCH_TOOL,
+  FIND_DEFAULT_MODEL, FIND_MAX_COMPONENTS, FIND_MAX_COMPONENT_SEARCHES, FIND_MAX_PLATFORMS, FIND_PLATFORMS_SYSTEM, findPlatformsRequestSchema, findPlatformsUserMessage, FIND_MAX_SEARCHES, FIND_SYSTEM, FIND_WEB_SEARCH_TOOL,
   FIND_COMPONENTS_SYSTEM, asComponentsOf, findComponentsRequestSchema, findComponentsUserMessage, findRequestSchema, findUserMessage, keepComponents, parseFindAnswer, verifyCandidates,
 } from '../../../../src/tools/catalogueFindProducts.ts';
 import { SUGGEST_SYSTEM, parseSuggestAnswer, suggestLinksRequestSchema, suggestLinksUserMessage } from '../../../../src/tools/catalogueSuggestLinks.ts';
@@ -101,22 +101,6 @@ async function loadPlatformKey(supabaseUrl: string, serviceRoleKey: string): Pro
   }
 }
 
-/** Tokens product discovery has used since midnight UTC, from the run record. */
-async function tokensUsedToday(supabaseUrl: string, serviceRoleKey: string): Promise<number | null> {
-  const midnight = new Date();
-  midnight.setUTCHours(0, 0, 0, 0);
-  try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/catalogue_check_runs?select=input_tokens,output_tokens&scope=in.(find,find_set,suggest_links)&started_at=gte.${encodeURIComponent(midnight.toISOString())}&limit=5000`, {
-      headers: { apikey: serviceRoleKey, Authorization: `Bearer ${serviceRoleKey}` },
-    });
-    if (!res.ok) return null;
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- Deno runtime, no shared type-checking with src/.
-    const rows = await res.json();
-    if (!Array.isArray(rows)) return null;
-    return (rows as { input_tokens: number; output_tokens: number }[]).reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0);
-  } catch {
-    return null;
-  }
 }
 
 interface ProviderBlock { type: string; text?: string }
@@ -217,11 +201,6 @@ Deno.serve(async (req: Request) => {
 
     const apiKey = await loadPlatformKey(supabaseUrl, serviceRoleKey);
     if (apiKey === '') return jsonResponse({ status: 'error', code: 'not_configured', message: 'Finding products is not available: no platform AI key is set.' }, 503);
-    const used = await tokensUsedToday(supabaseUrl, serviceRoleKey);
-    if (used === null) return jsonResponse({ status: 'error', message: "Could not read today's AI use, so nothing was searched." }, 500);
-    if (used >= FIND_DAILY_TOKEN_LIMIT) {
-      return jsonResponse({ status: 'error', code: 'daily_limit', message: 'The daily AI limit for finding products has been reached. Try again tomorrow.' }, 429);
-    }
 
     const model = Deno.env.get('CATALOGUE_FIND_MODEL') || FIND_DEFAULT_MODEL;
     if (suggestRequest !== null) {

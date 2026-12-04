@@ -20,7 +20,7 @@
  * functions:bundle:catalogue-monthly-check` bundles this plus its `src/` imports
  * into the generated, git-ignored `supabase/functions/catalogue-monthly-check/index.ts`.
  */
-import { checkClaim, checksToSave, CLAIM_CHECK_DAILY_TOKEN_LIMIT, CLAIM_CHECK_DEFAULT_MODEL, type ClaimCheckDeps, type ClaimCheckResult, type PageResponse } from '../../../../src/tools/catalogueClaimCheck.ts';
+import { checkClaim, checksToSave, CLAIM_CHECK_DEFAULT_MODEL, type ClaimCheckDeps, type ClaimCheckResult, type PageResponse } from '../../../../src/tools/catalogueClaimCheck.ts';
 import { checkLink, type LinkCheckResult } from '../../../../src/tools/catalogueLinkCheck.ts';
 import {
   addBatch, claimsWithGoneLink, linksToCheck, MONTHLY_RUN_OPEN_HOURS, MONTHLY_SECRET_HEADER, monthlyActorName, monthlyClaimKey, outstandingClaims,
@@ -184,14 +184,10 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ status: 'done', remaining: 0 }, 200);
     }
 
-    // The platform's AI key and today's limit decide whether claims can be read at all; asked before a run is recorded, so a blocked day leaves one record, not one per call.
+    // The platform's AI key decides whether claims can be read at all; asked before a run is recorded, so a blocked day leaves one record, not one per call.
     const apiKey = await db.rpc('platform_llm_api_key');
     const key = typeof apiKey === 'string' ? apiKey : '';
-    const midnight = new Date(now);
-    midnight.setUTCHours(0, 0, 0, 0);
-    const todays = await db.get<{ input_tokens: number; output_tokens: number }>(`catalogue_claim_checks?select=input_tokens,output_tokens&checked_at=gte.${encodeURIComponent(midnight.toISOString())}&limit=20000`);
-    const used = todays.reduce((sum, row) => sum + row.input_tokens + row.output_tokens, 0);
-    const blocked = key === '' ? 'failed' : used >= CLAIM_CHECK_DAILY_TOKEN_LIMIT ? 'limit_reached' : null;
+    const blocked = key === '' ? 'failed' : null;
     if (blocked !== null) {
       const dayAgo = new Date(now.getTime() - 24 * 3_600_000).toISOString();
       const already = await db.get<{ id: string }>(`catalogue_check_runs?select=id&kind=eq.monthly&status=in.(failed,limit_reached)&started_at=gte.${encodeURIComponent(dayAgo)}&limit=1`);
@@ -231,11 +227,11 @@ Deno.serve(async (req: Request) => {
       }
       const gone = claimsWithGoneLink(batch, links);
 
-      // 2. Claims, with the platform's AI, unless it is not set up or today's limit is used.
+      // 2. Claims, with the platform's AI, unless the platform AI key is not set up.
       if (blocked !== null) {
         counters = addBatch(counters, links, []);
-        await finishRun(blocked, blocked === 'failed' ? 'No platform AI key is set; links were still checked.' : 'The daily AI limit was reached; the next day carries on.');
-        return jsonResponse({ status: blocked === 'failed' ? 'no_key' : 'daily_limit' }, 200);
+        await finishRun(blocked, 'No platform AI key is set; links were still checked.');
+        return jsonResponse({ status: 'no_key' }, 200);
       }
       const model = Deno.env.get('CATALOGUE_CHECK_MODEL') || CLAIM_CHECK_DEFAULT_MODEL;
       const deps: ClaimCheckDeps = {

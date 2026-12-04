@@ -17,7 +17,7 @@ So the order is: capability sets, then products, then links, then review and pub
 
 ## 2. First build, in order
 
-Everything is reached from **Home, the account menu (top right), Platform admin**. The left rail then has **Capability sets** and, under **Product library**, **Products**, **Waiting for review** and **Find and check**. On a phone, the bottom bar shows Overview, Products, Review and Find; the rest is under More.
+Everything is reached from **Home, the account menu (top right), Platform admin**. The left rail then has **Capability sets** and, under **Product library**, **Products**, **Waiting for review** and **Find and check**. On a phone, the bottom bar shows Overview, Products, Review and Find; the rest is under More. The **Products** page is the work queue: the step bar (Link, Review, Publish, All products) counts what is waiting on each next step, and every row shows the product's type, vendor, description, links and claims. Open a step to work through it.
 
 1. **Publish the capability sets you want products for.** *Platform admin, Capability sets.* Choose a sector, **View current set** to check it, copy it into a draft if it needs changing, then publish. Check each sector you care about has a published set before going on.
 2. **Get products into the library.** Pick whichever fits:
@@ -57,7 +57,7 @@ The checks only flag. They never edit a claim or unpublish a product.
 | Simon | Signs the first catalogue's claims (decided 20 Nov) and switches the monthly check on |
 | Organisation owners and everyone else | Cannot reach any of this; they only see published products |
 
-Daily AI limits: 300,000 tokens for finding and suggesting links, 1,000,000 for claim checks. Nothing sends organisation data to the provider.
+There is no daily token limit on the catalogue checks (each run is still limited in size, and Stop ends one); the platform's own spending limit is the backstop. Nothing sends organisation data to the provider.
 
 ## 5. Things to know
 

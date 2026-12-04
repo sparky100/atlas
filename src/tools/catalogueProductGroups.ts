@@ -34,6 +34,37 @@ export function missingParts(product: GroupInput): string[] {
   return out;
 }
 
+/**
+ * The step of the Product library a product is waiting on: link it to a
+ * capability, review its claims, or publish it. Derived from what is true,
+ * never stored. A product with several things open is in the first step that
+ * applies (link, then review, then publish). Published, withdrawn and set aside
+ * products, and a platform still waiting on its components, are in no step.
+ */
+export const PRODUCT_STEPS = ['link', 'review', 'publish'] as const;
+export type ProductStep = (typeof PRODUCT_STEPS)[number];
+
+export function productStep(product: GroupInput): ProductStep | null {
+  const group = productGroup(product);
+  if (group === 'published' || group === 'withdrawn' || group === 'set_aside') return null;
+  if (product.componentCount > 0) {
+    // A platform carries no links of its own; its components do.
+    if (product.claimsWaitingForReview > 0) return 'review';
+    return missingParts(product).length === 0 ? 'publish' : null;
+  }
+  if (product.capabilityCount + product.sharedCapabilityCount === 0) return 'link';
+  if (product.claimsWaitingForReview > 0 || product.claimCount === 0) return 'review';
+  return 'publish';
+}
+
+/** What a product is: a platform (has components), a component (part of a platform) or an application (stands alone). */
+export type ProductType = 'platform' | 'component' | 'application';
+
+export function productType(product: Pick<CatalogueProductSummary, 'componentCount' | 'partOfProductId'>): ProductType {
+  if (product.componentCount > 0) return 'platform';
+  return product.partOfProductId === null ? 'application' : 'component';
+}
+
 /** Where a product came from: how, who and on which day its first claim was drafted. Products with no claim count from the day they were added. */
 export interface CameFrom { origin: 'person' | 'researcher' | 'imported' | 'added'; name: string | null; day: string }
 
