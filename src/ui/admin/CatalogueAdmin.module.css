@@ -142,7 +142,7 @@
 .renameWide { flex: 1 1 100%; }
 .renameRow textarea { width: 100%; min-height: 5rem; font: inherit; padding: var(--space-2); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); }
 .summaryText { margin: var(--space-2) 0 0; max-width: 70ch; color: var(--text); }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-2) 0; padding: 0; list-style: none; }
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-2) 0; padding: 0; list-style: none; }
 .steps li { margin: 0; min-width: 0; }
 .stepButton { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; min-height: 44px; }
 .stepButton strong { font-size: 1.25rem; line-height: 1.2; }

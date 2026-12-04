@@ -433,7 +433,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await result.getByRole('link', { name: `New product ${suffix}` }).click();
     await expect(page.getByLabel('Product', { exact: true })).toHaveValue(`New product ${suffix}`);
     // The queue lives on Waiting for review, not on Find and check.
-    await page.getByRole('navigation', { name: 'Platform admin' }).getByRole('link', { name: 'Waiting for review' }).click();
+    await page.goto('/platform-admin/catalogue/review');
     await openSection(page, 'claims');
     await expect(page.getByTestId('catalogue-review-queue')).toContainText(`New product ${suffix}`);
     await expect(page.getByTestId('catalogue-review-queue')).toContainText('Found by the Researcher');
@@ -632,7 +632,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     });
 
     await signUpAdmin(page);
-    await page.goto('/platform-admin/catalogue');
+    await page.goto('/platform-admin/catalogue/add');
     await page.getByTestId('add-platform').locator(':scope > summary').click();
     await page.getByLabel('Platform name').fill(platformName);
     await page.getByLabel('Vendor').fill(vendor);
@@ -643,7 +643,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     expect(searches).toBe(1);
 
     // Adding the same platform again finds it first (rule I1) and opens it; no second copy is made.
-    await page.goto('/platform-admin/catalogue');
+    await page.goto('/platform-admin/catalogue/add');
     await page.getByTestId('add-platform').locator(':scope > summary').click();
     await page.getByLabel('Platform name').fill(platformName.toUpperCase());
     await page.getByLabel('Vendor').fill(vendor);
