@@ -9,6 +9,7 @@ import { errorText } from './adminErrorText';
 import { cameFromText, formatDay, publicationLabelText } from './catalogueShared';
 import { CatalogueClaimReviewList } from './CatalogueClaimReviewList';
 import { CatalogueDuplicates } from './CatalogueDuplicates';
+import { CatalogueFindSupports } from './CatalogueFindSupports';
 import { CataloguePlatformSuggestions } from './CataloguePlatformSuggestions';
 import { CataloguePublishBatch } from './CataloguePublishBatch';
 import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
@@ -76,17 +77,6 @@ function nextTag(product: CatalogueProductSummary): string | null {
   if (step === 'review') return product.claimCount === 0 && product.claimsWaitingForReview === 0 ? 'Next: add a claim' : 'Next: review';
   if (step === 'publish') return 'Next: publish';
   return null;
-}
-
-/** Products with no capability link, apart from platforms (their components carry the links), with the way to get suggestions for them. */
-function NoLinkNote({ rows }: { rows: readonly CatalogueProductSummary[] }) {
-  const unlinked = rows.filter((product) => product.claimCount > 0);
-  if (unlinked.length === 0) return null;
-  return (
-    <p role="status" data-testid="no-link-note">
-      {String(unlinked.length)} product{unlinked.length === 1 ? ' has' : 's have'} a claim but no capability link. <Link to="/platform-admin/catalogue/tools?open=set-products">Suggest links</Link> opens that tool. It reads each one’s claims and proposes capabilities, up to 30 products in one run. Nothing is linked until you accept it.
-    </p>
-  );
 }
 
 /** One product, the same on every step and in All products: name, type, vendor, description, links, claims, next step, where it came from. */
@@ -303,7 +293,7 @@ export function CatalogueProductsAdmin() {
           )}
           {view === 'publish' && <CataloguePublishBatch ready={rows} onDone={reload} />}
           {view === 'review' && <CatalogueClaimReviewList claims={reviewClaims} total={claimsTotal > claims.length ? claimsTotal : reviewClaims.length} onChanged={async () => { reload(); await reloadClaims(); }} />}
-          {view === 'link' && <NoLinkNote rows={rows} />}
+          {view === 'link' && <CatalogueFindSupports candidates={rows.filter((product) => product.claimCount > 0 || product.summary.trim() !== '')} onChanged={() => { reload(); void listClaimsWaitingForReview(supabase).then((result) => { setClaims(result.claims); setClaimsTotal(result.total); }).catch(() => undefined); }} />}
           {view === 'review' && needClaim.length > 0 && (
             <>
               <h3 className={styles.panelTitle}>{plural(needClaim.length, 'product')} with no claim yet</h3>
