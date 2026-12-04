@@ -141,6 +141,7 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
     finally { setBusy(false); }
   };
 
+  const [renaming, setRenaming] = useState(false);
   const updateProduct = (patch: Partial<CatalogueProductContent>) => {
     setContent((current) => (current === null ? current : { ...current, ...patch }));
     setIssues(null);
@@ -304,13 +305,29 @@ export function CatalogueProductAdmin({ productId }: { productId: string | null 
   return (
     <div className={[styles.page, styles.editorPage].join(' ')} data-testid="catalogue-product-admin">
       <Link to={BASE} className={styles.backLink} onClick={leave}>← Product catalogue</Link>
-      <div>
-        <Text as="h1" size="2xl">
-          {content.product !== '' ? content.product : 'New product'}
-        </Text>
+      <div data-testid="product-header">
+        {renaming && detail !== null ? (
+          <div className={styles.renameRow}>
+            <label>Product name <input value={content.product} onChange={(event) => { updateProduct({ product: event.target.value }); }} /></label>
+            <label>Vendor name <input value={content.vendor} onChange={(event) => { updateProduct({ vendor: event.target.value }); }} /></label>
+            <label className={styles.renameWide}>Product summary <textarea value={content.summary} onChange={(event) => { updateProduct({ summary: event.target.value }); }} /></label>
+            <button type="button" onClick={() => { setRenaming(false); }}>Done</button>
+          </div>
+        ) : (
+          <div className={styles.titleRow}>
+            <Text as="h1" size="2xl">
+              {content.product !== '' ? content.product : 'New product'}
+            </Text>
+            {detail !== null && <button type="button" onClick={() => { setRenaming(true); }}>Rename</button>}
+          </div>
+        )}
         <Text as="p" tone="muted" size="sm">
           {detail === null ? 'Not saved yet' : `${detail.product.vendor} · ${detail.product.code} · revision ${String(detail.product.edit_revision)}`}
         </Text>
+        {/* The summary says what the product does, over and above any one claim: always shown, never in a collapsed block. */}
+        {detail !== null && !renaming && (
+          <p className={styles.summaryText} data-testid="product-summary">{content.summary.trim() === '' ? 'No summary yet. Press Rename to add one.' : content.summary}</p>
+        )}
       </div>
 
       <div className={styles.statusPanel} data-testid="product-status">
