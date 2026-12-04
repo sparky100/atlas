@@ -208,6 +208,7 @@ export function CatalogueProductsAdmin() {
         <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor, code or description" /></label>
         <span>{String(filtered.length)} shown</span>
         <LinkButton to="/platform-admin/catalogue/add">Add products</LinkButton>
+        <LinkButton variant="secondary" to="/platform-admin/catalogue/checks">Checks</LinkButton>
       </div>
       <p data-testid="library-totals">
         {plural(products.length, 'product')}. {String(publishedCount)} published.{' '}

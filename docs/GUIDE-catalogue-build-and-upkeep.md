@@ -17,7 +17,7 @@ So the order is: capability sets, then products, then links, then review and pub
 
 ## 2. First build, in order
 
-Everything is reached from **Home, the account menu (top right), Platform admin**. The left rail then has **Capability sets** and, under **Product library**, **Products**, **Waiting for review** and **Find and check**. On a phone, the bottom bar shows Overview, Products, Review and Find; the rest is under More. The **Products** page is the work queue: the step bar (Tidy up, Link, Review, Publish, All products) counts what is waiting on each next step, and every row shows the product's type, vendor, description, links and claims. Open a step to work through it.
+Everything is reached from **Home, the account menu (top right), Platform admin**. The left rail then has **Capability sets** and, under **Product library**, **Products**, **Checks** and **Sector catalogues**. On a phone, the bottom bar shows Overview, Products and Checks; the rest is under More. The **Products** page is the work queue: the step bar (Tidy up, Link, Review, Publish, All products) counts what is waiting on each next step, and every row shows the product's type, vendor, description, links and claims. Open a step to work through it.
 
 1. **Publish the capability sets you want products for.** *Platform admin, Capability sets.* Choose a sector, **View current set** to check it, copy it into a draft if it needs changing, then publish. Check each sector you care about has a published set before going on.
 2. **Get products into the library.** Pick whichever fits:
@@ -65,3 +65,5 @@ There is no daily token limit on the catalogue checks (each run is still limited
 - **Suggest links** has not yet been run on a real model, so check its proposals closely.
 - **The monthly check starts off**, and the Find tools need web search switched on for the platform AI account; if it is not, the screen says so and adds nothing.
 - **AI search finds few platform modules** (SAP's classic modules, for example). Use Load your own research for those.
+
+**Checks** (button on Products): what the checks could not confirm (claims and source links to look at), running the link and claim checks, the Monthly check and Coverage by sector. Where the steps above say *Find and check* for a check or Coverage, open **Checks**; for adding products, use **Add products**. Until the last tools move, the old *Find and check* and *Waiting for review* addresses still open but are not in the menu.
