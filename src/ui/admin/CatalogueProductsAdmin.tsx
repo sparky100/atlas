@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import type { CatalogueProductSummary } from '../../contracts/catalogueAdmin';
-import { addPlatform, listCatalogueProducts } from '../../db/catalogueAdmin';
+import type { CatalogueProductSummary, ClaimWaitingForReview } from '../../contracts/catalogueAdmin';
+import { addPlatform, listCatalogueProducts, listClaimsWaitingForReview } from '../../db/catalogueAdmin';
 import { LinkButton } from '../components/Button/LinkButton';
 import { Loading } from '../components/Loading/Loading';
 import { supabase } from '../supabaseClient';
 import { errorText } from './adminErrorText';
 import { cameFromText, formatDay, publicationLabelText } from './catalogueShared';
+import { CatalogueClaimReviewList } from './CatalogueClaimReviewList';
+import { CatalogueDuplicates } from './CatalogueDuplicates';
+import { CataloguePlatformSuggestions } from './CataloguePlatformSuggestions';
 import { CataloguePublishBatch } from './CataloguePublishBatch';
 import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
 import { cameFromKey, componentGroupCounts, missingParts, productGroup, productStep, productType, type ProductGroup, type ProductStep } from '../../tools/catalogueProductGroups';
@@ -14,12 +17,14 @@ import styles from './CatalogueAdmin.module.css';
 
 const PAGE = 25;
 
-type View = ProductStep | 'all';
+type StepId = 'tidy' | ProductStep;
+type View = StepId | 'all';
 type Status = 'all' | 'not_published' | 'published' | 'set_aside' | 'withdrawn';
 
-const STEPS: { id: ProductStep; title: string; sub: string; hint: string; empty: string }[] = [
+const STEPS: { id: StepId; title: string; sub: string; hint: string; empty: string }[] = [
+  { id: 'tidy', title: 'Tidy up', sub: 'duplicates, platforms', hint: 'Products that may be the same product under two names, and products that look like the parts of one platform. Decide what is one thing before linking or reviewing it. A merge keeps both histories and can be undone; nothing changes until you confirm.', empty: 'No products look like duplicates or the parts of one platform.' },
   { id: 'link', title: 'Link', sub: 'to a capability', hint: 'No capability link yet. A product needs at least one before it can be published (a platform’s links come from its components).', empty: 'Every product has a capability link.' },
-  { id: 'review', title: 'Review', sub: 'claims', hint: 'Claims waiting for a person to check them against their source, or no claim yet.', empty: 'No claims are waiting for review.' },
+  { id: 'review', title: 'Review', sub: 'claims', hint: 'Open the source, check the statement says what the vendor says, then mark it reviewed. Your name and today’s date are recorded. Nothing is ticked at first, because reviewing is a judgement.', empty: 'No claims are waiting for review.' },
   { id: 'publish', title: 'Publish', sub: 'ready', hint: 'Every claim reviewed and a capability link, or a platform with a published component. Publishing puts it in front of users.', empty: 'Nothing is ready to publish.' },
 ];
 
@@ -140,6 +145,24 @@ export function CatalogueProductsAdmin() {
   };
   useEffect(reload, []);
 
+  // Tidy up counts come from the two lists inside it, which stay mounted (hidden) so the step bar knows what is left before it is opened.
+  const [duplicateCount, setDuplicateCount] = useState<number | null>(null);
+  const [platformCount, setPlatformCount] = useState<number | null>(null);
+  const countDuplicates = useCallback((count: number) => { setDuplicateCount(count); }, []);
+  const countPlatforms = useCallback((count: number) => { setPlatformCount(count); }, []);
+  const [tidyVersion, setTidyVersion] = useState(0);
+  const [claims, setClaims] = useState<ClaimWaitingForReview[]>([]);
+  const [claimsTotal, setClaimsTotal] = useState(0);
+  const reloadClaims = useCallback(async () => {
+    const result = await listClaimsWaitingForReview(supabase);
+    setClaims(result.claims);
+    setClaimsTotal(result.total);
+  }, []);
+  useEffect(() => {
+    void listClaimsWaitingForReview(supabase)
+      .then((result) => { setClaims(result.claims); setClaimsTotal(result.total); })
+      .catch((cause: unknown) => { setError(errorText(cause)); });
+  }, []);
   const [cameFrom, setCameFrom] = useState('');
   const [picked, setPicked] = useState<View | null>(null);
   const [status, setStatus] = useState<Status>('all');
@@ -162,29 +185,35 @@ export function CatalogueProductsAdmin() {
 
   // The step bar counts what is left in the whole library; the list below follows the search and the origin filter.
   const stepCounts = useMemo(() => {
-    const out: Record<ProductStep, number> = { link: 0, review: 0, publish: 0 };
+    const out: Record<StepId, number> = { tidy: (duplicateCount ?? 0) + (platformCount ?? 0), link: 0, review: 0, publish: 0 };
     for (const product of products) { const step = productStep(product); if (step !== null) out[step] += 1; }
     return out;
-  }, [products]);
+  }, [products, duplicateCount, platformCount]);
   const publishedCount = products.filter((product) => statusOf(product) === 'published').length;
-  const firstWithWork = STEPS.find((step) => stepCounts[step.id] > 0)?.id;
+  const tidyKnown = duplicateCount !== null && platformCount !== null;
+  const firstWithWork = STEPS.find((candidate) => stepCounts[candidate.id] > 0)?.id;
   // Searching with no step chosen looks across everything, so a platform (which is in no step) is still found.
   const view: View = picked ?? (term !== '' ? 'all' : firstWithWork ?? 'all');
+  const ready = tidyKnown;
   const choose = (next: View) => { setPicked(next); setShowAll(false); };
 
   const rows = useMemo(() => view === 'all'
     ? filtered.filter((product) => status === 'all' || statusOf(product) === status)
-    : filtered.filter((product) => productStep(product) === view), [filtered, view, status]);
+    : view === 'tidy' ? [] : filtered.filter((product) => productStep(product) === view), [filtered, view, status]);
   const shown = showAll ? rows : rows.slice(0, PAGE);
 
   const nameById = useMemo(() => new Map(products.map((product) => [product.id, product.product])), [products]);
+  // The review list shows the claims of the products on this step, so its count and the step bar agree.
+  const reviewProductIds = useMemo(() => new Set(filtered.filter((product) => productStep(product) === 'review').map((product) => product.id)), [filtered]);
+  const reviewClaims = useMemo(() => claims.filter((claim) => reviewProductIds.has(claim.productId)), [claims, reviewProductIds]);
+  const needClaim = view === 'review' ? rows.filter((product) => product.claimCount === 0) : [];
   const step = STEPS.find((candidate) => candidate.id === view);
   const nextStepWithWork = step === undefined ? undefined : STEPS.slice(STEPS.indexOf(step) + 1).find((candidate) => stepCounts[candidate.id] > 0);
 
-  if (loading) return <Loading />;
-
   return (
-    <div className={styles.page} data-testid="catalogue-products-admin">
+    <div className={styles.page} data-testid="catalogue-products-admin" data-ready={loading || !ready ? 'false' : 'true'}>
+      {(loading || !ready) && <Loading />}
+      <div hidden={loading || !ready} className={styles.page}>
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.controls}>
         <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor, code or description" /></label>
@@ -251,42 +280,59 @@ export function CatalogueProductsAdmin() {
         />
       )}
       {products.length > 0 && filtered.length === 0 && <p>No products match.</p>}
-      <section className={styles.panel} aria-label={step?.title ?? 'All products'} data-testid={`section-products-${view}`}>
-        <h2 className={styles.panelTitle}>
-          {step === undefined ? 'All products' : step.title}
-          <span className={styles.sectionCount} data-testid={`section-products-${view}-count`}>{String(rows.length)}</span>
-        </h2>
-        <p className={styles.sectionHint}>{step === undefined ? STATUS_HINT[status] : step.hint}</p>
-        {step === undefined && (
-          <ul className={styles.chips} aria-label="Show" data-testid="status-filter">
-            {(Object.keys(STATUS_TEXT) as Status[]).map((key) => (
-              <li key={key}><button type="button" className={styles.chipButton} aria-pressed={status === key} onClick={() => { setStatus(key); setShowAll(false); }}>{STATUS_TEXT[key]}</button></li>
-            ))}
-          </ul>
-        )}
-        {view === 'publish' && <CataloguePublishBatch ready={rows} onDone={reload} />}
-        {view === 'link' && <NoLinkNote rows={rows} />}
-        {rows.length === 0 && (
-          <p data-testid="step-empty">
-            {step === undefined ? 'No products match.' : step.empty}
-            {nextStepWithWork !== undefined && <> Next: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></>}
-          </p>
-        )}
-        {rows.length > 0 && (
-          <div className={styles.productList}>
-            {shown.map((product) => <ProductRow key={product.id} product={product} all={products} nameById={nameById} />)}
-          </div>
-        )}
-        {rows.length > shown.length && (
-          <div className={styles.actions}>
-            <span>Showing {String(shown.length)} of {String(rows.length)}.</span>
-            <button type="button" onClick={() => { setShowAll(true); }}>Show all {String(rows.length)}</button>
-          </div>
-        )}
-        {step !== undefined && nextStepWithWork !== undefined && rows.length > 0 && (
-          <p className={styles.sectionHint}>After this: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></p>
-        )}
+      <section className={styles.panel} hidden={view !== 'tidy'} aria-label="Tidy up" data-testid="section-products-tidy">
+        <h2 className={styles.panelTitle}>Tidy up <span className={styles.sectionCount} data-testid="section-products-tidy-count">{String(stepCounts.tidy)}</span></h2>
+        <p className={styles.sectionHint}>{STEPS[0]?.hint}</p>
+        <CatalogueDuplicates key={`duplicates-${String(tidyVersion)}`} onCount={countDuplicates} onChanged={() => { setTidyVersion((version) => version + 1); reload(); void reloadClaims().catch(() => undefined); }} />
+        <CataloguePlatformSuggestions key={`platforms-${String(tidyVersion)}`} onCount={countPlatforms} onChanged={() => { setTidyVersion((version) => version + 1); reload(); void reloadClaims().catch(() => undefined); }} />
+        {stepCounts.tidy === 0 && <p data-testid="step-empty-tidy">{STEPS[0]?.empty}</p>}
       </section>
+      {view !== 'tidy' && (
+        <section className={styles.panel} aria-label={step?.title ?? 'All products'} data-testid={`section-products-${view}`}>
+          <h2 className={styles.panelTitle}>
+            {step === undefined ? 'All products' : step.title}
+            <span className={styles.sectionCount} data-testid={`section-products-${view}-count`}>{String(rows.length)}</span>
+          </h2>
+          <p className={styles.sectionHint}>{step === undefined ? STATUS_HINT[status] : step.hint}</p>
+          {step === undefined && (
+            <ul className={styles.chips} aria-label="Show" data-testid="status-filter">
+              {(Object.keys(STATUS_TEXT) as Status[]).map((key) => (
+                <li key={key}><button type="button" className={styles.chipButton} aria-pressed={status === key} onClick={() => { setStatus(key); setShowAll(false); }}>{STATUS_TEXT[key]}</button></li>
+              ))}
+            </ul>
+          )}
+          {view === 'publish' && <CataloguePublishBatch ready={rows} onDone={reload} />}
+          {view === 'review' && <CatalogueClaimReviewList claims={reviewClaims} total={claimsTotal > claims.length ? claimsTotal : reviewClaims.length} onChanged={async () => { reload(); await reloadClaims(); }} />}
+          {view === 'link' && <NoLinkNote rows={rows} />}
+          {view === 'review' && needClaim.length > 0 && (
+            <>
+              <h3 className={styles.panelTitle}>{plural(needClaim.length, 'product')} with no claim yet</h3>
+              <p className={styles.sectionHint}>Open each one and add a claim with its source; there is nothing to review until it has one.</p>
+            </>
+          )}
+          {rows.length === 0 && reviewClaims.length === 0 && (
+            <p data-testid="step-empty">
+              {step === undefined ? 'No products match.' : step.empty}
+              {nextStepWithWork !== undefined && <> Next: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></>}
+            </p>
+          )}
+          {rows.length > 0 && (view !== 'review' || needClaim.length > 0) && (
+            <div className={styles.productList}>
+              {(view === 'review' ? needClaim.slice(0, shown.length) : shown).map((product) => <ProductRow key={product.id} product={product} all={products} nameById={nameById} />)}
+            </div>
+          )}
+          {rows.length > shown.length && (
+            <div className={styles.actions}>
+              <span>Showing {String(shown.length)} of {String(rows.length)}.</span>
+              <button type="button" onClick={() => { setShowAll(true); }}>Show all {String(rows.length)}</button>
+            </div>
+          )}
+          {step !== undefined && nextStepWithWork !== undefined && rows.length > 0 && (
+            <p className={styles.sectionHint}>After this: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></p>
+          )}
+        </section>
+      )}
+      </div>
     </div>
   );
 }
