@@ -16,7 +16,7 @@ import { quoteIsOnPage } from './catalogueClaimCheck';
 import { proposalKey, type LinkProposal } from './catalogueLinkProposals';
 
 /** Products suggested for in one run. */
-export const SUGGEST_MAX_PRODUCTS = 10;
+export const SUGGEST_MAX_PRODUCTS = 30;
 export const SUGGEST_MAX_CAPABILITIES = 60;
 export const SUGGEST_MAX_PER_PRODUCT = 3;
 export const SUGGEST_MAX_CLAIMS = 8;
