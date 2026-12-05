@@ -56,10 +56,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.goto('/platform-admin/catalogue');
     await expect(page.getByTestId('catalogue-products-admin')).toHaveAttribute('data-ready', 'true');
     for (const id of ['tidy', 'link', 'review', 'publish', 'all']) await expect(page.getByTestId(`step-${id}`)).toBeVisible();
-    await page.getByLabel('Find a product').fill(suffix);
-
     // No capability link yet, so it is on Link (the first step that applies), not on Review.
     await page.getByTestId('step-link').click();
+    await page.getByLabel('Search').fill(suffix);
     const row = page.getByTestId('section-products-link').getByTestId('product-row').filter({ hasText: name });
     await expect(row).toHaveCount(1);
     await expect(row).toContainText('Application');
@@ -67,6 +66,21 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(row).toContainText('Schedules crews for a step test.');
     await expect(row).toContainText('No capability link yet');
     await expect(row).toContainText('Next: link');
+    // The vendor filter narrows this step, the cards follow it, and the line says what is hidden.
+    await page.getByLabel('Search').fill('');
+    await page.getByTestId('vendor-filter').selectOption(`Stepvend ${suffix}`);
+    await expect(page.getByTestId('step-link-count')).toHaveText('1');
+    await expect(page.getByTestId('step-all-count')).toHaveText('1');
+    await expect(page.getByTestId('filter-result')).toContainText('Showing 1 of');
+    await expect(page.getByTestId('section-products-link').getByTestId('product-row')).toHaveCount(1);
+    // Nothing on Review matches: it says so, points to where the match is, and keeps the step chosen.
+    await page.getByTestId('step-review').click();
+    await expect(page.getByTestId('step-empty')).toContainText('Nothing in Review matches these filters.');
+    await expect(page.getByTestId('step-empty')).toContainText('Link (1)');
+    await page.getByTestId('step-empty').getByRole('button', { name: 'Clear filters' }).click();
+    await expect(page.getByTestId('filter-result')).toHaveCount(0);
+    await page.getByTestId('step-link').click();
+    await page.getByLabel('Search').fill(suffix);
     // Tidy up belongs to its own card: it is not shown under Link, Review, Publish or All products.
     await expect(page.getByTestId('section-products-tidy')).toBeHidden();
     await page.getByTestId('step-review').click();
@@ -76,8 +90,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByTestId('step-tidy').click();
     await expect(page.getByTestId('section-products-tidy')).toBeVisible();
     await expect(page.getByTestId('section-products-tidy-count')).toHaveText(await page.getByTestId('step-tidy-count').innerText());
-    // The source chips filter the product lists, so they are not offered on Tidy up.
-    await expect(page.getByTestId('came-from')).toHaveCount(0);
+    // The filters change the product lists, so they are not offered on Tidy up.
+    await expect(page.getByTestId('list-filters')).toHaveCount(0);
 
     // All products has a status filter and shows the same row.
     await page.getByTestId('step-all').click();

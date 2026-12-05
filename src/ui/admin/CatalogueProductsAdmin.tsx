@@ -13,7 +13,7 @@ import { CatalogueFindSupports } from './CatalogueFindSupports';
 import { CataloguePlatformSuggestions } from './CataloguePlatformSuggestions';
 import { CataloguePublishBatch } from './CataloguePublishBatch';
 import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
-import { cameFromKey, componentGroupCounts, missingParts, productGroup, productStep, productType, type ProductGroup, type ProductStep } from '../../tools/catalogueProductGroups';
+import { componentGroupCounts, missingParts, productGroup, productStep, productType, type ProductGroup, type ProductStep } from '../../tools/catalogueProductGroups';
 import styles from './CatalogueAdmin.module.css';
 
 const PAGE = 25;
@@ -149,7 +149,7 @@ export function CatalogueProductsAdmin() {
       .then((result) => { setClaims(result.claims); setClaimsTotal(result.total); })
       .catch((cause: unknown) => { setError(errorText(cause)); });
   }, []);
-  const [cameFrom, setCameFrom] = useState('');
+  const [vendor, setVendor] = useState('');
   // A link from Add products opens a step directly (?step=link).
   const [params] = useSearchParams();
   const wantedStep = params.get('step');
@@ -157,32 +157,29 @@ export function CatalogueProductsAdmin() {
   const [status, setStatus] = useState<Status>('all');
   const [showAll, setShowAll] = useState(false);
 
-  const sources = useMemo(() => {
-    const out = new Map<string, { label: string; day: string; count: number }>();
-    for (const product of products) {
-      const key = cameFromKey(product.cameFrom);
-      const current = out.get(key);
-      out.set(key, { label: cameFromText(product.cameFrom), day: product.cameFrom.day, count: (current?.count ?? 0) + 1 });
-    }
-    return [...out].sort(([, a], [, b]) => (a.day === b.day ? a.label.localeCompare(b.label) : a.day < b.day ? 1 : -1));
-  }, [products]);
-
   const term = search.trim().toLowerCase();
-  const filtered = useMemo(() => products.filter((product) =>
-    (cameFrom === '' || cameFromKey(product.cameFrom) === cameFrom)
-    && (term === '' || `${product.product} ${product.vendor} ${product.code} ${product.summary}`.toLowerCase().includes(term))), [products, cameFrom, term]);
+  // Search looks at name, vendor and code only, so a description that mentions a vendor does not match it.
+  const matchesSearch = useCallback((product: CatalogueProductSummary) => term === '' || `${product.product} ${product.vendor} ${product.code}`.toLowerCase().includes(term), [term]);
+  const filtered = useMemo(() => products.filter((product) => (vendor === '' || product.vendor === vendor) && matchesSearch(product)), [products, vendor, matchesSearch]);
+  const filtersOn = term !== '' || vendor !== '';
 
-  // The step bar counts what is left in the whole library; the list below follows the search and the origin filter.
-  const stepCounts = useMemo(() => {
+  // The whole library's step counts choose the starting step and the "of N" line; the cards show what the filters leave.
+  const libraryCounts = useMemo(() => {
     const out: Record<StepId, number> = { tidy: (duplicateCount ?? 0) + (platformCount ?? 0), link: 0, review: 0, publish: 0 };
     for (const product of products) { const step = productStep(product); if (step !== null) out[step] += 1; }
     return out;
   }, [products, duplicateCount, platformCount]);
+  // Tidy up is about duplicates and platforms across the library, so the filters do not change it.
+  const stepCounts = useMemo(() => {
+    const out: Record<StepId, number> = { tidy: libraryCounts.tidy, link: 0, review: 0, publish: 0 };
+    for (const product of filtered) { const step = productStep(product); if (step !== null) out[step] += 1; }
+    return out;
+  }, [filtered, libraryCounts]);
   const publishedCount = products.filter((product) => statusOf(product) === 'published').length;
   const tidyKnown = duplicateCount !== null && platformCount !== null;
-  const firstWithWork = STEPS.find((candidate) => stepCounts[candidate.id] > 0)?.id;
-  // Searching with no step chosen looks across everything, so a platform (which is in no step) is still found.
-  const view: View = picked ?? (term !== '' ? 'all' : firstWithWork ?? 'all');
+  const firstWithWork = STEPS.find((candidate) => libraryCounts[candidate.id] > 0)?.id;
+  // Typing never changes the step the person is on; a match in another step shows in that step's count.
+  const view: View = picked ?? firstWithWork ?? 'all';
   const ready = tidyKnown;
   const choose = (next: View) => { setPicked(next); setShowAll(false); };
 
@@ -190,6 +187,23 @@ export function CatalogueProductsAdmin() {
     ? filtered.filter((product) => status === 'all' || statusOf(product) === status)
     : view === 'tidy' ? [] : filtered.filter((product) => productStep(product) === view), [filtered, view, status]);
   const shown = showAll ? rows : rows.slice(0, PAGE);
+
+  // Vendors offered are those in this step (after the search), with their counts, so every choice leads somewhere.
+  const vendorOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const product of products) {
+      if (!matchesSearch(product)) continue;
+      if (view === 'all' ? status !== 'all' && statusOf(product) !== status : productStep(product) !== view) continue;
+      const name = product.vendor.trim();
+      if (name !== '') counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    if (vendor !== '' && !counts.has(vendor)) counts.set(vendor, 0);
+    return [...counts].sort(([a], [b]) => a.localeCompare(b));
+  }, [products, matchesSearch, view, status, vendor]);
+  const clearFilters = () => { setSearch(''); setVendor(''); setShowAll(false); };
+  const filterWords = [vendor !== '' ? `vendor ${vendor}` : '', term !== '' ? `search “${search.trim()}”` : ''].filter((part) => part !== '').join(', ');
+  // Where the matches are when this step has none, so an empty step never reads as "no such product".
+  const elsewhere = filtersOn && rows.length === 0 ? STEPS.filter((candidate) => candidate.id !== 'tidy' && candidate.id !== view && stepCounts[candidate.id] > 0) : [];
 
   const nameById = useMemo(() => new Map(products.map((product) => [product.id, product.product])), [products]);
   // The review list shows the claims of the products on this step, so its count and the step bar agree.
@@ -205,8 +219,6 @@ export function CatalogueProductsAdmin() {
       <div hidden={loading || !ready} className={styles.page}>
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       <div className={styles.controls}>
-        <label>Find a product <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor, code or description" /></label>
-        <span>{String(filtered.length)} shown</span>
         <LinkButton to="/platform-admin/catalogue/add">Add products</LinkButton>
         <LinkButton variant="secondary" to="/platform-admin/catalogue/checks">Checks</LinkButton>
       </div>
@@ -220,38 +232,20 @@ export function CatalogueProductsAdmin() {
             <button type="button" className={styles.stepButton} aria-pressed={view === candidate.id} data-testid={`step-${candidate.id}`} onClick={() => { choose(candidate.id); }}>
               <strong data-testid={`step-${candidate.id}-count`}>{String(stepCounts[candidate.id])}</strong>
               <span>{candidate.title}</span>
-              <small>{candidate.sub}</small>
+              <small>{filtersOn && candidate.id !== 'tidy' ? `of ${String(libraryCounts[candidate.id])}, filtered` : candidate.sub}</small>
             </button>
           </li>
         ))}
         <li>
           <button type="button" className={styles.stepButton} aria-pressed={view === 'all'} data-testid="step-all" onClick={() => { choose('all'); }}>
-            <strong data-testid="step-all-count">{String(products.length)}</strong>
+            <strong data-testid="step-all-count">{String(filtered.length)}</strong>
             <span>All products</span>
-            <small>{String(publishedCount)} published</small>
+            <small>{filtersOn ? `of ${String(products.length)}, filtered` : `${String(publishedCount)} published`}</small>
           </button>
         </li>
       </ol>
       {products.length === 0 && <p>No products in the library yet.</p>}
-      {view !== 'tidy' && sources.length > 1 && (
-        <div>
-          <span id="came-from-label" className={styles.sectionHint}>Where it came from</span>
-          <ul className={styles.chips} aria-labelledby="came-from-label" data-testid="came-from">
-            <li><button type="button" className={styles.chipButton} aria-pressed={cameFrom === ''} onClick={() => { setCameFrom(''); }}>All ({String(products.length)})</button></li>
-            {sources.map(([key, source]) => (
-              <li key={key}><button type="button" className={styles.chipButton} aria-pressed={cameFrom === key} onClick={() => { setCameFrom(key); }}>{source.label} ({String(source.count)})</button></li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {view !== 'tidy' && cameFrom !== '' && (
-        <CatalogueSetAsideBatch
-          key={cameFrom} label={sources.find(([key]) => key === cameFrom)?.[1].label ?? 'this set'}
-          products={products.filter((product) => cameFromKey(product.cameFrom) === cameFrom)} onDone={reload}
-        />
-      )}
-      {products.length > 0 && filtered.length === 0 && <p>No products match.</p>}
-      <section className={styles.panel} hidden={view !== 'tidy'} aria-label="Tidy up" data-testid="section-products-tidy">
+            <section className={styles.panel} hidden={view !== 'tidy'} aria-label="Tidy up" data-testid="section-products-tidy">
         <h2 className={styles.panelTitle}>Tidy up <span className={styles.sectionCount} data-testid="section-products-tidy-count">{String(stepCounts.tidy)}</span></h2>
         <p className={styles.sectionHint}>{STEPS[0]?.hint}</p>
         <CatalogueDuplicates key={`duplicates-${String(tidyVersion)}`} onCount={countDuplicates} onChanged={() => { setTidyVersion((version) => version + 1); reload(); void reloadClaims().catch(() => undefined); }} />
@@ -265,6 +259,20 @@ export function CatalogueProductsAdmin() {
             <span className={styles.sectionCount} data-testid={`section-products-${view}-count`}>{String(rows.length)}</span>
           </h2>
           <p className={styles.sectionHint}>{step === undefined ? STATUS_HINT[status] : step.hint}</p>
+          <div className={styles.controls} role="search" aria-label="Filter this list" data-testid="list-filters">
+            <label>Search <input value={search} onChange={(event) => { setSearch(event.target.value); setShowAll(false); }} placeholder="Name, vendor or code" /></label>
+            <label>Vendor
+              <select value={vendor} data-testid="vendor-filter" onChange={(event) => { setVendor(event.target.value); setShowAll(false); }}>
+                <option value="">All vendors</option>
+                {vendorOptions.map(([name, count]) => <option key={name} value={name}>{name} ({String(count)})</option>)}
+              </select>
+            </label>
+            {filtersOn && <button type="button" onClick={clearFilters}>Clear filters</button>}
+          </div>
+          {filtersOn && <p data-testid="filter-result">Showing {String(rows.length)} of {String(step === undefined ? products.length : libraryCounts[step.id])} in {step === undefined ? 'All products' : step.title}. Filters: {filterWords}.</p>}
+          {filtersOn && rows.length > 0 && (
+            <CatalogueSetAsideBatch key={`${view}|${vendor}|${term}`} label="the filtered products" products={rows} onDone={reload} />
+          )}
           {step === undefined && (
             <ul className={styles.chips} aria-label="Show" data-testid="status-filter">
               {(Object.keys(STATUS_TEXT) as Status[]).map((key) => (
@@ -283,8 +291,10 @@ export function CatalogueProductsAdmin() {
           )}
           {rows.length === 0 && reviewClaims.length === 0 && (
             <p data-testid="step-empty">
-              {step === undefined ? 'No products match.' : step.empty}
-              {nextStepWithWork !== undefined && <> Next: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></>}
+              {filtersOn
+                ? <>{step === undefined ? 'No products match these filters.' : `Nothing in ${step.title} matches these filters.`}{elsewhere.length > 0 && <> Matches are in: {elsewhere.map((candidate, index) => <span key={candidate.id}>{index > 0 && ' · '}<button type="button" className={styles.chipButton} onClick={() => { choose(candidate.id); }}>{candidate.title} ({String(stepCounts[candidate.id])})</button></span>)}.</>} <button type="button" className={styles.chipButton} onClick={clearFilters}>Clear filters</button></>
+                : step === undefined ? 'No products match.' : step.empty}
+              {!filtersOn && nextStepWithWork !== undefined && <> Next: <button type="button" className={styles.chipButton} onClick={() => { choose(nextStepWithWork.id); }}>{nextStepWithWork.title} ({String(stepCounts[nextStepWithWork.id])})</button></>}
             </p>
           )}
           {rows.length > 0 && (view !== 'review' || needClaim.length > 0) && (
