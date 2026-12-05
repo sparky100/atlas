@@ -141,11 +141,24 @@
 
 .suggestionList {
   list-style: none;
-  margin: var(--space-1) 0 var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: var(--space-3);
+}
+
+/* A starting point is laid out like a Designer option column: tag, title, facts, then its action. */
+.suggestionTitle {
+  font-weight: 600;
+}
+
+.suggestionCard {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 /* The decision's state, full width above the other details so it is the first thing read. */
