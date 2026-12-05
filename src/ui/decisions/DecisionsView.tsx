@@ -14,6 +14,9 @@ import { useMembers } from '../orgs/useMembers';
 import { profileLabel } from '../comments/profileLabel';
 import type { DecisionRow } from '../../db/types';
 import type { DecisionPrefill } from './decisionPrefill';
+import { StartingPointCards } from './StartingPointCards';
+import { useStartingPointsFor } from './useStartingPointsFor';
+import { addStartingPoints } from './addStartingPoints';
 import { DecisionLinkPicker } from './DecisionLinkPicker';
 import { DecisionDraftBanner } from './DecisionDraftBanner';
 import { useDecisionFormDraft } from './useDecisionFormDraft';
@@ -77,6 +80,11 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   // The Designer is pointed at the first thing the decision is about: the finding behind the form, or whatever the person has linked.
   const designerElementId = designerInputFromPrefill(prefill)?.elementId ?? links[0]?.elementId;
 
+  // The no-AI starting points for what the form says this is about, shown whether or not the Designer is available. Ticked ones are saved as ordinary options when the decision starts.
+  const startingPoints = useStartingPointsFor(main?.head_commit_id ?? null, links.map((l) => l.elementId));
+  const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
+  const chosenStarting = (startingPoints ?? []).filter((p) => pickedStarting.has(p.title));
+
   const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, statement);
   const draft = useDecisionFormDraft(orgId, userId, `decisions-${modelId}`, { title, statement, outcome });
 
@@ -86,6 +94,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
     setStatement('');
     setOutcome('');
     setSuggested({ options: [], draftedAt: null, anyEdited: false });
+    setPickedStarting(new Set());
     setOwnerId(userId ?? '');
     setNeededBy('');
     setLinks([]);
@@ -113,10 +122,12 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 ...(prefill && prefill.sourceFindingKey !== '' ? { sourceFindingKey: prefill.sourceFindingKey } : {}),
                 ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
                 links: links.map((l) => ({ linkedType: 'element' as const, linkedId: l.elementId })),
-              }).then((decision) => {
+              }).then(async (decision) => {
                 if (decision) {
                   // The options the person kept are saved on the decision page as it opens, one by one, so a failure there can be retried without losing them.
                   if (suggested.options.length > 0 && userId) savePending(localStorage, pendingKey(orgId, userId, decision.id), suggested.options, clockNow());
+                  // Ticked starting points become ordinary options, added by this person (not marked as drafted by the Designer). A failure is reported and the decision page still lets them be added.
+                  if (userId) await addStartingPoints(decision.id, userId, chosenStarting);
                   resetForm();
                   void navigate(`/o/${orgSlug}/m/${modelSlug}/decisions/${decision.id}`);
                 }
@@ -175,6 +186,23 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 draft.remember({ title, statement, outcome: v });
               }}
             />
+            {startingPoints !== null && startingPoints.length > 0 && (
+              <StartingPointCards
+                suggestions={startingPoints}
+                action={{
+                  kind: 'include',
+                  included: pickedStarting,
+                  onToggle: (suggestion) => {
+                    setPickedStarting((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(suggestion.title)) next.delete(suggestion.title);
+                      else next.add(suggestion.title);
+                      return next;
+                    });
+                  },
+                }}
+              />
+            )}
             {!designerAvailable && designerUnavailable !== null && (
               <div data-testid="designer-unavailable">
                 <Text as="p" tone="muted" size="sm">
@@ -239,7 +267,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
               />
             )}
             <Button variant="primary" type="submit" disabled={status === 'creating' || !ownerId || title.trim().length === 0}>
-              {status === 'creating' ? 'Starting…' : suggested.options.length > 0 ? `Start decision with ${String(suggested.options.length)} suggested ${suggested.options.length === 1 ? 'option' : 'options'}` : 'Start decision'}
+              {status === 'creating' ? 'Starting…' : suggested.options.length + chosenStarting.length > 0 ? `Start decision with ${String(suggested.options.length + chosenStarting.length)} ${suggested.options.length + chosenStarting.length === 1 ? 'option' : 'options'}` : 'Start decision'}
             </Button>
           </form>
           {error !== null && <Text as="p">{error}</Text>}

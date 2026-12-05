@@ -49,7 +49,11 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await nextStep.getByLabel('New decision title').fill('Which system supports repairs?');
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
-  await page.getByRole('button', { name: 'Start decision' }).click();
+  // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
+  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Tick the ones to add when you start the decision');
+  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start' })).toHaveCount(2);
+  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start', checked: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Start decision', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE, exact: true })).toHaveCount(1);
