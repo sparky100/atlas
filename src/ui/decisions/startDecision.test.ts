@@ -1,23 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const createDecision = vi.fn();
-const createDecisionLink = vi.fn();
-const addBaseline = vi.fn();
-const addStartingPoints = vi.fn();
-const reportError = vi.fn();
+const { createDecision, createDecisionLink, addBaseline, addStartingPoints, reportError } = vi.hoisted(() => ({
+  createDecision: vi.fn(),
+  createDecisionLink: vi.fn(),
+  addBaseline: vi.fn(),
+  addStartingPoints: vi.fn(),
+  reportError: vi.fn(),
+}));
 
 vi.mock('../supabaseClient', () => ({ supabase: {} }));
-vi.mock('../../db/decisions', () => ({ createDecision: (...a: unknown[]) => createDecision(...a), createDecisionLink: (...a: unknown[]) => createDecisionLink(...a) }));
-vi.mock('./addBaseline', () => ({ addBaseline: (...a: unknown[]) => addBaseline(...a) }));
-vi.mock('./addStartingPoints', () => ({ addStartingPoints: (...a: unknown[]) => addStartingPoints(...a) }));
-vi.mock('../errors/errorBannerStore', () => ({ reportError: (...a: unknown[]) => reportError(...a) }));
+vi.mock('../../db/decisions', () => ({ createDecision, createDecisionLink }));
+vi.mock('./addBaseline', () => ({ addBaseline }));
+vi.mock('./addStartingPoints', () => ({ addStartingPoints }));
+vi.mock('../errors/errorBannerStore', () => ({ reportError }));
 
 import { startDecision } from './startDecision';
 import type { StorageLike } from './pendingOptions';
 
 const memory = (): StorageLike & { data: Map<string, string> } => {
   const data = new Map<string, string>();
-  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) } as StorageLike & { data: Map<string, string> };
+  return { data, getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
 };
 
 const base = { id: 'd1', orgId: 'o1', modelId: 'm1', userId: 'u1', title: ' Which? ', statement: ' need ', ownerId: 'u1', links: [{ linkedType: 'element' as const, linkedId: 'e1' }, { linkedType: 'element' as const, linkedId: 'e2' }] };
@@ -44,7 +46,7 @@ describe('startDecision', () => {
 
   it('omits the project, finding and date when the start has none', async () => {
     await startDecision({ ...base, neededBy: '  ', storage: memory() });
-    const sent = createDecision.mock.calls[0]?.[1] as Record<string, unknown>;
+    const sent = (createDecision.mock.calls[0] as unknown[])[1] as Record<string, unknown>;
     expect(sent).not.toHaveProperty('projectId');
     expect(sent).not.toHaveProperty('sourceFindingKey');
     expect(sent).not.toHaveProperty('neededBy');
