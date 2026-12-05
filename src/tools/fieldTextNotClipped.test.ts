@@ -20,8 +20,8 @@ describe('fixed-height fields do not clip their text', () => {
       const padded = new Set<string>();
       const fixed = new Map<string, string>();
       for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-        const selectors = m[1]!.split(',').map((s) => s.trim());
-        const body = m[2]!;
+        const selectors = (m[1] ?? '').split(',').map((s) => s.trim());
+        const body = m[2] ?? '';
         for (const s of selectors) {
           if (/(?<![-\w])padding:\s*var\(--space-[1-9]\)/.test(body)) padded.add(s);
           if (/(?<![-\w])height:\s*var\(--row-height\)/.test(body)) fixed.set(s, body);
