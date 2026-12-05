@@ -47,6 +47,7 @@ import { downloadBlob, exportDate } from '../exports/viewExport';
 import { findingLabel } from '../decisions/findingLabels';
 import { suggestDecisionTitle } from '../decisions/optionSuggestions';
 import { ProjectBeforeAfter } from './ProjectBeforeAfter';
+import { withoutCoveredStartingPoints } from '../decisions/optionSuggestions';
 import { DesignerSuggestions, type SuggestionSelection } from '../decisions/DesignerSuggestions';
 import { DecisionDraftBanner } from '../decisions/DecisionDraftBanner';
 import { designerBriefText } from '../decisions/designerRequest';
@@ -532,7 +533,8 @@ function NewDecisionForm({
   const { branch: liveModel } = useMainBranch(project.model_id);
   const startingPoints = useStartingPointsFor(liveModel?.head_commit_id ?? null, scopeIds);
   const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
-  const chosenStarting = (startingPoints ?? []).filter((p) => pickedStarting.has(p.title));
+  const shownStarting = withoutCoveredStartingPoints(startingPoints ?? [], suggested.shown ?? []);
+  const chosenStarting = shownStarting.filter((p) => pickedStarting.has(p.title));
   // The Designer is sent what is written in the box below, so correcting it changes the brief.
   const aiDraft = suggested.draftedAt !== null ? { draftedAt: suggested.draftedAt, edited: suggested.anyEdited } : null;
   return (
@@ -616,9 +618,9 @@ function NewDecisionForm({
           draft.remember({ title, statement, outcome: v });
         }}
       />
-      {startingPoints !== null && startingPoints.length > 0 && (
+      {shownStarting.length > 0 && (
         <StartingPointCards
-          suggestions={startingPoints}
+          suggestions={shownStarting}
           action={{
             kind: 'include',
             included: pickedStarting,

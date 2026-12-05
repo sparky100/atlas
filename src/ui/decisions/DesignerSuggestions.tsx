@@ -4,6 +4,7 @@ import { useModelElementNames } from './useModelElementNames';
 import { productOptionTitle } from './addProductOption';
 import { allStepsDone, applyDesignerEvent, stepSuffix, type DesignerStep } from './designerProgress';
 import type { UUID } from '../../contracts/delta';
+import type { OptionApproach } from '../../contracts/optionApproach';
 import { catalogueRefKeyOf, DESIGNER_SUMMARY_MAX, DESIGNER_TITLE_MAX, DESIGNER_WEIGH_MAX, type DesignerCatalogueProduct, type DesignerWebRef } from '../../contracts/designerOptions';
 import { runDesigner, type DesignerDraft } from '../../db/designAgent';
 import type { AskEvent } from '../../tools/askLoop';
@@ -37,6 +38,8 @@ export interface SuggestionSelection {
   draftedAt: string | null;
   /** A person changed a suggestion before using it. */
   anyEdited: boolean;
+  /** Every suggestion on show, kept or left out: the page uses these to avoid repeating the same idea as a starting point. */
+  shown?: { approach: OptionApproach | null }[];
 }
 
 export interface DesignerSuggestionsProps {
@@ -132,7 +135,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
   const usedCatalogueRefs = new Set(all.filter((card) => /^use\s/i.test(card.title)).flatMap((card) => card.catalogueRefs.map(catalogueRefKeyOf)));
 
   useEffect(() => {
-    onChange({ options: included, draftedAt: included.length > 0 ? (included[0]?.draftedAt ?? null) : null, anyEdited: included.some(isEdited) });
+    onChange({ options: included, draftedAt: included.length > 0 ? (included[0]?.draftedAt ?? null) : null, anyEdited: included.some(isEdited), shown: all.map((c) => ({ approach: c.approach ?? null })) });
     // `included` is rebuilt every render; its content is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(included)]);

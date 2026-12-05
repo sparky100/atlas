@@ -20,6 +20,7 @@ import { addStartingPoints } from './addStartingPoints';
 import { DecisionLinkPicker } from './DecisionLinkPicker';
 import { DecisionDraftBanner } from './DecisionDraftBanner';
 import { useDecisionFormDraft } from './useDecisionFormDraft';
+import { withoutCoveredStartingPoints } from './optionSuggestions';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { clockNow, pendingKey, savePending } from './pendingOptions';
 import { designerBriefText, designerInputFromPrefill } from './designerRequest';
@@ -83,7 +84,8 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   // The no-AI starting points for what the form says this is about, shown whether or not the Designer is available. Ticked ones are saved as ordinary options when the decision starts.
   const startingPoints = useStartingPointsFor(main?.head_commit_id ?? null, links.map((l) => l.elementId));
   const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
-  const chosenStarting = (startingPoints ?? []).filter((p) => pickedStarting.has(p.title));
+  const shownStarting = withoutCoveredStartingPoints(startingPoints ?? [], suggested.shown ?? []);
+  const chosenStarting = shownStarting.filter((p) => pickedStarting.has(p.title));
 
   const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, statement);
   const draft = useDecisionFormDraft(orgId, userId, `decisions-${modelId}`, { title, statement, outcome });
@@ -186,9 +188,9 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 draft.remember({ title, statement, outcome: v });
               }}
             />
-            {startingPoints !== null && startingPoints.length > 0 && (
+            {shownStarting.length > 0 && (
               <StartingPointCards
-                suggestions={startingPoints}
+                suggestions={shownStarting}
                 action={{
                   kind: 'include',
                   included: pickedStarting,

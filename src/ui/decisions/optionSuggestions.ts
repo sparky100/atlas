@@ -41,6 +41,25 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
   return out;
 }
 
+/**
+ * One list of suggested options, never two with the same idea (Simon, 2026-12-05:
+ * "all options are suggested by the app, some are just a bit smarter"). Once the
+ * Designer has drafted options, a starting point it already covers (same
+ * approach: Buy, Build or Configure) is dropped and the Designer's version
+ * stays, because it is the better-informed one. A reviewed product the Designer
+ * found for the model ("Use X") covers Buy. Starting points of an approach the
+ * Designer did not draft stay.
+ */
+export function withoutCoveredStartingPoints(startingPoints: readonly OptionSuggestion[], shown: readonly { approach: OptionApproach | null }[]): OptionSuggestion[] {
+  const covered = new Set<OptionApproach>();
+  for (const card of shown) {
+    if (card.approach === null) continue;
+    covered.add(card.approach);
+    if (card.approach === 'use') covered.add('buy');
+  }
+  return startingPoints.filter((sp) => !covered.has(sp.approach));
+}
+
 /** A decision title to start from, in the person's own terms; they edit it freely. */
 export function suggestDecisionTitle(systemNames: readonly string[], capabilityNames: readonly string[]): string {
   if (systemNames.length === 1) return `What should we do about ${systemNames[0] ?? 'this system'}?`;
