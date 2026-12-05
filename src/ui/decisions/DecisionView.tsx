@@ -10,6 +10,7 @@ import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useEstateSuggestions } from './useEstateSuggestions';
 import { EstateReading } from './EstateReading';
+import { CANNOT_SEE_LINE } from './estateUncertainty';
 import type { UUID } from '../../contracts/delta';
 import { UrlField } from '../components/UrlField/UrlField';
 import { Button } from '../components/Button/Button';
@@ -946,14 +947,22 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           {canAddOption && scoredOptions.length === 0 && estateSupporters !== null && concernedCapabilityIds.length > 0 && (
             <div data-testid="option-suggestions">
               <Text as="p" size="sm" tone="muted">
-                Starting points, read from what Atlas holds (no AI). They are only suggestions: add one, change it, or ignore them.
+                <strong>Starting points</strong>, read from what Atlas holds (no AI). Nothing here is saved until you add it, and you can change it or ignore it. {CANNOT_SEE_LINE}
               </Text>
               <ul className={styles.suggestionList}>
                 {suggestOptions(
                   concernedCapabilityIds.map((id) => linkedElementsById.get(id)?.name ?? ''),
                   estateSupporters,
                 ).map((suggestion) => (
-                  <li key={suggestion.title}>
+                  <li key={suggestion.title} className={styles.suggestionCard}>
+                    <Chip tone="neutral">Starting point</Chip>
+                    <Text as="span" size="md" className={styles.suggestionTitle}>
+                      {suggestion.title}
+                    </Text>
+                    <Text as="span" size="sm">
+                      {suggestion.reason}
+                    </Text>
+                    <EstateReading reading={suggestion.reading} standingLine={false} />
                     <Button
                       variant="secondary"
                       onClick={() => {
@@ -963,12 +972,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                         setOptionSummary(suggestion.text);
                       }}
                     >
-                      {suggestion.title}
-                    </Button>{' '}
-                    <Text as="span" size="xs" tone="muted">
-                      {suggestion.reason}
-                    </Text>
-                    <EstateReading reading={suggestion.reading} />
+                      Add to comparison
+                    </Button>
                   </li>
                 ))}
               </ul>

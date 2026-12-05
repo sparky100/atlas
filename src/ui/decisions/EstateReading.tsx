@@ -5,7 +5,7 @@ import { CANNOT_SEE_LINE, type SupporterReading } from './estateUncertainty';
  * Under a starting point: what the model records about the system, what it does not,
  * and a warning tag when the match should be checked. A warning, never a block.
  */
-export function EstateReading({ reading }: { reading: SupporterReading | null }) {
+export function EstateReading({ reading, standingLine = true }: { reading: SupporterReading | null; /** False when the standing caveat is said once above the whole group. */ standingLine?: boolean }) {
   if (reading === null) {
     return (
       <div data-testid="estate-reading">
@@ -34,9 +34,11 @@ export function EstateReading({ reading }: { reading: SupporterReading | null })
           Not recorded: {reading.notRecorded.join('; ')}.
         </Text>
       )}
-      <Text as="p" size="xs" tone="muted">
-        {CANNOT_SEE_LINE}
-      </Text>
+      {standingLine && (
+        <Text as="p" size="xs" tone="muted">
+          {CANNOT_SEE_LINE}
+        </Text>
+      )}
     </div>
   );
 }
