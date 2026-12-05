@@ -1,7 +1,9 @@
-import { addBaseline } from './addBaseline';
+import { startDecision } from './startDecision';
+import type { OptionSuggestion } from './optionSuggestions';
+import type { PendingOption } from './pendingOptions';
 import { useCallback, useEffect, useState } from 'react';
 import type { UUID } from '../../contracts/delta';
-import { createDecision, createDecisionLink, listDecisionsForModel } from '../../db/decisions';
+import { listDecisionsForModel } from '../../db/decisions';
 import type { DecisionLinkedType, DecisionRow } from '../../db/types';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
@@ -28,6 +30,10 @@ export interface CreateDecisionInput {
   aiDraft?: { agent: 'designer'; draftedAt: string; edited: boolean };
   /** The capability/system(s) this decision concerns — "context/owner/needed-by/capability+systems" (F3's own creation-form field list). Linked in the same action, after the decision row exists (`decision_links_insert`'s own RLS needs a real `decision_id` to check against). */
   links: CreateDecisionLinkInput[];
+  /** Starting points the person ticked, saved as ordinary options. */
+  startingPoints?: readonly OptionSuggestion[];
+  /** Designer options the person kept, held for the decision page to save. */
+  designerOptions?: readonly PendingOption[];
 }
 
 export interface UseDecisionsResult {
@@ -90,34 +96,23 @@ export function useDecisions(modelId: UUID, orgId: UUID, userId: UUID | null): U
       setError(null);
       setStatus('creating');
       try {
-        const decision = await createDecision(supabase, {
+        // The same creation every start form uses (`startDecision.ts`): the decision, its links, "Stay as we are", ticked starting points and kept Designer options.
+        const { decision } = await startDecision({
           id: crypto.randomUUID(),
           orgId,
           modelId,
+          userId,
           title: trimmedTitle,
-          statement: input.statement.trim(),
-          outcome: (input.outcome ?? '').trim(),
+          statement: input.statement,
+          ...(input.outcome !== undefined ? { outcome: input.outcome } : {}),
           ownerId: input.ownerId,
-          ...(input.neededBy.trim().length > 0 ? { neededBy: input.neededBy.trim() } : {}),
+          neededBy: input.neededBy,
           ...(input.sourceFindingKey ? { sourceFindingKey: input.sourceFindingKey } : {}),
-          ...(input.lensMapUrl && input.lensMapUrl.trim().length > 0 ? { lensMapUrl: input.lensMapUrl.trim() } : {}),
+          ...(input.lensMapUrl ? { lensMapUrl: input.lensMapUrl } : {}),
           ...(input.aiDraft ? { aiDraft: input.aiDraft } : {}),
-          createdBy: userId,
-        });
-        // Links are a second, independent insert per link — decisions_links'
-        // own RLS needs the decision to already exist (a `decision_id` it
-        // can join back to), so this can't be one round trip with the
-        // decision itself. A link failing here leaves a real decision with
-        // fewer links than intended, surfaced through this same error state
-        // — never a silently abandoned decision, since the decision row
-        // itself already committed.
-        for (const link of input.links) {
-          await createDecisionLink(supabase, { decisionId: decision.id, linkedType: link.linkedType, linkedId: link.linkedId, createdBy: userId });
-        }
-        // Every decision starts with its "Stay as we are" baseline. If this fails the
-        // decision stands without one and the decision page offers "Add the baseline".
-        await addBaseline({ orgId, modelId, decisionId: decision.id, userId, projectId: decision.project_id }).catch((e: unknown) => {
-          reportError('Could not add the baseline to the new decision.', e);
+          links: input.links,
+          ...(input.startingPoints ? { startingPoints: input.startingPoints } : {}),
+          ...(input.designerOptions ? { designerOptions: input.designerOptions } : {}),
         });
         setStatus('idle');
         reload();

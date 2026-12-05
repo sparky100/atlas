@@ -16,13 +16,11 @@ import type { DecisionRow } from '../../db/types';
 import type { DecisionPrefill } from './decisionPrefill';
 import { StartingPointCards } from './StartingPointCards';
 import { useStartingPointsFor } from './useStartingPointsFor';
-import { addStartingPoints } from './addStartingPoints';
 import { DecisionLinkPicker } from './DecisionLinkPicker';
 import { DecisionDraftBanner } from './DecisionDraftBanner';
 import { useDecisionFormDraft } from './useDecisionFormDraft';
 import { withoutCoveredStartingPoints } from './optionSuggestions';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
-import { clockNow, pendingKey, savePending } from './pendingOptions';
 import { designerBriefText, designerInputFromPrefill } from './designerRequest';
 import { OutcomeField } from './OutcomeField';
 import { ProblemCapabilitySuggestions } from '../start/ProblemCapabilitySuggestions';
@@ -124,12 +122,10 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
                 ...(prefill && prefill.sourceFindingKey !== '' ? { sourceFindingKey: prefill.sourceFindingKey } : {}),
                 ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
                 links: links.map((l) => ({ linkedType: 'element' as const, linkedId: l.elementId })),
-              }).then(async (decision) => {
+                startingPoints: chosenStarting,
+                designerOptions: suggested.options,
+              }).then((decision) => {
                 if (decision) {
-                  // The options the person kept are saved on the decision page as it opens, one by one, so a failure there can be retried without losing them.
-                  if (suggested.options.length > 0 && userId) savePending(localStorage, pendingKey(orgId, userId, decision.id), suggested.options, clockNow());
-                  // Ticked starting points become ordinary options, added by this person (not marked as drafted by the Designer). A failure is reported and the decision page still lets them be added.
-                  if (userId) await addStartingPoints(decision.id, userId, chosenStarting);
                   resetForm();
                   void navigate(`/o/${orgSlug}/m/${modelSlug}/decisions/${decision.id}`);
                 }
