@@ -40,3 +40,15 @@ describe('StartingPointCards', () => {
     expect(html).toContain('Nothing we run is checked for this option; it is a judgement.');
   });
 });
+
+describe('one list of suggestions', () => {
+  it('drops a starting point the Designer already covers and keeps the rest', async () => {
+    const { withoutCoveredStartingPoints } = await import('./optionSuggestions');
+    const left = withoutCoveredStartingPoints(suggestions, [{ approach: 'buy' }, { approach: 'keep' }]).map((s) => s.approach);
+    expect(left).not.toContain('buy');
+    expect(left).toContain('build');
+    expect(left).toContain('configure');
+    expect(withoutCoveredStartingPoints(suggestions, [{ approach: 'use' }]).map((s) => s.approach)).not.toContain('buy');
+    expect(withoutCoveredStartingPoints(suggestions, [])).toHaveLength(suggestions.length);
+  });
+});

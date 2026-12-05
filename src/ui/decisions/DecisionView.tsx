@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { suggestOptions } from './optionSuggestions';
+import { suggestOptions, withoutCoveredStartingPoints } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useEstateSuggestions } from './useEstateSuggestions';
@@ -292,6 +292,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         .map((b) => ({ branchId: b.id, baseCommitId: b.base_commit_id, headCommitId: b.head_commit_id, label: optionByBranchId.get(b.id)?.title ?? intentHeaderLine(b) }))
     : [];
   const estateSupporters = useEstateSuggestions(main?.head_commit_id ?? null, concernedCapabilityIds);
+  const savedStartingPoints = estateSupporters === null || concernedCapabilityIds.length === 0
+    ? []
+    : suggestOptions(concernedCapabilityIds.map((id) => readyState?.linkedElementsById.get(id)?.name ?? ''), estateSupporters);
   const comparison = useDecisionComparison(modelId, main?.head_commit_id ?? null, concernedCapabilityIds, otherConcernElementIds, comparisonOptions);
   // The Researcher's safe query chips: capabilities linked to the decision
   // directly, plus those reached through a linked system's `supports` edges.
@@ -955,12 +958,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           )}
 
           {/* Starting points are for beginning a list of options. Once there are options (the Designer's, or ones added by hand) they are already in the list, so they are not shown again (Simon, 2026-11-20). */}
-          {canAddOption && scoredOptions.length === 0 && estateSupporters !== null && concernedCapabilityIds.length > 0 && (
+          {canAddOption && scoredOptions.length === 0 && withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []).length > 0 && (
             <StartingPointCards
-              suggestions={suggestOptions(
-                concernedCapabilityIds.map((id) => linkedElementsById.get(id)?.name ?? ''),
-                estateSupporters,
-              )}
+              suggestions={withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? [])}
               action={{
                 kind: 'add',
                 onAdd: (suggestion) => {
