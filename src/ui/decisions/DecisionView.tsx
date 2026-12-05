@@ -9,8 +9,11 @@ import { suggestOptions } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useEstateSuggestions } from './useEstateSuggestions';
-import { EstateReading } from './EstateReading';
-import { CANNOT_SEE_LINE } from './estateUncertainty';
+import { StartingPointCards } from './StartingPointCards';
+import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
+import { addSuggestedOption } from './addSuggestedOption';
+import { clockNow, pendingKey, savePending } from './pendingOptions';
+import { canOfferDesigner, designerBriefText, designerUnavailableReason } from './designerRequest';
 import type { UUID } from '../../contracts/delta';
 import { UrlField } from '../components/UrlField/UrlField';
 import { Button } from '../components/Button/Button';
@@ -155,6 +158,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [editRequest, setEditRequest] = useState(0);
   const [secondOpinionRequest, setSecondOpinionRequest] = useState(0);
   const trialStatus = useDesignerTrial(orgId);
+  // "Suggest options" on a started decision that has none yet: the Designer's drafts wait here until the person adds them.
+  const [savedDesigner, setSavedDesigner] = useState<SuggestionSelection>({ options: [], draftedAt: null, anyEdited: false });
+  const [addingDesigner, setAddingDesigner] = useState(false);
   const { setRef } = useSelectedRef();
   // Lifted up from `DecisionCriteriaGrid.tsx` (decision-side-completion
   // item 6) — the ADR export below needs every option's own ratings too,
@@ -378,6 +384,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
+  const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
+  const designerOffered = canOfferDesigner(designerArgs);
+  const designerWhyNot = designerUnavailableReason({ ...designerArgs, ownerNames: ownerNames(members) });
+  // The Designer is pointed at the first element this decision is about.
+  const firstConcernElementId = elementLinks.find((l) => l.linked_type === 'element')?.linked_id;
   const canEditBaseline = canAddOption && canEditDecision(role, decision, userId);
   const baselineBranch = baselineBranchId !== null ? linkedBranchesById.get(baselineBranchId) : undefined;
   const approvers = members.filter((m) => m.member.role === 'owner' || m.member.role === 'architect');
@@ -945,39 +956,56 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
 
           {/* Starting points are for beginning a list of options. Once there are options (the Designer's, or ones added by hand) they are already in the list, so they are not shown again (Simon, 2026-11-20). */}
           {canAddOption && scoredOptions.length === 0 && estateSupporters !== null && concernedCapabilityIds.length > 0 && (
-            <div data-testid="option-suggestions">
-              <Text as="p" size="sm" tone="muted">
-                <strong>Starting points</strong>, read from what Atlas holds (no AI). Nothing here is saved until you add it, and you can change it or ignore it. {CANNOT_SEE_LINE}
+            <StartingPointCards
+              suggestions={suggestOptions(
+                concernedCapabilityIds.map((id) => linkedElementsById.get(id)?.name ?? ''),
+                estateSupporters,
+              )}
+              action={{
+                kind: 'add',
+                onAdd: (suggestion) => {
+                  setAddingOption(true);
+                  setOptionTitle(suggestion.title);
+                  setOptionApproach(suggestion.approach);
+                  setOptionSummary(suggestion.text);
+                },
+              }}
+            />
+          )}
+          {canAddOption && scoredOptions.length === 0 && userId !== null && firstConcernElementId !== undefined && (
+            designerOffered ? (
+              <div data-testid="saved-designer">
+                <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} onChange={setSavedDesigner} />
+                {savedDesigner.options.length > 0 && (
+                  <Button
+                    variant="primary"
+                    disabled={addingDesigner}
+                    onClick={() => {
+                      setAddingDesigner(true);
+                      void (async () => {
+                        for (const option of savedDesigner.options) {
+                          try {
+                            applyCreatedOption(await addSuggestedOption({ decisionId, userId, option }));
+                          } catch (e) {
+                            reportError(`Could not add “${option.title}” to the comparison.`, e);
+                          }
+                        }
+                        // What was added is now in the comparison; the held copies are done with.
+                        savePending(localStorage, pendingKey(orgId, userId, `designer-decision-${decisionId}`), [], clockNow());
+                        setAddingDesigner(false);
+                      })();
+                    }}
+                  >
+                    {addingDesigner ? 'Adding…' : `Add ${String(savedDesigner.options.length)} to comparison`}
+                  </Button>
+                )}
+              </div>
+            ) : designerWhyNot !== null && (
+              <Text as="p" size="sm" tone="muted" data-testid="saved-designer-unavailable">
+                {designerWhyNot.text}{' '}
+                {designerWhyNot.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
               </Text>
-              <ul className={styles.suggestionList}>
-                {suggestOptions(
-                  concernedCapabilityIds.map((id) => linkedElementsById.get(id)?.name ?? ''),
-                  estateSupporters,
-                ).map((suggestion) => (
-                  <li key={suggestion.title} className={styles.suggestionCard}>
-                    <Chip tone="neutral">Starting point</Chip>
-                    <Text as="span" size="md" className={styles.suggestionTitle}>
-                      {suggestion.title}
-                    </Text>
-                    <Text as="span" size="sm">
-                      {suggestion.reason}
-                    </Text>
-                    <EstateReading reading={suggestion.reading} standingLine={false} />
-                    <Button
-                      variant="secondary"
-                      onClick={() => {
-                        setAddingOption(true);
-                        setOptionTitle(suggestion.title);
-                        setOptionApproach(suggestion.approach);
-                        setOptionSummary(suggestion.text);
-                      }}
-                    >
-                      Add to comparison
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            )
           )}
           {canAddOption && !addingOption && (
             <Button

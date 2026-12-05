@@ -1,4 +1,7 @@
 import { addBaseline } from '../decisions/addBaseline';
+import { addStartingPoints } from '../decisions/addStartingPoints';
+import { StartingPointCards } from '../decisions/StartingPointCards';
+import { useStartingPointsFor } from '../decisions/useStartingPointsFor';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { UUID } from '../../contracts/delta';
@@ -525,6 +528,11 @@ function NewDecisionForm({
   const [error, setError] = useState<string | null>(null);
   const draft = useDecisionFormDraft(project.org_id, userId, `project-${project.id}`, { title, statement, outcome });
   const firstScope = scopeIds[0];
+  // The no-AI starting points for what the project is about, whether or not the Designer is available. Ticked ones are saved as ordinary options when the decision starts.
+  const { branch: liveModel } = useMainBranch(project.model_id);
+  const startingPoints = useStartingPointsFor(liveModel?.head_commit_id ?? null, scopeIds);
+  const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
+  const chosenStarting = (startingPoints ?? []).filter((p) => pickedStarting.has(p.title));
   // The Designer is sent what is written in the box below, so correcting it changes the brief.
   const aiDraft = suggested.draftedAt !== null ? { draftedAt: suggested.draftedAt, edited: suggested.anyEdited } : null;
   return (
@@ -549,8 +557,10 @@ function NewDecisionForm({
             }
             // The options the person kept are saved on the decision page as it opens, one by one, so a failure there can be retried without losing them.
             if (suggested.options.length > 0) savePending(localStorage, pendingKey(project.org_id, userId, d.id), suggested.options, clockNow());
+            // Ticked starting points become ordinary options added by this person, not marked as drafted by the Designer.
+            await addStartingPoints(d.id, userId, chosenStarting);
             draft.clear();
-            void navigate(`${base}/decisions/${d.id}${suggested.options.length > 0 ? '' : '?edit=1'}`);
+            void navigate(`${base}/decisions/${d.id}${suggested.options.length + chosenStarting.length > 0 ? '' : '?edit=1'}`);
           })
           .catch((err: unknown) => {
             setError('Could not start this decision.');
@@ -606,6 +616,23 @@ function NewDecisionForm({
           draft.remember({ title, statement, outcome: v });
         }}
       />
+      {startingPoints !== null && startingPoints.length > 0 && (
+        <StartingPointCards
+          suggestions={startingPoints}
+          action={{
+            kind: 'include',
+            included: pickedStarting,
+            onToggle: (suggestion) => {
+              setPickedStarting((prev) => {
+                const next = new Set(prev);
+                if (next.has(suggestion.title)) next.delete(suggestion.title);
+                else next.add(suggestion.title);
+                return next;
+              });
+            },
+          }}
+        />
+      )}
       {designerAvailable && firstScope !== undefined && (
         <DesignerSuggestions orgId={project.org_id} userId={userId} modelId={project.model_id} elementId={firstScope} brief={designerBriefText(statement, outcome, project.title)} scope={`project-${project.id}`} onChange={setSuggested} />
       )}
@@ -617,7 +644,7 @@ function NewDecisionForm({
         </div>
       )}
       <Button type="submit" disabled={busy || title.trim().length === 0}>
-        {busy ? 'Starting…' : suggested.options.length > 0 ? `Start decision with ${String(suggested.options.length)} suggested ${suggested.options.length === 1 ? 'option' : 'options'}` : 'Start decision'}
+        {busy ? 'Starting…' : suggested.options.length + chosenStarting.length > 0 ? `Start decision with ${String(suggested.options.length + chosenStarting.length)} ${suggested.options.length + chosenStarting.length === 1 ? 'option' : 'options'}` : 'Start decision'}
       </Button>
       {error !== null && <Text as="p">{error}</Text>}
     </form>
