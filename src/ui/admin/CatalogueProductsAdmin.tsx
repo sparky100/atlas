@@ -233,7 +233,7 @@ export function CatalogueProductsAdmin() {
         </li>
       </ol>
       {products.length === 0 && <p>No products in the library yet.</p>}
-      {sources.length > 1 && (
+      {view !== 'tidy' && sources.length > 1 && (
         <div>
           <span id="came-from-label" className={styles.sectionHint}>Where it came from</span>
           <ul className={styles.chips} aria-labelledby="came-from-label" data-testid="came-from">
@@ -244,7 +244,7 @@ export function CatalogueProductsAdmin() {
           </ul>
         </div>
       )}
-      {cameFrom !== '' && (
+      {view !== 'tidy' && cameFrom !== '' && (
         <CatalogueSetAsideBatch
           key={cameFrom} label={sources.find(([key]) => key === cameFrom)?.[1].label ?? 'this set'}
           products={products.filter((product) => cameFromKey(product.cameFrom) === cameFrom)} onDone={reload}

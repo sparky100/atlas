@@ -67,6 +67,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(row).toContainText('Schedules crews for a step test.');
     await expect(row).toContainText('No capability link yet');
     await expect(row).toContainText('Next: link');
+    // Tidy up belongs to its own card: it is not shown under Link, Review, Publish or All products.
+    await expect(page.getByTestId('section-products-tidy')).toBeHidden();
     await page.getByTestId('step-review').click();
     await expect(page.getByTestId('section-products-review')).not.toContainText(name);
 
@@ -74,11 +76,14 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByTestId('step-tidy').click();
     await expect(page.getByTestId('section-products-tidy')).toBeVisible();
     await expect(page.getByTestId('section-products-tidy-count')).toHaveText(await page.getByTestId('step-tidy-count').innerText());
+    // The source chips filter the product lists, so they are not offered on Tidy up.
+    await expect(page.getByTestId('came-from')).toHaveCount(0);
 
     // All products has a status filter and shows the same row.
     await page.getByTestId('step-all').click();
     await page.getByTestId('status-filter').getByRole('button', { name: 'Not published yet', exact: true }).click();
     await expect(page.getByTestId('section-products-all')).toContainText(name);
+    await expect(page.getByTestId('section-products-tidy')).toBeHidden();
     await page.screenshot({ path: `test-results/catalogue-library-steps-${String(viewport.width)}.png`, fullPage: true });
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
   });

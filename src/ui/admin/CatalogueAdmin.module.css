@@ -1,4 +1,6 @@
 .page { display: flex; flex-direction: column; gap: var(--space-3); }
+/* display:flex would otherwise beat the hidden attribute, so a hidden section stayed visible. */
+.page[hidden], .panel[hidden] { display: none; }
 /* Headings and paragraphs in a flex column keep their browser margins on top of the gap, which doubled the space between blocks. */
 .page > h2, .page > h3 { margin: var(--space-3) 0 0; }
 .page > p { margin: 0; }
