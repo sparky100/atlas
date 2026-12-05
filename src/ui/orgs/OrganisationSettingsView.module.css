@@ -21,6 +21,7 @@
 
 .input {
   height: var(--row-height);
+  padding-block: 0; /* fixed height: vertical padding would clip the text */
   padding: var(--space-2);
   border-radius: var(--radius-sm);
   border: var(--border-width) solid var(--border-strong);

@@ -35,6 +35,7 @@
 
 .input {
   height: var(--row-height);
+  padding-block: 0; /* fixed height: vertical padding would clip the text */
 }
 
 .textarea {
