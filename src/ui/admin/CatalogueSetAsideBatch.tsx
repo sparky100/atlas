@@ -48,7 +48,7 @@ export function CatalogueSetAsideBatch({ label, products, onDone }: { label: str
 
   return (
     <section className={styles.panel} aria-label={`Set aside ${label}`} data-testid="set-aside-batch">
-      <strong>{label}: {String(products.length)} product{products.length === 1 ? '' : 's'}, {String(drafts.length)} draft{drafts.length === 1 ? '' : 's'} that could be set aside</strong>
+      <strong>{label.charAt(0).toUpperCase() + label.slice(1)}: {String(products.length)} product{products.length === 1 ? '' : 's'}, {String(drafts.length)} draft{drafts.length === 1 ? '' : 's'} that could be set aside</strong>
       {result !== null && (
         <div role="status" data-testid="set-aside-result">
           <p>Set aside {String(result.done)} draft{result.done === 1 ? '' : 's'}. They are in the Set aside block; bring any back from its page.</p>

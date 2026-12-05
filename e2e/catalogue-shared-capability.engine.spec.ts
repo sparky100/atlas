@@ -650,7 +650,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.getByRole('button', { name: 'Add platform and find its components' }).click();
     await expect(page.getByRole('heading', { name: platformName })).toBeVisible();
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(platformName);
+    await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(platformName);
     await expect(page.getByTestId('platform-tag')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
   });
@@ -700,7 +701,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 
     // The products list puts each one on the step it waits on (link first), and can show only what this person entered.
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(platformName);
+    await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(platformName);
     await page.getByTestId('step-link').click();
     await expect(page.getByTestId('section-products-link')).toContainText(`${platformName} Billing`);
     await expect(page.getByTestId('section-products-link')).toContainText('2 claims to review of 2');
@@ -712,11 +714,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(page.getByTestId('section-products-all')).toContainText('publish one of its components first');
     await page.getByTestId('step-publish').click();
     await expect(page.getByTestId('section-products-publish-count')).toHaveText('0');
-    // The platform has no claims, so it counts as added that day; the modules count as entered by this person.
-    const { data: claimRow }: { data: { drafted_by_name: string | null } | null } = await createServiceRoleClient(loadEnv())
-      .from('catalogue_product_claims').select('drafted_by_name').eq('statement', `${platformName} Field schedules field crews.`).single();
-    const enteredBy = `Entered by ${claimRow?.drafted_by_name ?? 'a platform admin'} `;
-    await page.getByTestId('came-from').getByRole('button', { name: enteredBy }).click();
+    // The search on this platform's name leaves its two modules on Link (the platform itself is on no step).
     await page.getByTestId('step-link').click();
     await expect(page.getByTestId('section-products-link-count')).toHaveText('2');
     await page.screenshot({ path: `test-results/catalogue-products-grouped-${String(viewport.width)}.png`, fullPage: true });
@@ -724,7 +722,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
 
     // Set aside: one draft from its page, then the rest of this person's loaded set from the list.
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(platformName);
+    await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(platformName);
     await page.getByTestId('step-link').click();
     await page.getByTestId('section-products-link').getByRole('link', { name: new RegExp(`${platformName} Field`) }).click();
     await openBlock(page, 'more');
@@ -734,8 +733,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(page.getByTestId('status-publication')).toContainText('Not needed for this test.');
     await expect(page.getByTestId('status-next')).toContainText('set aside');
     await page.getByRole('link', { name: '← Product catalogue' }).click();
-    await page.getByLabel('Find a product').fill(platformName);
     await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(platformName);
     await page.getByTestId('status-filter').getByRole('button', { name: 'Set aside', exact: true }).click();
     await expect(page.getByTestId('section-products-all')).toContainText(`${platformName} Field`);
     await expect(page.getByTestId('section-products-all-count')).toHaveText('1');
@@ -744,8 +743,9 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await expect(page.getByText(`${platformName} Field`)).toHaveCount(0);
     // The rest of the set: the Billing module is set aside from the list, with one reason.
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(platformName);
-    await page.getByTestId('came-from').getByRole('button', { name: enteredBy }).click();
+    await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(platformName);
+    await page.getByTestId('step-link').click();
     const batch = page.getByTestId('set-aside-batch');
     await batch.getByRole('button', { name: /^Set aside drafts from / }).click();
     const form = batch.getByTestId('set-aside-form');
@@ -1115,7 +1115,8 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 
     // The product list says which is the platform and which is a component.
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(suffix);
+    await page.getByTestId('step-all').click();
+    await page.getByLabel('Search').fill(suffix);
     await expect(page.getByTestId('platform-tag')).toContainText('Platform with 1 component');
     await expect(page.getByTestId('component-tag')).toContainText(`Component of Gridsuite ${suffix}`);
 

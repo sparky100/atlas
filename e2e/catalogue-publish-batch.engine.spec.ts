@@ -86,8 +86,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await makeReadyProduct(page, name, second, `${suffix}-2`);
 
     await page.goto('/platform-admin/catalogue');
-    await page.getByLabel('Find a product').fill(suffix);
     await page.getByTestId('step-publish').click();
+    await page.getByLabel('Search').fill(suffix);
     const ready = page.getByTestId('section-products-publish');
     await page.getByRole('button', { name: /Publish 2 ready products/ }).click();
     // Everything is ticked at first; hold one back, and the button says so.

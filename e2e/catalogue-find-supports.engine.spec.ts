@@ -81,8 +81,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await signUpAdmin(page);
     await page.goto('/platform-admin/catalogue');
     await expect(page.getByTestId('catalogue-products-admin')).toHaveAttribute('data-ready', 'true');
-    await page.getByLabel('Find a product').fill(suffix);
     await page.getByTestId('step-link').click();
+    await page.getByLabel('Search').fill(suffix);
     await expect(page.getByTestId('section-products-link')).toContainText(`000 Supports ${suffix}`);
 
     // Nothing is sent until the person has seen what a run covers and said start.
