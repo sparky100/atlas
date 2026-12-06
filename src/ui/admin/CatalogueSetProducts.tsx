@@ -39,6 +39,8 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
   const [sets, setSets] = useState<CapabilitySetOption[]>([]);
   const [setId, setSetId] = useState('');
   const [items, setItems] = useState<CapabilitySetItem[]>([]);
+  // Which set `items`, `links` and the product lists were read for. Choosing another set shows its name straight away, but until its own data arrives these still describe the previous set, so nothing that reads them is offered yet.
+  const [loadedSetId, setLoadedSetId] = useState('');
   const [products, setProducts] = useState<ProposalProduct[]>([]);
   const [links, setLinks] = useState<ProductLinkRow[]>([]);
   const [rejected, setRejected] = useState<RejectedLinkRow[]>([]);
@@ -78,13 +80,14 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
     void Promise.all([listCapabilitySetItems(supabase, setId), listLinkProposalInputs(supabase), listProductsWithNoLink(supabase)])
       .then(([nextItems, inputs, none]) => {
         if (!current) return;
-        setItems(nextItems); setProducts(inputs.products); setLinks(inputs.links); setRejected(inputs.rejected); setNoLink(none);
+        setItems(nextItems); setProducts(inputs.products); setLinks(inputs.links); setRejected(inputs.rejected); setNoLink(none); setLoadedSetId(setId);
       })
       .catch((cause: unknown) => { if (current) setError(errorText(cause)); });
     return () => { current = false; };
   }, [setId, reloadKey]);
 
   const set = sets.find((candidate) => candidate.id === setId) ?? null;
+  const dataReady = loadedSetId === setId;
   const proposals = useMemo(() => {
     if (set === null) return [];
     const byRule = proposeLinks(set, items, products, links, sets, rejected);
@@ -210,7 +213,7 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
   };
 
   const suggest = async () => {
-    if (set === null) return;
+    if (set === null || !dataReady) return;
     const chosen = noLink.filter((product) => !extra.some((proposal) => proposal.productId === product.id)).slice(0, SUGGEST_MAX_PRODUCTS);
     if (chosen.length === 0) return;
     stopRequested.current = false;
@@ -325,7 +328,8 @@ export function CatalogueSetProducts({ onRunRecorded, onChanged }: { onRunRecord
                   {String(noLink.length)} product{noLink.length === 1 ? ' has' : 's have'} no capability link. The AI reads each product’s summary and claims already in the library (nothing else, and no web) and suggests up to three capabilities from this set, with the words it relied on. Up to {String(SUGGEST_MAX_PRODUCTS)} products per run. Only the product’s name, vendor, summary and claim sentences, and this set’s capability names and definitions, are sent to the AI.
                 </p>
                 <div className={styles.actions}>
-                  <button type="button" onClick={() => { void suggest(); }} disabled={busy || running || suggesting}>Suggest links for products with none</button>
+                  <button type="button" onClick={() => { void suggest(); }} disabled={busy || running || suggesting || !dataReady}>Suggest links for products with none</button>
+                  {!dataReady && <small role="status">Loading this set…</small>}
                   {suggesting && <button type="button" onClick={() => { stopRequested.current = true; }}>Stop</button>}
                 </div>
                 {suggesting && progress !== '' && <p role="status">{progress}</p>}

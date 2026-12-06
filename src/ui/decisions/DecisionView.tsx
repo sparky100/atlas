@@ -5,10 +5,10 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { suggestOptions, withoutCoveredStartingPoints } from './optionSuggestions';
+import { withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
-import { useEstateSuggestions } from './useEstateSuggestions';
+import { useStartingPointsFor } from './useStartingPointsFor';
 import { StartingPointCards } from './StartingPointCards';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { addSuggestedOption } from './addSuggestedOption';
@@ -291,10 +291,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         .filter((b) => b.id !== baselineBranchId)
         .map((b) => ({ branchId: b.id, baseCommitId: b.base_commit_id, headCommitId: b.head_commit_id, label: optionByBranchId.get(b.id)?.title ?? intentHeaderLine(b) }))
     : [];
-  const estateSupporters = useEstateSuggestions(main?.head_commit_id ?? null, concernedCapabilityIds);
-  const savedStartingPoints = estateSupporters === null || concernedCapabilityIds.length === 0
-    ? []
-    : suggestOptions(concernedCapabilityIds.map((id) => readyState?.linkedElementsById.get(id)?.name ?? ''), estateSupporters);
+  // The same starting points the start form offers: for what the decision is linked to, a system or stage standing for its capabilities.
+  const savedStartingPoints = useStartingPointsFor(main?.head_commit_id ?? null, elementLinks.filter((l) => l.linked_type === 'element').map((l) => l.linked_id)) ?? [];
   const comparison = useDecisionComparison(modelId, main?.head_commit_id ?? null, concernedCapabilityIds, otherConcernElementIds, comparisonOptions);
   // The Researcher's safe query chips: capabilities linked to the decision
   // directly, plus those reached through a linked system's `supports` edges.
@@ -386,6 +384,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
+  const remainingStartingPoints = withoutExistingOptions(withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []), options.filter((o) => o.id !== baselineOption?.id));
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
   const designerOffered = canOfferDesigner(designerArgs);
@@ -426,7 +425,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const concernCount = elementLinks.length;
   const sectionOpen = (id: 'concerns' | 'context' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
   const nextSection = nextStep !== null ? nextStepSection(nextStep.action) : null;
-  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <Chip tone="neutral">Next</Chip> : null);
+  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <span className={styles.nextHint} title="This is the step the box at the top, What to do next, is pointing you to.">Your next step is here</span> : null);
 
   function onNextStepAction() {
     if (!nextStep) return;
@@ -957,10 +956,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </Text>
           )}
 
-          {/* Starting points are for beginning a list of options. Once there are options (the Designer's, or ones added by hand) they are already in the list, so they are not shown again (Simon, 2026-11-20). */}
-          {canAddOption && scoredOptions.length === 0 && withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []).length > 0 && (
+          {/* The same choices as on the start form, whether or not the decision has options yet (Simon, 2026-12-06): a starting point is only left out once it is already an option or the Designer has covered it. */}
+          {canAddOption && remainingStartingPoints.length > 0 && (
             <StartingPointCards
-              suggestions={withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? [])}
+              suggestions={remainingStartingPoints}
               action={{
                 kind: 'add',
                 onAdd: (suggestion) => {
@@ -972,7 +971,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               }}
             />
           )}
-          {canAddOption && scoredOptions.length === 0 && userId !== null && firstConcernElementId !== undefined && (
+          {canAddOption && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (
               <div data-testid="saved-designer">
                 <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} onChange={setSavedDesigner} />
@@ -1006,6 +1005,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                 {designerWhyNot.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
               </Text>
             )
+          )}
+          {canAddOption && firstConcernElementId === undefined && (
+            <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
+              To get suggested options, link what this decision is about (a capability or a system) under Concerns. You can also add an option by hand.
+            </Text>
           )}
           {canAddOption && !addingOption && (
             <Button
@@ -1085,7 +1089,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   : 0;
                 const note = optionEffectNote({ approach: o.approach, hasChange: o.branch_id !== null, recordedRowCount });
                 return (
-                  <li key={o.id} className={styles.linkRow} data-testid="option-effect-note" data-state={note.state}>
+                  <li key={o.id} className={styles.textActionRow} data-testid="option-effect-note" data-state={note.state}>
                     <Text as="span" size="sm"><strong>{o.title}</strong>{o.approach !== null ? ` (${OPTION_APPROACH_LABELS[o.approach]})` : ` (${NOT_DECIDED_LABEL})`}: {note.text}</Text>
                     {note.action === 'start' && canCreateChangeBranch(role) && decision.status === 'proposed' && (
                       <Button variant="secondary" disabled={optionsState.status === 'working'} onClick={() => { workOnOption(o.id); }}>{note.actionLabel}</Button>

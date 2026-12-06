@@ -13,19 +13,23 @@ import styles from './CatalogueAdmin.module.css';
  * own page. Each is set aside one by one through the guarded save, so a failure
  * is named and the rest still go through; nothing is deleted.
  */
-export function CatalogueSetAsideBatch({ label, products, onDone }: { label: string; products: readonly CatalogueProductSummary[]; onDone: () => void }) {
+export interface SetAsideBatchResult { done: number; failed: { product: string; message: string }[] }
+
+/**
+ * `result` and `onResult` are held by the page, not here: once every draft has been set aside the list no longer has anything to offer, the page stops showing the batch, and the confirmation (and any failure) must still be there to read.
+ */
+export function CatalogueSetAsideBatch({ label, products, result, onResult, onDone }: { label: string; products: readonly CatalogueProductSummary[]; result: SetAsideBatchResult | null; onResult: (result: SetAsideBatchResult | null) => void; onDone: () => void }) {
   const drafts = useMemo(() => products.filter((product) => product.publication === 'not_published' && product.setAside === null && productGroup(product) !== 'set_aside'), [products]);
   const [open, setOpen] = useState(false);
   const [kept, setKept] = useState<Set<string>>(new Set());
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
-  const [result, setResult] = useState<{ done: number; failed: { product: string; message: string }[] } | null>(null);
   const [error, setError] = useState('');
   const chosen = drafts.filter((product) => !kept.has(product.id));
 
   const run = async () => {
-    setBusy(true); setError(''); setResult(null);
+    setBusy(true); setError(''); onResult(null);
     let done = 0;
     const failed: { product: string; message: string }[] = [];
     try {
@@ -41,7 +45,7 @@ export function CatalogueSetAsideBatch({ label, products, onDone }: { label: str
     } finally {
       setBusy(false); setProgress('');
     }
-    setResult({ done, failed });
+    onResult({ done, failed });
     setOpen(false); setReason('');
     onDone();
   };
@@ -63,7 +67,7 @@ export function CatalogueSetAsideBatch({ label, products, onDone }: { label: str
       {error !== '' && <p role="alert" className={styles.error}>{error}</p>}
       {!open && drafts.length > 0 && (
         <div className={styles.actions}>
-          <button type="button" onClick={() => { setOpen(true); setKept(new Set()); setResult(null); }}>Set aside drafts from {label}…</button>
+          <button type="button" onClick={() => { setOpen(true); setKept(new Set()); onResult(null); }}>Set aside drafts from {label}…</button>
         </div>
       )}
       {open && (
