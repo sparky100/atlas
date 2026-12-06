@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { withoutCoveredStartingPoints } from './optionSuggestions';
+import { withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useStartingPointsFor } from './useStartingPointsFor';
@@ -384,6 +384,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
+  const remainingStartingPoints = withoutExistingOptions(withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []), options.filter((o) => o.id !== baselineOption?.id));
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
   const designerOffered = canOfferDesigner(designerArgs);
@@ -955,10 +956,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </Text>
           )}
 
-          {/* Starting points are for beginning a list of options. Once there are options (the Designer's, or ones added by hand) they are already in the list, so they are not shown again (Simon, 2026-11-20). */}
-          {canAddOption && scoredOptions.length === 0 && withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []).length > 0 && (
+          {/* The same choices as on the start form, whether or not the decision has options yet (Simon, 2026-12-06): a starting point is only left out once it is already an option or the Designer has covered it. */}
+          {canAddOption && remainingStartingPoints.length > 0 && (
             <StartingPointCards
-              suggestions={withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? [])}
+              suggestions={remainingStartingPoints}
               action={{
                 kind: 'add',
                 onAdd: (suggestion) => {
@@ -970,7 +971,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               }}
             />
           )}
-          {canAddOption && scoredOptions.length === 0 && userId !== null && firstConcernElementId !== undefined && (
+          {canAddOption && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (
               <div data-testid="saved-designer">
                 <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} onChange={setSavedDesigner} />
@@ -1004,6 +1005,11 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                 {designerWhyNot.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
               </Text>
             )
+          )}
+          {canAddOption && firstConcernElementId === undefined && (
+            <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
+              To get suggested options, link what this decision is about (a capability or a system) under Concerns. You can also add an option by hand.
+            </Text>
           )}
           {canAddOption && !addingOption && (
             <Button
