@@ -8,13 +8,24 @@ import type { OptionSuggestion } from './optionSuggestions';
 import styles from './DecisionView.module.css';
 
 /**
- * What a person does with a starting point. On a decision already started it
- * is added to the comparison with one button. On the start form nothing exists
- * yet, so it is ticked to be added when the decision starts.
+ * What a person does with a starting point: one press adds it as an option
+ * (its kind and name come from the starting point), and the card then says it
+ * is included, with Undo. The same on the start form, the project box and a
+ * started decision. They differ only in what is true about saving: on a
+ * started decision the option is saved at once; on the start form nothing is
+ * saved until the decision starts.
  */
-export type StartingPointAction =
-  | { kind: 'add'; onAdd: (suggestion: OptionSuggestion) => void }
-  | { kind: 'include'; included: ReadonlySet<string>; onToggle: (suggestion: OptionSuggestion) => void };
+export interface StartingPointAction {
+  /** True when this starting point is already an option (or will be, on the start form). */
+  isIncluded: (suggestion: OptionSuggestion) => boolean;
+  onAdd: (suggestion: OptionSuggestion) => void;
+  /** Takes it out again; absent when the person may not remove it, so no Undo is shown. */
+  onUndo?: (suggestion: OptionSuggestion) => void;
+  /** True on a started decision (saved when added); false on the start form (saved when the decision starts). */
+  savedWhenAdded: boolean;
+  /** Disables the buttons while a save is under way. */
+  busy?: boolean;
+}
 
 /**
  * The no-AI starting points, laid out as columns like the Designer's options,
@@ -27,7 +38,7 @@ export function StartingPointCards({ suggestions, action, children }: { suggesti
     <div data-testid="option-suggestions">
       <Text as="p" size="sm" tone="muted">
         <strong>Starting points</strong>, read from what Atlas holds (no AI).{' '}
-        {action.kind === 'add' ? 'Nothing here is saved until you add it, and you can change it or ignore it.' : 'Tick the ones to add when you start the decision. Nothing is saved until then, and you can change them afterwards.'} {CANNOT_SEE_LINE}
+        {action.savedWhenAdded ? 'Press Add to comparison to include one as an option; it is saved at once, and you can change it afterwards.' : 'Press Add to comparison to include one as an option. Nothing is saved until you start the decision, and you can change them afterwards.'} {CANNOT_SEE_LINE}
       </Text>
       <ul className={styles.suggestionList}>
         {suggestions.map((suggestion) => (
@@ -40,26 +51,34 @@ export function StartingPointCards({ suggestions, action, children }: { suggesti
               {suggestion.reason}
             </Text>
             <EstateReading reading={suggestion.reading} standingLine={false} />
-            {action.kind === 'add' ? (
+            {action.isIncluded(suggestion) ? (
+              <div role="status" className={styles.suggestionIncluded} data-testid="starting-point-included">
+                <Chip tone="neutral">Included as an option</Chip>
+                <Text as="span" size="sm" tone="muted">
+                  {action.savedWhenAdded ? 'Saved on this decision.' : 'Added when you start the decision.'}
+                </Text>
+                {action.onUndo !== undefined && (
+                  <Button
+                    variant="ghost"
+                    disabled={action.busy === true}
+                    onClick={() => {
+                      action.onUndo?.(suggestion);
+                    }}
+                  >
+                    Undo
+                  </Button>
+                )}
+              </div>
+            ) : (
               <Button
                 variant="secondary"
+                disabled={action.busy === true}
                 onClick={() => {
                   action.onAdd(suggestion);
                 }}
               >
                 Add to comparison
               </Button>
-            ) : (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={action.included.has(suggestion.title)}
-                  onChange={() => {
-                    action.onToggle(suggestion);
-                  }}
-                />{' '}
-                <Text as="span" size="sm">Add when I start</Text>
-              </label>
             )}
           </li>
         ))}

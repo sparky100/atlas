@@ -49,10 +49,10 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await nextStep.getByLabel('Decision title').fill('Which system supports repairs?');
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
-  // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
-  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Tick the ones to add when you start the decision');
-  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start' })).toHaveCount(2);
-  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start', checked: true })).toHaveCount(0);
+  // The starting points are offered on the start form too, as Add to comparison buttons; none is pressed, so none is added.
+  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until you start the decision');
+  await expect(nextStep.getByRole('button', { name: 'Add to comparison' })).toHaveCount(2);
+  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start decision', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();
@@ -67,8 +67,12 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
   await suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
-  await expect(page.getByLabel("What's this option?")).toHaveValue('Build it ourselves');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // One press adds it: no extra form, the card says so, and Undo is there.
+  await expect(page.getByLabel("What's this option?")).toHaveCount(0);
+  const built = suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' });
+  await expect(built.getByTestId('starting-point-included')).toContainText('Included as an option');
+  await built.getByRole('button', { name: 'Undo' }).click();
+  await expect(built.getByRole('button', { name: 'Add to comparison' })).toBeVisible();
 
   // 3. Two options, one rating, choose the first.
   for (const [, title] of [

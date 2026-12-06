@@ -189,13 +189,15 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         <StartingPointCards
           suggestions={shownStarting}
           action={{
-            kind: 'include',
-            included: pickedStarting,
-            onToggle: (suggestion) => {
+            savedWhenAdded: false,
+            isIncluded: (suggestion) => pickedStarting.has(suggestion.title),
+            onAdd: (suggestion) => {
+              setPickedStarting((prev) => new Set(prev).add(suggestion.title));
+            },
+            onUndo: (suggestion) => {
               setPickedStarting((prev) => {
                 const next = new Set(prev);
-                if (next.has(suggestion.title)) next.delete(suggestion.title);
-                else next.add(suggestion.title);
+                next.delete(suggestion.title);
                 return next;
               });
             },

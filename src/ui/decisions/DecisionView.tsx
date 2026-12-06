@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
+import { findExistingOption, withoutCoveredStartingPoints } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useStartingPointsFor } from './useStartingPointsFor';
@@ -198,6 +198,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [choosing, setChoosing] = useState<{ optionId: UUID | null; branchId: UUID | null } | null>(null);
   const [removing, setRemoving] = useState<UUID | null>(null);
   /** The option just removed, so Undo stays on the page until the person carries on. */
+  /** A view choice only, saved nowhere: "I've picked my options, move on". Adding or removing more stays possible. */
+  const [doneChoosing, setDoneChoosing] = useState(false);
   const [justRemoved, setJustRemoved] = useState<{ optionId: UUID; title: string } | null>(null);
   const [reasons, setReasons] = useState('');
   const [reconsiderIf, setReconsiderIf] = useState('');
@@ -384,7 +386,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
-  const remainingStartingPoints = withoutExistingOptions(withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []), options.filter((o) => o.id !== baselineOption?.id));
+  // Starting points stay on the page once added, showing "Included as an option" with Undo, so the page says what happened to the press (Simon, 2026-12-06).
+  const shownStartingPoints = withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []);
+  const liveCandidates = options.filter((o) => o.id !== baselineOption?.id);
+  const pickerOpen = !(doneChoosing && scoredOptions.length > 0);
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
   const designerOffered = canOfferDesigner(designerArgs);
@@ -956,22 +961,27 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </Text>
           )}
 
-          {/* The same choices as on the start form, whether or not the decision has options yet (Simon, 2026-12-06): a starting point is only left out once it is already an option or the Designer has covered it. */}
-          {canAddOption && remainingStartingPoints.length > 0 && (
+          {/* The same choices as on the start form, whether or not the decision has options yet. One press adds the option, taking its kind and name from the starting point; the card then says it is included (Simon, 2026-12-06). */}
+          {canAddOption && pickerOpen && shownStartingPoints.length > 0 && (
             <StartingPointCards
-              suggestions={remainingStartingPoints}
+              suggestions={shownStartingPoints}
               action={{
-                kind: 'add',
+                savedWhenAdded: true,
+                busy: optionsState.status === 'adding' || optionsState.status === 'removing',
+                isIncluded: (suggestion) => findExistingOption(suggestion, liveCandidates) !== undefined,
                 onAdd: (suggestion) => {
-                  setAddingOption(true);
-                  setOptionTitle(suggestion.title);
-                  setOptionApproach(suggestion.approach);
-                  setOptionSummary(suggestion.text);
+                  if (userId === null) return;
+                  void optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId });
+                },
+                onUndo: (suggestion) => {
+                  const added = findExistingOption(suggestion, liveCandidates);
+                  if (userId === null || added === undefined || !mayRemove(added)) return;
+                  void optionsState.removeOption(added.id, userId);
                 },
               }}
             />
           )}
-          {canAddOption && userId !== null && firstConcernElementId !== undefined && (
+          {canAddOption && pickerOpen && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (
               <div data-testid="saved-designer">
                 <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} onChange={setSavedDesigner} />
@@ -1006,12 +1016,12 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               </Text>
             )
           )}
-          {canAddOption && firstConcernElementId === undefined && (
+          {canAddOption && pickerOpen && firstConcernElementId === undefined && (
             <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
               To get suggested options, link what this decision is about (a capability or a system) under Concerns. You can also add an option by hand.
             </Text>
           )}
-          {canAddOption && !addingOption && (
+          {canAddOption && pickerOpen && !addingOption && (
             <Button
               variant="secondary"
               onClick={() => {
@@ -1057,6 +1067,33 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               >
                 Cancel
               </Button>
+            </div>
+          )}
+          {canAddOption && scoredOptions.length > 0 && !addingOption && (
+            <div data-testid="options-done" className={styles.addOptionForm}>
+              {pickerOpen ? (
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    setDoneChoosing(true);
+                    requestAnimationFrame(() => document.getElementById('decision-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+                  }}
+                >
+                  Done choosing options, continue
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setDoneChoosing(false);
+                  }}
+                >
+                  Add or remove options
+                </Button>
+              )}
+              <Text as="span" size="sm" tone="muted">
+                {pickerOpen ? 'You can add or remove options at any time. Nothing is locked, and this saves nothing.' : 'Options are settled for now. You can add or remove options at any time.'}
+              </Text>
             </div>
           )}
           {optionsState.error !== null && <Text as="p">{optionsState.error}</Text>}
