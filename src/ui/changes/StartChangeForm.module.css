@@ -1,0 +1,51 @@
+/* The one start-a-change form: title, why, intent, date and submit, in the
+   same order on the Changes page, an element page and the search picker.
+   Two columns where there is room, one in a narrow inline panel. */
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.hint {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.row {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.input,
+.textarea {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input {
+  height: var(--row-height);
+  padding-block: 0; /* fixed height: vertical padding would clip the text */
+}
+
+.textarea {
+  grid-column: 1 / -1;
+  min-height: calc(var(--row-height) * 2);
+  resize: vertical;
+}

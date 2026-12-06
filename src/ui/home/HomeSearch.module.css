@@ -107,6 +107,10 @@
     right: 0;
     bottom: 0;
     z-index: 30;
+    /* The start form is taller than the old one-field picker; the panel scrolls
+       rather than running off the top of a phone screen. */
+    max-height: 88vh;
+    overflow-y: auto;
     border-radius: var(--radius-md) var(--radius-md) 0 0;
     padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
   }

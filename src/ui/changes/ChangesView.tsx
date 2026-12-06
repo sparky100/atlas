@@ -1,10 +1,9 @@
 import { cancelReasonText } from './cancelReasonText';
 import { Loading } from '../components/Loading/Loading';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import type { ChangeListSummary } from '../../db/changeSummary';
-import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { ElementTypeGlyph } from '../components/ElementTypeGlyph/ElementTypeGlyph';
@@ -14,9 +13,9 @@ import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { useThreadCounts } from '../comments/useThreadCounts';
-import type { BranchIntent, BranchRow } from '../../db/types';
+import type { BranchRow } from '../../db/types';
 import { branchStatusTone } from './branchStatus';
-import { dateFieldLabelForIntent, INTENT_LABEL, NEW_CHANGE_INTENT_OPTIONS } from './branchIntent';
+import { dateFieldLabelForIntent, INTENT_LABEL } from './branchIntent';
 import { groupChangesList } from './changesListGroups';
 import { buildChangesHierarchy, type DecisionBlock } from './changesHierarchy';
 import { useChangesHierarchyData } from './useChangesHierarchyData';
@@ -27,6 +26,7 @@ import { focusImpact } from './impactFocus';
 import { useChanges } from './useChanges';
 import { DraftWithAi } from './DraftWithAi';
 import { GuidedChange, type GuidedChangeStart } from './GuidedChange';
+import { StartChangeForm, type StartChangePrefill } from './StartChangeForm';
 import styles from './ChangesView.module.css';
 
 export interface ChangesViewProps {
@@ -52,27 +52,21 @@ export interface ChangesViewProps {
  * summary, and the merge review queue are later Sprint C1 steps — this is
  * create + list + a status chip only.
  */
-const joinClasses = (...names: (string | undefined)[]): string => names.filter(Boolean).join(' ');
-
 export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCreate, aiEnabled = false, isOwner = false }: ChangesViewProps) {
   const navigate = useNavigate();
   const { setRef } = useSelectedRef();
   const { status, branches, error, mainHeadCommitId, createChange } = useChanges(modelId, orgId, userId);
   // E8 ("performance") phase 1: this route's own resolve/first-paint/data-complete marks — see useRouteTiming.ts's own module comment. `useChanges`' own status has no 'ready' state; 'idle' is its own "loaded, no create-form submission in flight" — the data-complete signal here.
   useRouteTiming('changes', status === 'idle');
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  // Prompt pack F0: this form's own "New change" surface is the one entry
-  // point with no fixed default per `branchIntent.ts`'s own
-  // `defaultIntentForEntryPoint` doc comment — the person picks explicitly.
-  const [intent, setIntent] = useState<BranchIntent>('propose');
+  // The guided shortcuts pre-fill this form rather than creating a change
+  // themselves; `guided` remembers what to do once it is created, and the key
+  // remounts the form so a new shortcut replaces the previous prefill cleanly.
+  const [guided, setGuided] = useState<GuidedChangeStart | null>(null);
+  const [changePrefill, setChangePrefill] = useState<StartChangePrefill>({});
+  const [formKey, setFormKey] = useState(0);
+  const formRef = useRef<HTMLDivElement>(null);
   // While the AI draft form is open it replaces the manual fields, so the page has one form at a time.
   const [aiOpen, setAiOpen] = useState(false);
-  // F0: "correct/explore need no date at all" — same per-intent rule the
-  // change page's own edit form already applies; the create form didn't
-  // (a real bug: the date field used to render unconditionally here).
-  const dateFieldLabel = dateFieldLabelForIntent(intent);
   // Changes list unresolved count (Sprint M1b, `docs/HANDOFF-M1b-comments.md`'s
   // 6b: "the meta row: branch status chip, Target: YYYY-MM-DD, and the
   // unresolved count") — `anchor_type = 'change'` counts key on the same
@@ -99,18 +93,28 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
   const hierarchy = hierarchyData ? buildChangesHierarchy(openBranches, hierarchyData.decisions, hierarchyData.projects, hierarchyData.options) : null;
   const standaloneIds = hierarchy ? new Set(hierarchy.standalone.map((b) => b.id)) : null;
   const { waitingForReview, openByIntent, merged, cancelled, closed } = groupChangesList(standaloneIds ? branches.filter((b) => !OPEN_CHANGE_STATUSES.includes(b.status) || standaloneIds.has(b.id)) : branches);
-  // A standard change: start a "propose" change with a plain title, select it, then
-  // open the screen that does the job on it (Retire panel, edit form, or the add box).
+  // A standard change: pre-fill the one start form and let the person press
+  // Create change; the form's own submit then opens the screen that does the job.
   const startGuided = ({ kind, system }: GuidedChangeStart) => {
     const title = kind === 'add' ? 'Add a new system' : kind === 'retire' ? `Retire ${system?.name ?? 'a system'}` : `Change details of ${system?.name ?? 'a system'}`;
-    void createChange({ title, description: '', targetDate: '', intent: 'propose' }).then((branch) => {
-      if (!branch) return;
-      setRef({ kind: 'branch', branchId: branch.id });
-      const base = `/o/${orgSlug}/m/${modelSlug}`;
-      const refParam = `ref=branch:${branch.id}`;
-      if (kind === 'add' || !system) void navigate(`${base}?${refParam}`);
-      else void navigate(`${base}/e/${system.id}?${refParam}&action=${kind === 'retire' ? 'retire' : 'edit'}`);
-    });
+    setGuided({ kind, system });
+    setChangePrefill({ title, description: '', intent: 'propose' });
+    setFormKey((key) => key + 1);
+    requestAnimationFrame(() => formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
+  const createdChange = (branch: BranchRow) => {
+    setRef({ kind: 'branch', branchId: branch.id });
+    if (guided === null) {
+      void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branch.id}`);
+      return;
+    }
+    const base = `/o/${orgSlug}/m/${modelSlug}`;
+    const refParam = `ref=branch:${branch.id}`;
+    const { kind, system } = guided;
+    setGuided(null);
+    setChangePrefill({});
+    if (kind === 'add' || system === null) void navigate(`${base}?${refParam}`);
+    else void navigate(`${base}/e/${system.id}?${refParam}&action=${kind === 'retire' ? 'retire' : 'edit'}`);
   };
   const hasOpen = openBranches.length > 0 || (hierarchyData?.options.length ?? 0) > 0;
   const endedSections = [
@@ -152,110 +156,15 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
             </Text>
           )}
           {!aiOpen && (
-            <form
-              className={styles.form}
-              onSubmit={(e) => {
-                e.preventDefault();
-                void createChange({ title, description, targetDate, intent }).then((branch) => {
-                  if (branch) {
-                    setTitle('');
-                    setDescription('');
-                    setTargetDate('');
-                    setIntent('propose');
-                    // "The create-change flow lands you inside" — a freshly
-                    // created change is always `draft`, so unlike
-                    // `ChangePage.tsx`'s own "Edit in this change" there is no
-                    // `canWorkInThisChange`-style gate to repeat here; select
-                    // it as the active ref and go straight to its own page,
-                    // same as clicking "Edit in this change" would.
-                    setRef({ kind: 'branch', branchId: branch.id });
-                    void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branch.id}`);
-                  }
-                });
-              }}
-            >
-              <input
-                className={joinClasses(styles.input, styles.full)}
-                type="text"
-                aria-label="What's this change?"
-                placeholder="What's this change? (e.g. Retire the legacy CRM)"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                }}
-                disabled={!mainHeadCommitId}
-              />
-              <textarea
-                className={joinClasses(styles.textarea, styles.full)}
-                placeholder="Description (optional)"
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                }}
-                disabled={!mainHeadCommitId}
-              />
-              {/* Prompt pack F0: no fixed default for this one surface (see `intent`'s own state comment) — an explicit choice, always. */}
-              <div className={styles.field}>
-                <Text as="label" size="sm" tone="muted">
-                  Why
-                </Text>
-                <select
-                  className={styles.input}
-                  value={intent}
-                  onChange={(e) => {
-                    const nextIntent = e.target.value as BranchIntent;
-                    setIntent(nextIntent);
-                    // A hidden field's stale value should never get submitted
-                    // once the reviewer's own choice has hidden it away —
-                    // matches `dateFieldLabelForIntent`'s own "correct/explore
-                    // need no date at all".
-                    if (dateFieldLabelForIntent(nextIntent) === null) setTargetDate('');
-                  }}
-                  disabled={!mainHeadCommitId}
-                >
-                  {NEW_CHANGE_INTENT_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {/* `explore` isn't offered above — see `NEW_CHANGE_INTENT_OPTIONS`'s
-                  own doc comment: a candidate future is an option on a decision,
-                  not a free-standing change. The hint names the real home rather
-                  than silently hiding the fourth choice. */}
-              <Text as="p" tone="muted" size="xs" className={styles.full}>
-                Exploring candidate futures? Start a decision and add options there.
-              </Text>
-              {dateFieldLabel !== null && (
-                <div className={styles.field}>
-                  <Text as="label" size="sm" tone="muted">
-                    {dateFieldLabel}
-                  </Text>
-                  <input
-                    className={styles.input}
-                    type="date"
-                    value={targetDate}
-                    onChange={(e) => {
-                      setTargetDate(e.target.value);
-                    }}
-                    disabled={!mainHeadCommitId}
-                  />
-                </div>
-              )}
-              <div className={joinClasses(styles.formRow, styles.full)}>
-                <Button variant="primary" type="submit" disabled={status === 'creating' || !mainHeadCommitId}>
-                  {status === 'creating' ? 'Creating…' : 'Create change'}
-                </Button>
-              </div>
-            </form>
+            <div ref={formRef} key={formKey}>
+              <StartChangeForm createChange={createChange} busy={status === 'creating'} error={error} onCreated={createdChange} prefill={changePrefill} disabled={!mainHeadCommitId} />
+            </div>
           )}
           {!mainHeadCommitId && (
             <Text as="p" tone="muted" size="sm">
               This model has nothing on main yet — there is nothing to base a change on.
             </Text>
           )}
-          {error !== null && <Text as="p">{error}</Text>}
         </Panel>
       )}
 
