@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandAction, bandFindingKey, capabilityProblems, purposeFromProblems, type CapabilitySupporter } from './capabilityProblems';
+import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, type CapabilitySupporter } from './capabilityProblems';
 
 const sys = (over: Partial<CapabilitySupporter> = {}): CapabilitySupporter => ({ systemId: 's1', name: 'Quote Tool', fit: 'good', note: '', ...over });
 
@@ -35,6 +35,27 @@ describe('bandAction', () => {
     expect(bandAction([])).toBeNull();
     expect(bandAction(capabilityProblems({ supporters: [sys()], missingFactsText: 'owner' }))).toBe('fill-in');
     expect(bandAction(capabilityProblems({ supporters: [], missingFactsText: '' }))).toBe('project');
+    expect(bandAction(capabilityProblems({ supporters: [sys({ fit: 'poor' })], missingFactsText: '' }))).toBe('project');
+  });
+
+  it('a fit nobody has rated yet is data to fill in, not a problem to fix', () => {
+    expect(bandAction(capabilityProblems({ supporters: [sys({ fit: null })], missingFactsText: '' }))).toBe('fill-in');
+  });
+});
+
+describe('on the capability page (capability named)', () => {
+  it('a poor fit reads as the thing to fix, the same with or without a reason', () => {
+    const named = (note: string) => capabilityProblems({ supporters: [sys({ fit: 'poor', note })], missingFactsText: '', capabilityName: 'Quotes' })[0];
+    expect(named('Slow.')?.text).toBe('Quote Tool is a weak fit for Quotes. Fix this?');
+    expect(named('')?.text).toBe('Quote Tool is a weak fit for Quotes. Fix this?');
+    expect(named('')?.reason).toBeNull();
+  });
+  it('nothing supporting it reads as the thing to fix', () => {
+    expect(capabilityProblems({ supporters: [], missingFactsText: '', capabilityName: 'Quotes' })[0]?.text).toBe('No system supports Quotes. Fix this?');
+  });
+  it('poorFitItems lists each poor-fit system with its reason, empty when none was written', () => {
+    const problems = capabilityProblems({ supporters: [sys({ fit: 'poor', note: 'Slow.' }), sys({ systemId: 's2', name: 'Mailer', fit: 'poor' }), sys({ systemId: 's3', name: 'Fine', fit: 'good' })], missingFactsText: '', capabilityName: 'Quotes' });
+    expect(poorFitItems(problems)).toEqual([{ id: 's1', name: 'Quote Tool', reason: 'Slow.' }, { id: 's2', name: 'Mailer', reason: '' }]);
   });
 });
 

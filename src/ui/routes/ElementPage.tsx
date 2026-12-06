@@ -54,7 +54,7 @@ import { useModels } from '../models/useModels';
 import { canCreateChangeBranch, canEditBranch, canEditValueStreamStructure, useMembership } from '../orgs/useMembership';
 import { canEditGoals, canEditOnMain, canStartProject, canStartProjectActive } from '../orgs/roleGates';
 import { canStartDecision } from '../orgs/useMembership';
-import { startDecisionFromElementHref } from '../decisions/decisionPrefill';
+import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromPoorFitSystems, projectPrefillFromDecisionPrefill, startDecisionFromElementHref } from '../decisions/decisionPrefill';
 import { startProjectFromElementHref } from '../projects/projectPrefill';
 import { useAttributeDefinitions } from '../orgs/useAttributeDefinitions';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
@@ -72,7 +72,7 @@ import { interfaceTypeLabelOf, isIntegrationInterface, isIntegrationPlatform, is
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { useValueStreamImpact } from '../valueStreams/useValueStreamImpact';
 import { CompletenessChip } from '../gaps/CompletenessChip';
-import { bandAction, bandFindingKey, capabilityProblems, purposeFromProblems } from '../elements/capabilityProblems';
+import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems } from '../elements/capabilityProblems';
 import { CapabilityProblemsBand } from '../elements/CapabilityProblemsBand';
 import { CapabilitySupportPanel } from '../elements/CapabilitySupportPanel';
 import { completenessOf, firstWalkableKind, missingFactsText, sumCompleteness } from '../gaps/gaps';
@@ -367,8 +367,17 @@ export function ElementPage() {
           return { systemId: row.element.element_id, name: row.name, fit: link?.fit ?? null, note: typeof note === 'string' ? note : '' };
         }),
         missingFactsText: supporters.length > 0 ? missingFactsText(rolled) : '',
+        capabilityName: data.element.name,
       });
-      const projectHref = canStartProject(role) ? startProjectFromElementHref(
+      // A poor fit is the stated need: the weakness, its reason and the systems go to the form, so nothing is retyped (unless nothing is supported at all, which keeps its own wording).
+      const poorFits = problems.some((problem) => problem.kind === 'no-supporter') ? [] : poorFitItems(problems);
+      const poorFitPrefill = poorFits.length > 0 ? prefillFromPoorFitSystems({ id: data.element.element_id, name: data.element.name }, poorFits) : null;
+      const decisionsBase = `/o/${orgSlug ?? ''}/m/${model.slug}/decisions`;
+      // Nothing supporting the capability is also a real problem to fix: its own finding pre-fills the decision.
+      const fixPrefill = problems.some((problem) => problem.kind === 'no-supporter') ? prefillFromCapabilityNoSupportersFinding({ id: data.element.element_id, name: data.element.name }) : poorFitPrefill;
+      const projectHref = poorFitPrefill !== null && canStartProject(role)
+        ? `/o/${orgSlug ?? ''}/m/${model.slug}/projects?${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(poorFitPrefill)).toString()}`
+        : canStartProject(role) ? startProjectFromElementHref(
         `/o/${orgSlug ?? ''}/m/${model.slug}/projects`,
         { id: data.element.element_id, name: data.element.name, type: 'capability' },
         {
@@ -383,7 +392,8 @@ export function ElementPage() {
           problems={problems}
           systemHref={(systemId) => `/o/${orgSlug ?? ''}/m/${model.slug}/e/${systemId}?${refQueryParam(ref, viewing)}`}
           startProjectHref={projectHref}
-          startProjectLabel={canStartProjectActive(role) ? 'Start a project' : 'Propose a project'}
+          startProjectLabel="Fix this"
+          startDecisionHref={fixPrefill !== null && canStartDecision(role) ? `${decisionsBase}?${decisionPrefillToSearchParams(fixPrefill).toString()}` : null}
           fillInHref={canEdit && fillKind !== null ? q({ kind: fillKind, capability: data.element.element_id }) : null}
         />
       );
