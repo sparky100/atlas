@@ -190,7 +190,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           suggestions={shownStarting}
           action={{
             savedWhenAdded: false,
-            isIncluded: (suggestion) => pickedStarting.has(suggestion.title),
+            stateOf: (suggestion) => (pickedStarting.has(suggestion.title) ? 'added' : 'available'),
             onAdd: (suggestion) => {
               setPickedStarting((prev) => new Set(prev).add(suggestion.title));
             },

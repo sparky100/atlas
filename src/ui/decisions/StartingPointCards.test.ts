@@ -10,8 +10,7 @@ const suggestions = suggestOptions(['Connect a new customer'], [supporter], new 
 const render = (a: StartingPointAction) => renderToStaticMarkup(createElement(StartingPointCards, { suggestions, action: a }));
 const count = (haystack: string, needle: string) => haystack.split(needle).length - 1;
 
-const none = new Set<string>();
-const action = (over: Partial<StartingPointAction> = {}): StartingPointAction => ({ savedWhenAdded: true, isIncluded: (s) => none.has(s.title), onAdd: () => undefined, onUndo: () => undefined, ...over });
+const action = (over: Partial<StartingPointAction> = {}): StartingPointAction => ({ savedWhenAdded: true, stateOf: () => 'available', onAdd: () => undefined, ...over });
 
 describe('StartingPointCards', () => {
   it('offers one "Add to comparison" button per starting point and no extra form or tick box', () => {
@@ -22,23 +21,31 @@ describe('StartingPointCards', () => {
     expect(html).not.toContain('Added to the comparison');
   });
 
-  it('after one press the card says "Added to the comparison" with Undo, and the Add button is gone for it', () => {
-    const html = render(action({ isIncluded: (s) => s.title === 'Build it ourselves' }));
+  it('after this visit adds one the card says "Added to the comparison" with Undo, and the Add button is gone for it', () => {
+    const html = render(action({ stateOf: (s) => (s.title === 'Build it ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
     expect(count(html, 'Added to the comparison')).toBe(1);
     expect(count(html, 'Undo')).toBe(1);
     expect(count(html, '>Add to comparison<')).toBe(suggestions.length - 1);
     expect(html).toContain('Saved on this decision.');
   });
 
+  it('says "Already an option" without any action when an option of the same idea was added earlier', () => {
+    const html = render(action({ stateOf: (s) => (s.title === 'Build it ourselves' ? 'covered' : 'available'), onUndo: () => undefined }));
+    expect(count(html, 'Already an option')).toBe(1);
+    expect(count(html, 'Undo')).toBe(0);
+    expect(count(html, '>Add to comparison<')).toBe(suggestions.length - 1);
+    expect(html).toContain('Another option of this kind is in the comparison.');
+  });
+
   it('on the start form says nothing is saved until the decision starts, in the intro and on an added card', () => {
-    const html = render(action({ savedWhenAdded: false, isIncluded: (s) => s.title === 'Build it ourselves' }));
+    const html = render(action({ savedWhenAdded: false, stateOf: (s) => (s.title === 'Build it ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
     expect(html).toContain('Nothing is saved until then');
     expect(html).toContain('Added when you start the decision.');
     expect(html).not.toContain('type="checkbox"');
   });
 
-  it('shows no Undo when the person may not remove the option', () => {
-    const html = render({ savedWhenAdded: true, isIncluded: () => true, onAdd: () => undefined });
+  it('shows no Undo when this press is no longer undoable', () => {
+    const html = render(action({ stateOf: () => 'added', canUndo: () => false, onUndo: () => undefined }));
     expect(count(html, 'Added to the comparison')).toBe(suggestions.length);
     expect(html).not.toContain('Undo');
   });

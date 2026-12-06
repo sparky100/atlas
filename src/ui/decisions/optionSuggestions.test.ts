@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
+import { findExistingOption, suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
 import type { EstateSupporter } from './estateUncertainty';
 
 const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null, ...over });
@@ -67,5 +67,32 @@ describe('withoutExistingOptions', () => {
   });
   it('treats a product the Designer found ("use") as covering Buy', () => {
     expect(withoutExistingOptions(points, [{ title: 'Use Acme', approach: 'use' }]).map((p) => p.title)).not.toContain('Buy or adopt a new product');
+  });
+});
+
+describe('findExistingOption', () => {
+  const points = suggestOptions(['Quotes'], [{ name: 'CRM', fit: null, fitNote: null, plannedEnd: null }], new Date('2026-12-05T00:00:00Z'));
+  const build = points.find((p) => p.approach === 'build');
+  const buy = points.find((p) => p.approach === 'buy');
+  if (build === undefined || buy === undefined) throw new Error('the fixture should offer Buy and Build');
+
+  it('matches the option by exact title, whatever its kind', () => {
+    const option = { id: 'o1', title: '  build IT ourselves ', approach: null };
+    expect(findExistingOption(build, [option])).toBe(option);
+  });
+
+  it('matches Buy and Build to another option of the same idea', () => {
+    const option = { id: 'o2', title: 'Workday', approach: 'buy' as const };
+    expect(findExistingOption(buy, [option])).toBe(option);
+  });
+
+  it('treats a Designer product ("use") as the Buy idea, but not as Build', () => {
+    const option = { id: 'o3', title: 'Use Acme', approach: 'use' as const };
+    expect(findExistingOption(buy, [option])).toBe(option);
+    expect(findExistingOption(build, [option])).toBeUndefined();
+  });
+
+  it('does not match a different idea with a different name', () => {
+    expect(findExistingOption(build, [{ id: 'o4', title: 'Extend CRM to cover this', approach: 'configure' }])).toBeUndefined();
   });
 });

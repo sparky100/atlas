@@ -28,7 +28,7 @@ export interface UseDecisionOptionsResult {
    * branch. The branch is created only by `workOnOption`, so adding a
    * candidate does not appear in the Changes list or reserve a branch.
    */
-  addOption: (input: AddOptionInput) => Promise<boolean>;
+  addOption: (input: AddOptionInput) => Promise<DecisionOptionRow | null>;
   /** Takes an option out of the comparison (nothing is deleted; `restoreOption` brings it back). */
   removeOption: (optionId: UUID, userId: UUID, reason?: string) => Promise<boolean>;
   /** Brings a removed option back with its ratings, sources and change. */
@@ -74,21 +74,21 @@ export function useDecisionOptions(
   const [error, setError] = useState<string | null>(null);
 
   const addOption = useCallback(
-    async (input: AddOptionInput): Promise<boolean> => {
+    async (input: AddOptionInput): Promise<DecisionOptionRow | null> => {
       const trimmedTitle = input.title.trim();
       if (trimmedTitle.length === 0) {
         setError('Say what this option is first.');
-        return false;
+        return null;
       }
       setError(null);
       setStatus('adding');
       try {
         const option = await createDecisionOption(supabase, { decisionId: input.decisionId, title: trimmedTitle, approach: input.approach ?? null, ...(input.summary !== undefined ? { summary: input.summary } : {}), createdBy: input.userId });
         applyCreatedOption(option);
-        return true;
+        return option;
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Could not add this option.');
-        return false;
+        return null;
       } finally {
         setStatus('idle');
       }

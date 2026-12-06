@@ -6,20 +6,29 @@ import { EstateReading } from './EstateReading';
 import type { OptionSuggestion } from './optionSuggestions';
 import styles from './DecisionView.module.css';
 
+/** What one starting point's card is showing right now. */
+export type StartingPointState =
+  /** Nothing stands for it yet: one press adds it as an option. */
+  | 'available'
+  /** This visit pressed Add, and the option is in the comparison: Undo can take it out again. */
+  | 'added'
+  /** An option of the same idea already exists (an exact name, or Buy/Build which are one idea each): nothing to add. */
+  | 'covered';
+
 /**
  * What a person does with a starting point: one press adds it as an option
- * (its kind and name come from the starting point), and the card then says it
- * is included, with Undo. The same on the start form, the project box and a
- * started decision. They differ only in what is true about saving: on a
- * started decision the option is saved at once; on the start form nothing is
- * saved until the decision starts.
+ * (its kind and name come from the starting point) and says so, with Undo
+ * while it is still this visit's press. The same on the start form, the
+ * project box and a started decision; they differ only in what is true about
+ * saving — on a started decision the option is saved at once, on the start
+ * form nothing is saved until the decision starts.
  */
 export interface StartingPointAction {
-  /** True when this starting point is already an option (or will be, on the start form). */
-  isIncluded: (suggestion: OptionSuggestion) => boolean;
+  stateOf: (suggestion: OptionSuggestion) => StartingPointState;
   onAdd: (suggestion: OptionSuggestion) => void;
-  /** Takes it out again; absent when the person may not remove it, so no Undo is shown. */
+  /** Takes it out again; shown only when `canUndo` says this press can still be undone. */
   onUndo?: (suggestion: OptionSuggestion) => void;
+  canUndo?: (suggestion: OptionSuggestion) => boolean;
   /** True on a started decision (saved when added); false on the start form (saved when the decision starts). */
   savedWhenAdded: boolean;
   /** Disables the buttons while a save is under way. */
@@ -28,9 +37,10 @@ export interface StartingPointAction {
 
 /**
  * The no-AI starting points, laid out as columns like the Designer's options,
- * with their source said on each (the "cannot see capacity or data fit" caveat is kept on each saved option)
- * (the one place for the start form, the project box and the decision page).
- * A person adds, edits or ignores them; none removes an option.
+ * with their source said on each (the "cannot see capacity or data fit" caveat
+ * is kept on each saved option) (the one place for the start form, the project
+ * box and the decision page). A person adds one, or ignores them; adding never
+ * removes an option.
  */
 export function StartingPointCards({ suggestions, action, children }: { suggestions: readonly OptionSuggestion[]; action: StartingPointAction; children?: ReactNode }) {
   return (
@@ -41,47 +51,51 @@ export function StartingPointCards({ suggestions, action, children }: { suggesti
           : 'One press picks it to add when you start the decision. Nothing is saved until then.'}
       </Text>
       <ul className={styles.suggestionList}>
-        {suggestions.map((suggestion) => (
-          <li key={suggestion.title} className={styles.suggestionCard}>
-            <Chip tone="neutral">Starting point</Chip>
-            <Text as="span" size="md" className={styles.suggestionTitle}>
-              {suggestion.title}
-            </Text>
-            <Text as="span" size="sm">
-              {suggestion.reason}
-            </Text>
-            <EstateReading reading={suggestion.reading} standingLine={false} />
-            {action.isIncluded(suggestion) ? (
-              <div role="status" className={styles.suggestionIncluded} data-testid="starting-point-included">
-                <Chip tone="neutral">Added to the comparison</Chip>
-                <Text as="span" size="sm" tone="muted">
-                  {action.savedWhenAdded ? 'Saved on this decision.' : 'Added when you start the decision.'}
-                </Text>
-                {action.onUndo !== undefined && (
-                  <Button
-                    variant="ghost"
-                    disabled={action.busy === true}
-                    onClick={() => {
-                      action.onUndo?.(suggestion);
-                    }}
-                  >
-                    Undo
-                  </Button>
-                )}
-              </div>
-            ) : (
-              <Button
-                variant="secondary"
-                disabled={action.busy === true}
-                onClick={() => {
-                  action.onAdd(suggestion);
-                }}
-              >
-                Add to comparison
-              </Button>
-            )}
-          </li>
-        ))}
+        {suggestions.map((suggestion) => {
+          const state = action.stateOf(suggestion);
+          const undoable = state === 'added' && action.onUndo !== undefined && (action.canUndo?.(suggestion) ?? true);
+          return (
+            <li key={suggestion.title} className={styles.suggestionCard}>
+              <Chip tone="neutral">Starting point</Chip>
+              <Text as="span" size="md" className={styles.suggestionTitle}>
+                {suggestion.title}
+              </Text>
+              <Text as="span" size="sm">
+                {suggestion.reason}
+              </Text>
+              <EstateReading reading={suggestion.reading} standingLine={false} />
+              {state === 'available' ? (
+                <Button
+                  variant="secondary"
+                  disabled={action.busy === true}
+                  onClick={() => {
+                    action.onAdd(suggestion);
+                  }}
+                >
+                  Add to comparison
+                </Button>
+              ) : (
+                <div role="status" className={styles.suggestionIncluded} data-testid="starting-point-included">
+                  <Chip tone="neutral">{state === 'added' ? 'Added to the comparison' : 'Already an option'}</Chip>
+                  <Text as="span" size="sm" tone="muted">
+                    {state === 'added' ? (action.savedWhenAdded ? 'Saved on this decision.' : 'Added when you start the decision.') : 'Another option of this kind is in the comparison.'}
+                  </Text>
+                  {undoable && (
+                    <Button
+                      variant="ghost"
+                      disabled={action.busy === true}
+                      onClick={() => {
+                        action.onUndo?.(suggestion);
+                      }}
+                    >
+                      Undo
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {children}
     </div>
