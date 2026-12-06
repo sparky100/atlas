@@ -38,8 +38,7 @@ test('search anywhere: find a system, a change and a decision from any page, by 
   // A decision.
   await clickNavItem(page, 'Decisions');
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('What replaces the meter hub?');
-  await page.getByPlaceholder('Context — why this decision needs making').fill('The meter hub is out of support next year.');
-  await page.getByRole('combobox').selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('The meter hub is out of support next year.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What replaces the meter hub?' })).toBeVisible();
 

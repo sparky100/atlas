@@ -30,7 +30,7 @@ export interface DecisionLinkPickerProps {
  * or two same-named modules of different platforms would be
  * indistinguishable in the list. Each pick becomes a `decision_links` row
  * with `linked_type: 'element'` once the decision itself is created
- * (`useDecisions.ts`'s own `createDecisionWithLinks`) — this component only
+ * (`startDecision.ts`) — this component only
  * manages the in-progress selection, it never writes anything itself.
  */
 export function DecisionLinkPicker({ commitId, modelId, selected, onAdd, onRemove, placeholder = 'Search capabilities or systems this decision concerns…' }: DecisionLinkPickerProps) {

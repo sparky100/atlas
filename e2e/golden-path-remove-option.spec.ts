@@ -31,7 +31,7 @@ test('remove an option: it leaves the comparison, is listed with who and why, an
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Reporting');
   await page.getByRole('button', { name: 'Reporting' }).click();
   await page.getByRole('button', { name: 'Start project' }).click();
-  await page.getByLabel('New decision title').fill(DECISION);
+  await page.getByLabel('Decision title').fill(DECISION);
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: DECISION })).toBeVisible();
   await addOption(page, KEEP);

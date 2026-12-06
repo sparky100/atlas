@@ -52,10 +52,9 @@ test('start a decision from a critical-support-end health finding, choose the on
   // 2. Lands on /decisions with title/context/link pre-filled.
   await expect(page).toHaveURL(/\/decisions\?/);
   await expect(page.getByPlaceholder('Title (e.g. What replaces SAP PM?)')).toHaveValue('Replace SAP PM?');
-  await expect(page.getByPlaceholder('Context — why this decision needs making')).toHaveValue(/SAP PM/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/SAP PM/);
   await expect(page.getByText('SAP PM', { exact: true }).first()).toBeVisible(); // the pre-linked system, as a chip in the picker
 
-  await page.getByRole('combobox').selectOption({ value: fixture.userId });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'Replace SAP PM?' })).toBeVisible();
   const decisionUrlMatch = /\/decisions\/([^/?]+)/.exec(page.url());
@@ -118,6 +117,6 @@ test('start a decision from the director door\'s own weak-capability tile', asyn
   await page.getByRole('link', { name: 'Start a decision →' }).click();
   await expect(page).toHaveURL(/\/decisions\?/);
   await expect(page.getByPlaceholder('Title (e.g. What replaces SAP PM?)')).toHaveValue('Replace Legacy Case System?');
-  await expect(page.getByPlaceholder('Context — why this decision needs making')).toHaveValue(/Adult Social Care/);
-  await expect(page.getByPlaceholder('Context — why this decision needs making')).toHaveValue(/end of life/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/Adult Social Care/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/end of life/);
 });

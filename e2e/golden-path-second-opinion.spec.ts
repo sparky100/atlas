@@ -19,8 +19,7 @@ async function createDecisionWithOption(page: Page) {
   await clickNavItem(page, 'Decisions');
   const title = `How should we meet the quoting need? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(title);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('Issue a connection quote in two days rather than ten.');
-  await page.getByRole('combobox').selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('Issue a connection quote in two days rather than ten.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   const panel = page.getByTestId('second-opinion');

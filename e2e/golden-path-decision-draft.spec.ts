@@ -15,7 +15,6 @@ async function noOverflow(page: Page) {
 }
 
 const TITLE_PLACEHOLDER = 'Title (e.g. What replaces SAP PM?)';
-const CONTEXT_PLACEHOLDER = 'Context — why this decision needs making';
 
 test('a decision you started typing is offered back after a refresh, and is gone once the decision is started', async ({ page }) => {
   test.slow();
@@ -24,7 +23,7 @@ test('a decision you started typing is offered back after a refresh, and is gone
 
   const title = `Same-day connection quotes ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
-  await page.getByPlaceholder(CONTEXT_PLACEHOLDER).fill('Quotes for new connections take two days. We want them the same day.');
+  await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days. We want them the same day.');
 
   // Interrupted: a refresh empties the form but the words are offered back, and say where they are kept.
   await page.reload();
@@ -35,11 +34,10 @@ test('a decision you started typing is offered back after a refresh, and is gone
   await noOverflow(page);
   await restore.getByRole('button', { name: 'Restore it' }).click();
   await expect(page.getByPlaceholder(TITLE_PLACEHOLDER)).toHaveValue(title);
-  await expect(page.getByPlaceholder(CONTEXT_PLACEHOLDER)).toHaveValue(/take two days/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/take two days/);
   await expect(restore).toHaveCount(0);
 
   // Starting the decision uses it up: another visit does not offer it again.
-  await page.getByRole('combobox').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await clickNavItem(page, 'Decisions');
@@ -61,9 +59,8 @@ test('a draft can be discarded, and a frozen pack reads as a document with the o
 
   const title = `Move quoting to the new tool ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
-  await page.getByPlaceholder(CONTEXT_PLACEHOLDER).fill('Quotes are slow and done by hand.');
+  await page.getByLabel('What is the problem or need?').fill('Quotes are slow and done by hand.');
   await page.getByLabel('Outcome: what will be better, for whom, by when').fill('Issue a connection quote in two days, not ten, by March 2027');
-  await page.getByRole('combobox').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
 

@@ -1,0 +1,68 @@
+/* One start form for every place a decision can be started from. Two columns on a wide card, one on a phone; text areas, pickers and the button take the full row. */
+.form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+  margin-top: var(--space-3);
+  max-width: 1100px;
+}
+
+.form > * {
+  grid-column: 1 / -1;
+}
+
+.form > button {
+  justify-self: start;
+}
+
+.formRow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.moreDetails {
+  min-width: 0;
+}
+
+.moreDetails > summary {
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.moreDetails[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.input,
+.textarea,
+.select {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input,
+.select {
+  height: var(--row-height);
+  padding-block: 0; /* fixed height: vertical padding would clip the text */
+}
+
+.textarea {
+  min-height: calc(var(--row-height) * 2);
+  resize: vertical;
+}

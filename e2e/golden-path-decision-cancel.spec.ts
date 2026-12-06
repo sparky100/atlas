@@ -48,7 +48,7 @@ test('cancel a decision: it stays in the log as cancelled with its reason, its d
   await expect(page.getByRole('heading', { name: PROJECT, level: 1 })).toBeVisible();
 
   // A decision in the project, with one option.
-  await page.getByLabel('New decision title').fill(DECISION);
+  await page.getByLabel('Decision title').fill(DECISION);
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: DECISION })).toBeVisible();
   await page.getByRole('button', { name: '+ Add an option' }).click();

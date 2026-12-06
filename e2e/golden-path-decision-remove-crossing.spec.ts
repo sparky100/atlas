@@ -54,8 +54,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Should we drop the A-to-B link? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('The A-to-B integration may no longer be needed.');
-  await page.getByRole('combobox').selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('The A-to-B integration may no longer be needed.');
   await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('System A');
   await page.getByRole('button', { name: 'System A' }).click();
   await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('System B');

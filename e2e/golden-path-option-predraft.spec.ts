@@ -16,7 +16,6 @@ async function startDecisionOnQuoteTool(page: Page, handle: string) {
   await goToModelHome(page);
   await expect(page.getByTestId('health-findings-panel').getByText('Loading…')).toHaveCount(0);
   await page.getByTestId('health-findings-panel').getByRole('link', { name: 'Keep, link or retire? →' }).click();
-  await page.getByRole('combobox').first().selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'Keep, link or retire Quote Tool?' })).toBeVisible();
 }

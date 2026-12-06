@@ -1,7 +1,6 @@
-import { StartingPointCards } from '../decisions/StartingPointCards';
-import { useStartingPointsFor } from '../decisions/useStartingPointsFor';
+import { StartDecisionForm } from '../decisions/StartDecisionForm';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import { orderOpenWork } from './openWorkOrder';
 import { createEvidence } from '../../db/evidence';
@@ -44,13 +43,6 @@ import { downloadBlob, exportDate } from '../exports/viewExport';
 import { findingLabel } from '../decisions/findingLabels';
 import { suggestDecisionTitle } from '../decisions/optionSuggestions';
 import { ProjectBeforeAfter } from './ProjectBeforeAfter';
-import { withoutCoveredStartingPoints } from '../decisions/optionSuggestions';
-import { DesignerSuggestions, type SuggestionSelection } from '../decisions/DesignerSuggestions';
-import { DecisionDraftBanner } from '../decisions/DecisionDraftBanner';
-import { designerBriefText } from '../decisions/designerRequest';
-import { OutcomeField } from '../decisions/OutcomeField';
-import { useDecisionFormDraft } from '../decisions/useDecisionFormDraft';
-import { startDecision } from '../decisions/startDecision';
 import { ProjectStep } from './ProjectStep';
 import { evidenceSummary } from './projectStepSummary';
 import type { ProjectData } from './useProject';
@@ -264,7 +256,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             </div>
           )}
           {decisions.length === 0 && <Text as="p" size="sm">No decisions yet. Start one to explore the options for this project.</Text>}
-          {isOpen && canDecide && userId !== null && <details className={styles.disclosure} open={decisions.length === 0} data-testid="start-project-decision"><summary>Start a decision</summary><NewDecisionForm project={project} userId={userId} scopeIds={scopeIds} suggestedTitle={suggestedTitle} base={base} designerAvailable={designerAvailable} designerUnavailable={designerUnavailable} orgSlug={orgSlug} /></details>}
+          {isOpen && canDecide && userId !== null && <details className={styles.disclosure} open={decisions.length === 0} data-testid="start-project-decision"><summary>Start a decision</summary><StartDecisionForm orgId={project.org_id} modelId={project.model_id} userId={userId} orgSlug={orgSlug} modelSlug={modelSlug} draftScope={`project-${project.id}`} designerAvailable={designerAvailable} designerUnavailable={designerUnavailable} prefill={{ title: suggestedTitle, statement: project.purpose.trim(), links: scopeIds.map((id) => ({ elementId: id, name: elementName(id) })), projectId: project.id, ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}) }} /></details>}
           {constrainingDecisions.length > 0 && (
             <>
               <Text as="h3" size="md">
@@ -488,168 +480,6 @@ function ProjectDecision({ decision, options, changes, modelId, projectId, mainH
       </div>
     )}
   </article>;
-}
-
-/**
- * Step 4: "New decision" from the project page — created inside the project
- * (`decisions.project_id`), owned by the person starting it. It starts from
- * where the person came from (Simon, 2026-11-19): the project's purpose is the
- * decision's context, the project's declared scope is what it concerns, and the
- * decision page opens in edit mode so the wording can be shaped straight away.
- */
-function NewDecisionForm({
-  project,
-  userId,
-  scopeIds,
-  suggestedTitle,
-  base,
-  designerAvailable,
-  designerUnavailable,
-  orgSlug,
-}: {
-  project: ProjectRow;
-  userId: UUID;
-  scopeIds: readonly UUID[];
-  suggestedTitle: string;
-  base: string;
-  designerAvailable: boolean;
-  designerUnavailable: { text: string; canFix: boolean } | null;
-  orgSlug: string;
-}) {
-  const navigate = useNavigate();
-  const [title, setTitle] = useState(suggestedTitle);
-  // The Designer drafts options from what the project is about, the same panel the Decisions page offers (Simon, 2026-11-19: it must appear here too). Its draft is added to the context and the decision records that an agent helped.
-  const [statement, setStatement] = useState(project.purpose.trim());
-  const [outcome, setOutcome] = useState('');
-  const [suggested, setSuggested] = useState<SuggestionSelection>({ options: [], draftedAt: null, anyEdited: false });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const draft = useDecisionFormDraft(project.org_id, userId, `project-${project.id}`, { title, statement, outcome });
-  const firstScope = scopeIds[0];
-  // The no-AI starting points for what the project is about, whether or not the Designer is available. Ticked ones are saved as ordinary options when the decision starts.
-  const { branch: liveModel } = useMainBranch(project.model_id);
-  const startingPoints = useStartingPointsFor(liveModel?.head_commit_id ?? null, scopeIds);
-  const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
-  const shownStarting = withoutCoveredStartingPoints(startingPoints ?? [], suggested.shown ?? []);
-  const chosenStarting = shownStarting.filter((p) => pickedStarting.has(p.title));
-  // The Designer is sent what is written in the box below, so correcting it changes the brief.
-  const aiDraft = suggested.draftedAt !== null ? { draftedAt: suggested.draftedAt, edited: suggested.anyEdited } : null;
-  return (
-    <form
-      className={[styles.inlineForm, styles.inlineFormWide].filter(Boolean).join(' ')}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (title.trim().length === 0) return;
-        setBusy(true);
-        setError(null);
-        void startDecision({
-          id: crypto.randomUUID(),
-          orgId: project.org_id,
-          modelId: project.model_id,
-          userId,
-          title,
-          statement,
-          outcome,
-          ownerId: userId,
-          projectId: project.id,
-          ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
-          ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}),
-          // What the project is about is what the decision concerns.
-          links: scopeIds.map((linkedId) => ({ linkedType: 'element' as const, linkedId })),
-          startingPoints: chosenStarting,
-          designerOptions: suggested.options,
-        })
-          .then(({ decision: d }) => {
-            draft.clear();
-            void navigate(`${base}/decisions/${d.id}${suggested.options.length + chosenStarting.length > 0 ? '' : '?edit=1'}`);
-          })
-          .catch((err: unknown) => {
-            setError('Could not start this decision.');
-            reportError('Could not start this decision.', err);
-          })
-          .finally(() => {
-            setBusy(false);
-          });
-      }}
-    >
-      {draft.offered !== null && (
-        <DecisionDraftBanner
-          draft={draft.offered}
-          onRestore={(d) => {
-            setTitle(d.title);
-            setStatement(d.statement);
-            setOutcome(d.outcome ?? '');
-            draft.accept();
-          }}
-          onDiscard={draft.discard}
-        />
-      )}
-      <input
-        className={styles.input}
-        type="text"
-        aria-label="New decision title"
-        placeholder="New decision in this project (e.g. Which integration pattern?)"
-        value={title}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          draft.remember({ title: e.target.value, statement, outcome });
-        }}
-      />
-      <label>
-        <Text as="span" size="sm">What is the problem or need?</Text>
-        <textarea
-          className={styles.input}
-          aria-label="What is the problem or need?"
-          placeholder="Say what you need, in your own words"
-          rows={3}
-          value={statement}
-          onChange={(e) => {
-            setStatement(e.target.value);
-            draft.remember({ title, statement: e.target.value, outcome });
-          }}
-        />
-      </label>
-      <OutcomeField
-        className={styles.input}
-        value={outcome}
-        onChange={(v) => {
-          setOutcome(v);
-          draft.remember({ title, statement, outcome: v });
-        }}
-      />
-      {shownStarting.length > 0 && (
-        <StartingPointCards
-          suggestions={shownStarting}
-          action={{
-            kind: 'include',
-            included: pickedStarting,
-            onToggle: (suggestion) => {
-              setPickedStarting((prev) => {
-                const next = new Set(prev);
-                if (next.has(suggestion.title)) next.delete(suggestion.title);
-                else next.add(suggestion.title);
-                return next;
-              });
-            },
-          }}
-        />
-      )}
-      {designerAvailable && firstScope !== undefined && (
-        <DesignerSuggestions orgId={project.org_id} userId={userId} modelId={project.model_id} elementId={firstScope} brief={designerBriefText(statement, outcome, project.title)} scope={`project-${project.id}`} onChange={setSuggested} />
-      )}
-      {!designerAvailable && designerUnavailable !== null && firstScope !== undefined && (
-        <div data-testid="designer-unavailable">
-          <Text as="p" tone="muted" size="sm">
-            {designerUnavailable.text} {designerUnavailable.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
-          </Text>
-        </div>
-      )}
-      <Button type="submit" disabled={busy || title.trim().length === 0}>
-        {busy ? 'Starting…' : suggested.options.length + chosenStarting.length > 0 ? `Start decision with ${String(suggested.options.length + chosenStarting.length)} ${suggested.options.length + chosenStarting.length === 1 ? 'option' : 'options'}` : 'Start decision'}
-      </Button>
-      {error !== null && <Text as="p">{error}</Text>}
-    </form>
-  );
 }
 
 /** Step 5: the first authoring path for `evidence` — a link or document reference, attached to the project. */

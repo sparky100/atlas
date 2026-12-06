@@ -39,8 +39,7 @@ test('a decision concerning a system directly, with an option that retires it an
   await page.getByRole('link', { name: 'Decisions' }).click();
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('PM is end of life; Hana equivalent is the named replacement.');
-  await page.getByRole('combobox').selectOption({ value: fixture.userId });
+  await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');
   await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('PM');
   await page.getByRole('button', { name: 'PM' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();

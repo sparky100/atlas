@@ -51,9 +51,11 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
 
   const decisionTitle = `What replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('Ledger Service is past its support end date and needs a replacement.');
-  await page.getByRole('combobox').selectOption({ value: ownerId }); // the decision's own owner (F3's "owner", distinct from who authored it)
-  await page.locator('input[type="date"]').fill('2027-06-01');
+  await page.getByLabel('What is the problem or need?').fill('Ledger Service is past its support end date and needs a replacement.');
+  // Owner and needed-by sit under "More details"; the owner is the person starting it unless they choose someone else.
+  await page.getByTestId('start-decision-more-details').getByText('More details').click();
+  await page.getByLabel(/^Owner/).selectOption({ value: ownerId }); // the decision's own owner (F3's "owner", distinct from who authored it)
+  await page.getByLabel('Needed by').fill('2027-06-01');
 
   // Link the seeded system as a "concern" of this decision.
   await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('Ledger Service');

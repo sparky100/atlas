@@ -43,7 +43,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
   await expect(page.getByRole('heading', { name: PROJECT_TITLE, level: 1 })).toBeVisible();
 
   // A decision with two options, a rating, and a choice with reasons.
-  await page.getByLabel('New decision title').fill('Which system supports repairs?');
+  await page.getByLabel('Decision title').fill('Which system supports repairs?');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   for (const [, title] of [
