@@ -84,7 +84,6 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   await page.getByRole('link', { name: 'Start a decision →' }).click();
   await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
   await expect(page.getByText('Finance', { exact: false }).first()).toBeVisible();
-  await page.getByRole('combobox').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByText('Finance', { exact: true })).toBeVisible();
 });

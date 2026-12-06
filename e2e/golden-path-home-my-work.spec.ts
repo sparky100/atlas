@@ -19,7 +19,6 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Build Repairs Hub');
   await page.getByRole('button', { name: 'Add option' }).click();

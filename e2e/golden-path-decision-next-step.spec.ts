@@ -14,8 +14,7 @@ test('a decision tells the owner what to do next, and Home says it is open', asy
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the quote tool? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('The quote tool is slow.');
-  await page.getByRole('combobox').selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('The quote tool is slow.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 

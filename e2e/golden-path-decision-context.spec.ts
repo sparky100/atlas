@@ -31,7 +31,7 @@ test('a decision page shows what the model already holds about what it concerns'
   await page.getByRole('button', { name: 'Connection Quotations' }).click();
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByRole('heading', { name: 'Faster quotes', level: 1 })).toBeVisible();
-  await page.getByLabel('New decision title').fill('How to issue quotes faster');
+  await page.getByLabel('Decision title').fill('How to issue quotes faster');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'How to issue quotes faster' })).toBeVisible();
 

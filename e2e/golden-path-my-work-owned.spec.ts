@@ -46,8 +46,7 @@ test('My work lists the decisions and projects you own, each opening its own pag
   await showView(page, 'Overview');
   await page.getByRole('link', { name: 'Start a decision', exact: true }).click();
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('Mine to decide.');
-  await page.getByRole('combobox').first().selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('Mine to decide.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 

@@ -64,8 +64,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   await page.getByRole('link', { name: 'Decisions' }).click();
   const decisionTitle = `Which replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('Ledger Service needs a real replacement plan.');
-  await page.getByRole('combobox').selectOption({ value: fixture.userId });
+  await page.getByLabel('What is the problem or need?').fill('Ledger Service needs a real replacement plan.');
   await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('Finance');
   await page.getByRole('button', { name: 'Finance' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();

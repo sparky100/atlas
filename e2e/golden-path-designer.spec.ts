@@ -135,7 +135,6 @@ test('from a finding: suggestions become editable options on the decision, and t
   await cards.nth(2).getByRole('checkbox').uncheck();
   await expect(page.getByTestId('designer-selection')).toContainText('2 suggestions will be added as options');
 
-  await page.getByRole('combobox').first().selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision with 2 options' }).click();
 
   // The decision opens already holding the options: nothing retyped, nothing copied.
@@ -162,7 +161,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start project' }).click();
   const nextStep = page.getByTestId('start-project-decision');
-  await expect(nextStep.getByLabel('New decision title')).toBeVisible();
+  await expect(nextStep.getByLabel('Decision title')).toBeVisible();
 
   // Agents are off: the form says why instead of going quiet, and the brief box is still there.
   await expect(nextStep.getByRole('button', { name: 'Suggest options' })).toHaveCount(0);

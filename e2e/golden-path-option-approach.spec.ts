@@ -18,7 +18,6 @@ test('say what kind of option it is when adding it, change it later, and it surv
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   // Adding by hand asks what kind of option it is; "Not decided yet" is the default.
   await page.getByRole('button', { name: '+ Add an option' }).click();

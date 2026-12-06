@@ -45,8 +45,8 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // 2. The page says what to do next, and the decision form is right there in that card.
   const nextStep = page.getByTestId('start-project-decision');
   await expect(page.getByRole('heading', { name: 'Decisions', exact: true })).toBeVisible();
-  await expect(nextStep.getByLabel('New decision title')).toHaveValue('Options for Housing Repairs');
-  await nextStep.getByLabel('New decision title').fill('Which system supports repairs?');
+  await expect(nextStep.getByLabel('Decision title')).toHaveValue('Options for Housing Repairs');
+  await nextStep.getByLabel('Decision title').fill('Which system supports repairs?');
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
   // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
@@ -59,10 +59,8 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByRole('link', { name: PROJECT_TITLE, exact: true })).toHaveCount(1);
   await expect(page.getByTestId('decision-source-finding')).toContainText('Started from a health finding: a capability nothing supports.');
   await expect(page.getByTestId('decision-outcome')).toContainText('Tenants book a repair in one call, by June 2027');
-  // It starts from where the person came from: the project's purpose is the context, the project's capability is what it concerns, and the edit form is already open.
-  await expect(page.getByPlaceholder('What needs deciding, and why now')).not.toHaveValue('');
+  // It starts from where the person came from: the project's capability is what it concerns, filled in on the same form as everywhere else.
   await expect(page.getByRole('link', { name: 'Housing Repairs' }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   // Starting points read from the model (no AI): the person adds one, edits it, or ignores them.
   const suggestions = page.getByTestId('option-suggestions');
   await expect(suggestions.getByText('no AI', { exact: false })).toBeVisible();

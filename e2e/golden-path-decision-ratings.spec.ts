@@ -19,8 +19,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the ledger system? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('The current ledger system is past its support end date.');
-  await page.getByRole('combobox').selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('The current ledger system is past its support end date.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 

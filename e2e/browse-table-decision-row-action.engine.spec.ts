@@ -61,6 +61,6 @@ test('start a decision from one row of the critical-support-end finding\'s own f
   // FI specifically — not SAP PM, the other row on the same filtered list.
   await expect(page).toHaveURL(/\/decisions\?/);
   await expect(page.getByPlaceholder('Title (e.g. What replaces SAP PM?)')).toHaveValue('Replace SAP FI?');
-  await expect(page.getByPlaceholder('Context — why this decision needs making')).toHaveValue(/SAP FI/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/SAP FI/);
   await expect(page.getByText('SAP FI', { exact: true }).first()).toBeVisible(); // the pre-linked system, as a chip in the picker
 });

@@ -67,13 +67,12 @@ test('start a decision from the problem; a one-question problem on the project f
   await expect(hint).toContainText('Suggested: a decision');
   await hint.getByRole('link', { name: 'Start a decision with this problem' }).click();
   await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
-  await expect(page.getByPlaceholder('Context — why this decision needs making')).toHaveValue(problem);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(problem);
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
   // Nothing is suggested twice and the decision form does not argue with itself.
   await expect(page.getByTestId('work-kind-hint')).toHaveCount(0);
 
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('How do we quote connections the same day?');
-  await page.getByRole('combobox').first().selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'How do we quote connections the same day?', level: 1 })).toBeVisible();
 });

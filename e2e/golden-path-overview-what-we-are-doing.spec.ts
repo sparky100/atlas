@@ -45,8 +45,7 @@ test("Overview's \"What we're doing\" shows a project and a decision outside any
   const decisionTitle = `Standardise on one cloud? ${randomUUID().slice(0, 8)}`;
   await page.getByRole('link', { name: 'Start a decision', exact: true }).click();
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
-  await page.getByPlaceholder('Context — why this decision needs making').fill('A portfolio-level choice, no project.');
-  await page.getByRole('combobox').first().selectOption({ index: 1 });
+  await page.getByLabel('What is the problem or need?').fill('A portfolio-level choice, no project.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
