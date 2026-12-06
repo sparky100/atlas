@@ -146,6 +146,26 @@ export function prefillFromWeakFitCapabilities(tileCapabilityName: string, capab
   };
 }
 
+/**
+ * The capability page's "<System> is a weak fit for <Capability>. Fix this?": the weakness itself is the stated need,
+ * with the reason written on the fit note, or a plain "no reason recorded yet". The poor-fit systems and the capability are
+ * all linked, so starting points are read for the capability. Several poor-fit systems on one capability are one need.
+ * `projectPrefillFromDecisionPrefill` turns it into the project voice.
+ */
+export function prefillFromPoorFitSystems(capability: { id: UUID; name: string }, systems: readonly { id: UUID; name: string; reason: string }[]): DecisionPrefill {
+  const names = systems.map((s) => s.name).join(' and ');
+  const lines = systems.map((s) => `${s.name} is rated a poor fit for ${capability.name}. ${s.reason.trim() !== '' ? `Reason: ${s.reason.trim()}` : 'No reason is recorded yet.'}`);
+  const statement = lines.join('\n');
+  return {
+    title: `What should we do about ${names}?`,
+    statement,
+    projectTitle: `Fix the fit of ${names} for ${capability.name}`,
+    projectStatement: `${statement}\nWork out what would fix it and which option to investigate.`,
+    sourceFindingKey: 'poor-fit-system',
+    linkedElements: [...systems.map((s) => ({ id: s.id, name: s.name, type: 'system' as const })), { id: capability.id, name: capability.name, type: 'capability' as const }],
+  };
+}
+
 /** `findCriticalExposedSystems`'s own finding (`ArchitectHome.tsx`'s `critical-exposed` check) — the architect door's three named decision-shaped findings' first member. */
 export function prefillFromCriticalExposedFinding(system: { id: UUID; name: string }): DecisionPrefill {
   return {

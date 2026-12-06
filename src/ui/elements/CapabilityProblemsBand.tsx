@@ -14,6 +14,8 @@ export interface CapabilityProblemsBandProps {
   /** "Start a project" / "Propose a project" link with this capability as scope; `null` when this role may not start one. */
   startProjectHref: string | null;
   startProjectLabel: string;
+  /** "Start as a decision instead", for a poor fit; `null` when this role may not start a decision or the band is not about a poor fit. */
+  startDecisionHref?: string | null;
   /** The Fill in walk, for a band that is only missing facts; `null` when this role may not edit. */
   fillInHref: string | null;
 }
@@ -22,7 +24,7 @@ export interface CapabilityProblemsBandProps {
  * "What needs attention": at the top of a capability page, only when there is something to say. One plain sentence per
  * problem, then one visible button whose label follows the problem. A viewer sees the band and who can act.
  */
-export function CapabilityProblemsBand({ problems, systemHref, startProjectHref, startProjectLabel, fillInHref }: CapabilityProblemsBandProps) {
+export function CapabilityProblemsBand({ problems, systemHref, startProjectHref, startProjectLabel, startDecisionHref = null, fillInHref }: CapabilityProblemsBandProps) {
   const action = bandAction(problems);
   if (action === null) return null;
   const shown = problems.slice(0, MAX_SHOWN);
@@ -44,6 +46,12 @@ export function CapabilityProblemsBand({ problems, systemHref, startProjectHref,
                 &ldquo;{p.reason}&rdquo;
               </Text>
             )}
+            {p.kind === 'poor-fit' && p.reason === null && p.text.endsWith('Fix this?') && (
+              <Text as="span" tone="muted" size="sm">
+                {' '}
+                Rated poor. No reason is recorded yet; add it under Relationships.
+              </Text>
+            )}
           </li>
         ))}
       </ul>
@@ -52,7 +60,12 @@ export function CapabilityProblemsBand({ problems, systemHref, startProjectHref,
           {more} more
         </Text>
       )}
-      {action === 'project' && startProjectHref !== null && <LinkButton to={startProjectHref}>{startProjectLabel}</LinkButton>}
+      {action === 'project' && startProjectHref !== null && (
+        <div className={styles.actions}>
+          <LinkButton to={startProjectHref}>{startProjectLabel}</LinkButton>
+          {startDecisionHref !== null && <Link to={startDecisionHref}>Start as a decision instead</Link>}
+        </div>
+      )}
       {action === 'project' && startProjectHref === null && (
         <Text as="p" tone="muted" size="sm">
           A contributor, architect or owner can start a project from here.

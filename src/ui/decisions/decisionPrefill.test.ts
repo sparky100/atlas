@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { startDecisionFromElementHref,
+import {
+  prefillFromPoorFitSystems,
+  startDecisionFromElementHref,
   decisionPrefillToSearchParams,
   parseDecisionPrefillFromSearchParams,
   prefillFromCapabilityNoSupportersFinding,
@@ -152,5 +154,21 @@ describe('prefillFromSystemWithoutCapability (A2)', () => {
     expect(prefill.statement).toContain('no capability link recorded');
     expect(prefill.statement).toContain('No business use has been ruled in or out');
     expect(prefill.linkedElements).toEqual([{ id: 'sys-1', name: 'Quote Tool', type: 'system' }]);
+  });
+});
+
+describe('prefillFromPoorFitSystems', () => {
+  const cap = { id: 'c1', name: 'Health, Safety & Environment' };
+  it('states the weakness and the reason, links the system and the capability', () => {
+    const p = prefillFromPoorFitSystems(cap, [{ id: 's1', name: 'Legacy Spreadsheet', reason: 'Keyed by hand.' }]);
+    expect(p.statement).toBe('Legacy Spreadsheet is rated a poor fit for Health, Safety & Environment. Reason: Keyed by hand.');
+    expect(p.linkedElements.map((e) => [e.id, e.type])).toEqual([['s1', 'system'], ['c1', 'capability']]);
+    expect(p.sourceFindingKey).toBe('poor-fit-system');
+  });
+  it('says plainly when no reason is recorded, and never puts the capability straight after a verb', () => {
+    const p = prefillFromPoorFitSystems(cap, [{ id: 's1', name: 'Legacy Spreadsheet', reason: '' }]);
+    expect(p.statement).toContain('No reason is recorded yet.');
+    expect(p.title).toBe('What should we do about Legacy Spreadsheet?');
+    expect(p.projectTitle).toBe('Fix the fit of Legacy Spreadsheet for Health, Safety & Environment');
   });
 });

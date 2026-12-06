@@ -31,24 +31,26 @@ test('a capability page leads with its problem and starts a project from it', as
   const band = page.getByTestId('capability-problems');
   await expect(band.getByRole('heading', { name: 'What needs attention' })).toBeVisible();
   await expect(band.getByRole('link', { name: 'Quote Tool' })).toBeVisible();
-  await expect(band).toContainText('Quote Tool is a poor fit.');
+  await expect(band).toContainText('Quote Tool is a weak fit for Connection Quotations. Fix this?');
   await expect(band).toContainText('Quotes are keyed by hand and take two days.');
   await expect(band).not.toContainText(/replace|retire/i);
 
   // One visible button, not only in the ⋯ menu; the capability is already the scope.
-  await band.getByRole('link', { name: 'Start a project', exact: true }).click();
+  await expect(band.getByRole('link', { name: 'Start as a decision instead' })).toBeVisible();
+  await band.getByRole('link', { name: 'Fix this', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
   // The reason already written is the starting purpose, with where it came from; nothing is retyped.
-  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/Quote Tool: Quotes are keyed by hand and take two days\. \(From the fit note on Quote Tool\.\)/);
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/Quote Tool is rated a poor fit for Connection Quotations\. Reason: Quotes are keyed by hand and take two days\./);
+  await expect(page.getByLabel('Project title')).toHaveValue('Fix the fit of Quote Tool for Connection Quotations');
 
   // A capability nothing supports says so, with the same button.
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Handle a fault');
   await homeSearchResult(page, 'Handle a fault').click();
   await expect(page.getByRole('heading', { name: 'Handle a fault' })).toBeVisible();
-  await expect(page.getByTestId('capability-problems')).toContainText('No system is recorded as supporting this capability.');
-  await expect(page.getByTestId('capability-problems').getByRole('link', { name: 'Start a project', exact: true })).toBeVisible();
+  await expect(page.getByTestId('capability-problems')).toContainText('No system supports Handle a fault. Fix this?');
+  await expect(page.getByTestId('capability-problems').getByRole('link', { name: 'Fix this', exact: true })).toBeVisible();
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);
