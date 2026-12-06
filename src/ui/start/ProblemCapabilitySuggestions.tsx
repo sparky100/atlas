@@ -1,5 +1,4 @@
 import type { ElementType, UUID } from '../../contracts/delta';
-import { Button } from '../components/Button/Button';
 import { Text } from '../components/Text/Text';
 import type { ProblemCapabilities } from './useProblemCapabilities';
 import styles from './ProblemCapabilitySuggestions.module.css';
@@ -11,11 +10,16 @@ export interface ProblemCapabilitySuggestionsProps {
   onAdd: (elementId: UUID, name: string, elementType: ElementType) => void;
 }
 
+/** How many suggestions are shown; the strongest first, the rest by search. */
+export const MAX_SUGGESTIONS = 3;
+
 /**
- * Under the problem box: the capabilities the words point to, each with the
- * words that matched, to add with one click. A suggestion only; nothing is
- * attached until the person adds it, and the search box below it still finds
- * anything the words missed.
+ * Under the problem box: the capabilities the words point to, as chips named
+ * for the capability itself. The words that matched are the evidence, kept on
+ * hover rather than repeated beside every suggestion — the person is choosing
+ * a capability, not auditing the matcher. A suggestion only; nothing is
+ * attached until the person presses one, and the capability search below
+ * still finds anything the words missed.
  */
 export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: ProblemCapabilitySuggestionsProps) {
   if (found.unavailable) {
@@ -39,28 +43,32 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
   if (offered.length === 0) return null;
   return (
     <div data-testid="problem-capabilities">
-      <Text as="p" size="sm" tone="muted">
-        This may be about (suggested from your words; add the ones that apply):
+      <Text as="p" size="sm">
+        Which capabilities does this concern?
       </Text>
       <ul className={styles.list}>
-        {offered.map((m) => (
-          <li key={m.elementId} className={styles.row}>
-            <Button
+        {offered.slice(0, MAX_SUGGESTIONS).map((m) => (
+          <li key={m.elementId}>
+            <button
               type="button"
-              variant="secondary"
+              className={styles.chip}
               aria-label={`Add ${m.name}`}
+              title={`Matched “${m.words.join('”, “')}”`}
               onClick={() => {
                 onAdd(m.elementId, m.name, 'capability');
               }}
             >
-              Add {m.name}
-            </Button>
-            <Text as="span" size="sm" tone="muted">
-              matches “{m.words.join('”, “')}”
-            </Text>
+              <span className={styles.plus} aria-hidden="true">
+                +
+              </span>
+              {m.name}
+            </button>
           </li>
         ))}
       </ul>
+      <Text as="p" size="xs" tone="muted" className={styles.note}>
+        Suggested from what you wrote. Search for another capability below.
+      </Text>
     </div>
   );
 }
