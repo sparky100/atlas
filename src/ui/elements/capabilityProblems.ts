@@ -84,14 +84,13 @@ export function capabilityProblems(args: { supporters: readonly CapabilitySuppor
 }
 
 /**
- * Which action the band offers. An unsupported system needs a replacement decision before anything else; a poor fit or
- * nothing supporting the capability is the start of work to fix it. A missing fit rating or missing key facts is data
- * to fill in, low-level housekeeping (Simon, 2026-12-06), never the headline.
+ * Which action the band offers. Every real problem — an unsupported system, a poor fit, or nothing supporting the
+ * capability — starts a project, whose own "What to do next" starts the decision inside it. A missing fit rating or
+ * missing key facts is data to fill in, low-level housekeeping (Simon, 2026-12-06), never the headline.
  */
-export function bandAction(problems: readonly CapabilityProblem[]): 'decision' | 'project' | 'fill-in' | null {
+export function bandAction(problems: readonly CapabilityProblem[]): 'project' | 'fill-in' | null {
   if (problems.length === 0) return null;
-  if (problems.some((p) => p.kind === 'support-ended')) return 'decision';
-  return problems.some((p) => p.kind === 'poor-fit' || p.kind === 'no-supporter') ? 'project' : 'fill-in';
+  return problems.some((p) => p.kind === 'support-ended' || p.kind === 'poor-fit' || p.kind === 'no-supporter') ? 'project' : 'fill-in';
 }
 
 /**

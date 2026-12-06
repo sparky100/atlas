@@ -220,7 +220,7 @@ test('director door: weakness grid (warn/info/healthy/unrecorded), what we\'re d
   await expect(socialCareCard.getByText('retiring, replacement planned')).toBeVisible();
   // Nothing names this one: it says so, and still offers to start work.
   await expect(socialCareCard.getByText('No project or decision yet')).toBeVisible();
-  await expect(socialCareCard.getByRole('link', { name: 'Start a decision →' })).toBeVisible();
+  await expect(socialCareCard.getByRole('link', { name: 'Start a project →' })).toBeVisible();
 
   // A healthy capability is not listed here; the capability map shows all of them.
   await expect(page.getByRole('link', { name: /Waste Collection/ })).toHaveCount(0);

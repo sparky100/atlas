@@ -55,7 +55,7 @@ import { useModels } from '../models/useModels';
 import { canCreateChangeBranch, canEditBranch, canEditValueStreamStructure, useMembership } from '../orgs/useMembership';
 import { canEditGoals, canEditOnMain, canStartProject, canStartProjectActive } from '../orgs/roleGates';
 import { canStartDecision } from '../orgs/useMembership';
-import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromPoorFitSystems, prefillFromUnsupportedSystems, projectPrefillFromDecisionPrefill, startDecisionFromElementHref } from '../decisions/decisionPrefill';
+import { decisionPrefillToSearchParams, prefillFromPoorFitSystems, prefillFromUnsupportedSystems, projectPrefillFromDecisionPrefill, startDecisionFromElementHref } from '../decisions/decisionPrefill';
 import { startProjectFromElementHref } from '../projects/projectPrefill';
 import { useAttributeDefinitions } from '../orgs/useAttributeDefinitions';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
@@ -377,12 +377,10 @@ export function ElementPage() {
       // A poor fit is the stated need: the weakness, its reason and the systems go to the form, so nothing is retyped (unless nothing is supported at all, which keeps its own wording).
       const poorFits = problems.some((problem) => problem.kind === 'no-supporter') ? [] : poorFitItems(problems);
       const poorFitPrefill = poorFits.length > 0 ? prefillFromPoorFitSystems({ id: data.element.element_id, name: data.element.name }, poorFits) : null;
-      // An unsupported system is the more urgent need: a replacement decision, with the systems (and the capability) already in scope.
+      // An unsupported system is the more urgent need: a replacement project, with the systems (and the capability) already in scope.
       const unsupported = supportEndedItems(problems);
       const supportPrefill = unsupported.length > 0 ? prefillFromUnsupportedSystems({ id: data.element.element_id, name: data.element.name }, unsupported) : null;
-      const decisionsBase = `/o/${orgSlug ?? ''}/m/${model.slug}/decisions`;
-      // Nothing supporting the capability is also a real problem to fix: its own finding pre-fills the decision.
-      const fixPrefill = supportPrefill ?? (problems.some((problem) => problem.kind === 'no-supporter') ? prefillFromCapabilityNoSupportersFinding({ id: data.element.element_id, name: data.element.name }) : poorFitPrefill);
+      // One action: the project. Its own "What to do next" starts the decision inside it, so the person is not asked to choose a shape here.
       const projectPrefill = supportPrefill ?? poorFitPrefill;
       const projectHref = projectPrefill !== null && canStartProject(role)
         ? `/o/${orgSlug ?? ''}/m/${model.slug}/projects?${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(projectPrefill)).toString()}`
@@ -402,11 +400,10 @@ export function ElementPage() {
           systemHref={(systemId) => `/o/${orgSlug ?? ''}/m/${model.slug}/e/${systemId}?${refQueryParam(ref, viewing)}`}
           startProjectHref={projectHref}
           startProjectLabel="Fix this"
-          startDecisionHref={fixPrefill !== null && canStartDecision(role) ? `${decisionsBase}?${decisionPrefillToSearchParams(fixPrefill).toString()}` : null}
           fillInHref={canEdit && fillKind !== null ? q({ kind: fillKind, capability: data.element.element_id }) : null}
         />
       );
-      bandOwnsStartProject = projectHref !== null && bandAction(problems) !== null && bandAction(problems) !== 'fill-in';
+      bandOwnsStartProject = projectHref !== null && bandAction(problems) === 'project';
       completenessNode = <CompletenessChip completeness={rolled} scope={`across ${String(supporters.length)} supporting ${supporters.length === 1 ? 'system' : 'systems'}`} fillInHref={supporters.length > 0 && firstWalkableKind(rolled) !== null && canEdit ? q({ kind: firstWalkableKind(rolled) ?? 'fit', capability: data.element.element_id }) : undefined} />;
     } else {
       const row = rows.find((r) => r.element.element_id === data.element.element_id);

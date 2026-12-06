@@ -42,10 +42,10 @@ describe('bandAction', () => {
     expect(bandAction(capabilityProblems({ supporters: [sys({ fit: null })], missingFactsText: '' }))).toBe('fill-in');
   });
 
-  it('asks for a replacement decision when support has ended, even alongside a poor fit', () => {
+  it('starts a replacement project when support has ended, even alongside a poor fit', () => {
     const problems = capabilityProblems({ supporters: [sys({ fit: 'poor', note: 'Slow.', supportEndedOn: '2025-03-31' })], missingFactsText: '' });
     expect(problems.map((p) => p.kind)).toEqual(['support-ended', 'poor-fit']);
-    expect(bandAction(problems)).toBe('decision');
+    expect(bandAction(problems)).toBe('project');
     expect(problems[0]?.text).toBe('Support for Quote Tool ended in March 2025, and no replacement is planned.');
   });
 });
