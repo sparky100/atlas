@@ -1,11 +1,8 @@
-import { addBaseline } from '../decisions/addBaseline';
-import { addStartingPoints } from '../decisions/addStartingPoints';
 import { StartingPointCards } from '../decisions/StartingPointCards';
 import { useStartingPointsFor } from '../decisions/useStartingPointsFor';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { UUID } from '../../contracts/delta';
-import { createDecision, createDecisionLink } from '../../db/decisions';
 import { orderOpenWork } from './openWorkOrder';
 import { createEvidence } from '../../db/evidence';
 import { addProjectLink, removeProjectLink, setProjectStatus, updateProject } from '../../db/projects';
@@ -53,7 +50,7 @@ import { DecisionDraftBanner } from '../decisions/DecisionDraftBanner';
 import { designerBriefText } from '../decisions/designerRequest';
 import { OutcomeField } from '../decisions/OutcomeField';
 import { useDecisionFormDraft } from '../decisions/useDecisionFormDraft';
-import { clockNow, pendingKey, savePending } from '../decisions/pendingOptions';
+import { startDecision } from '../decisions/startDecision';
 import { ProjectStep } from './ProjectStep';
 import { evidenceSummary } from './projectStepSummary';
 import type { ProjectData } from './useProject';
@@ -545,22 +542,24 @@ function NewDecisionForm({
         if (title.trim().length === 0) return;
         setBusy(true);
         setError(null);
-        void createDecision(supabase, { id: crypto.randomUUID(), orgId: project.org_id, modelId: project.model_id, title: title.trim(), statement, outcome: outcome.trim(), ownerId: userId, ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}), ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}), createdBy: userId, projectId: project.id })
-          .then(async (d) => {
-            // Every decision starts with its "Stay as we are" baseline; if this fails the decision page offers "Add the baseline".
-            await addBaseline({ orgId: project.org_id, modelId: project.model_id, decisionId: d.id, userId, projectId: project.id }).catch((err: unknown) => {
-              reportError('Could not add the baseline to the new decision.', err);
-            });
-            // What the project is about is what the decision concerns. A link that fails is skipped: the decision page lets the person add it.
-            for (const elementId of scopeIds) {
-              await createDecisionLink(supabase, { decisionId: d.id, linkedType: 'element', linkedId: elementId, createdBy: userId }).catch((err: unknown) => {
-                reportError('Could not link the project scope to the new decision.', err);
-              });
-            }
-            // The options the person kept are saved on the decision page as it opens, one by one, so a failure there can be retried without losing them.
-            if (suggested.options.length > 0) savePending(localStorage, pendingKey(project.org_id, userId, d.id), suggested.options, clockNow());
-            // Ticked starting points become ordinary options added by this person, not marked as drafted by the Designer.
-            await addStartingPoints(d.id, userId, chosenStarting);
+        void startDecision({
+          id: crypto.randomUUID(),
+          orgId: project.org_id,
+          modelId: project.model_id,
+          userId,
+          title,
+          statement,
+          outcome,
+          ownerId: userId,
+          projectId: project.id,
+          ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
+          ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}),
+          // What the project is about is what the decision concerns.
+          links: scopeIds.map((linkedId) => ({ linkedType: 'element' as const, linkedId })),
+          startingPoints: chosenStarting,
+          designerOptions: suggested.options,
+        })
+          .then(({ decision: d }) => {
             draft.clear();
             void navigate(`${base}/decisions/${d.id}${suggested.options.length + chosenStarting.length > 0 ? '' : '?edit=1'}`);
           })

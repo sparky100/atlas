@@ -136,7 +136,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await expect(page.getByTestId('designer-selection')).toContainText('2 suggestions will be added as options');
 
   await page.getByRole('combobox').first().selectOption({ index: 1 });
-  await page.getByRole('button', { name: 'Start decision with 2 suggested options' }).click();
+  await page.getByRole('button', { name: 'Start decision with 2 options' }).click();
 
   // The decision opens already holding the options: nothing retyped, nothing copied.
   await expect(page.getByRole('heading', { name: 'Keep, link or retire Quote Tool?' })).toBeVisible();
@@ -205,7 +205,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   await expect(page.getByTestId('start-project-decision').getByTestId('suggestion-card')).toHaveCount(4);
 
   // Start the decision with what is kept: it opens already holding the options.
-  await page.getByTestId('start-project-decision').getByRole('button', { name: /^Start decision with \d+ suggested options?$/ }).click();
+  await page.getByTestId('start-project-decision').getByRole('button', { name: /^Start decision with \d+ options?$/ }).click();
   await expect(page.getByTestId('decision-ai-mark')).toContainText('AI helped with this: Drafted by the Designer on');
   await expect(page.getByTestId('decision-criteria-grid').getByText('Replace with a repairs product').first()).toBeVisible();
   await expect(page.getByTestId('pending-options')).toHaveCount(0);
