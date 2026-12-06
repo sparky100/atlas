@@ -26,10 +26,10 @@ describe('StartingPointCards', () => {
     expect(html).not.toContain('Add to comparison');
   });
 
-  it('says the standing caveat once for the group, not on every card, and labels each as no-AI starting points', () => {
+  it('keeps the intro short (no caveat or no-AI note) and labels each card a starting point', () => {
     const html = render({ kind: 'add', onAdd: () => undefined });
-    expect(count(html, CANNOT_SEE_LINE)).toBe(1);
-    expect(html).toContain('no AI');
+    expect(html).not.toContain(CANNOT_SEE_LINE);
+    expect(html).not.toContain('no AI');
     expect(count(html, 'Starting point</')).toBe(suggestions.length);
     expect(html).not.toContain('Designer');
   });
