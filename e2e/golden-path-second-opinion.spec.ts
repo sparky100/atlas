@@ -16,6 +16,14 @@ test.afterEach(async ({ page }) => {
 
 async function createDecisionWithOption(page: Page) {
   await signUpCreateOrgAndModel(page, 'second-opinion');
+  // New organisations start with Ask Atlas and agents on (2026-12-06). Show the organisation as an owner left it switched off, so the "Ask Atlas is off." state can be seen; enableReviewers then turns it on again.
+  await page.route('**/rest/v1/organisations*', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as unknown;
+    const patch = (row: Record<string, unknown>) => ({ ...row, ai_assistant_enabled: false, ai_agents_enabled: false, ai_agent_key_set: false });
+    await route.fulfill({ response, json: Array.isArray(body) ? body.map((row) => patch(row as Record<string, unknown>)) : patch(body as Record<string, unknown>) });
+  });
+  await page.reload();
   await clickNavItem(page, 'Decisions');
   const title = `How should we meet the quoting need? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(title);

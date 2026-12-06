@@ -4,7 +4,19 @@ import { expandAllSettingsSections } from './fixtures/settings';
 
 test('enable Draft with AI and send a change brief to capture review', async ({ page }) => {
   const { orgName, modelName } = await signUpCreateOrgAndModel(page, 'goldenpath-ai-draft');
+  // New organisations start with Ask Atlas on (2026-12-06), so an owner switches it off first to see the off state.
   await goToModelHome(page);
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click();
+  await page.getByRole('link', { name: orgName }).click();
+  await page.getByRole('link', { name: 'Org settings' }).click();
+  await expandAllSettingsSections(page);
+  const switchOff = page.getByLabel('Allow Ask Atlas for this organisation');
+  await expect(switchOff).toBeChecked();
+  await switchOff.click();
+  await expect(switchOff).not.toBeChecked();
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click();
+  await page.getByRole('link', { name: orgName }).click();
+  await page.getByRole('link', { name: modelName }).click();
   await clickNavItem(page, 'Changes');
   await expect(page.getByRole('heading', { name: 'Changes', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Describe your own' })).toHaveCount(0);
