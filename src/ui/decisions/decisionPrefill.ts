@@ -88,6 +88,21 @@ export function prefillFromCriticalSupportEndFinding(system: { id: UUID; name: s
   };
 }
 
+/** A capability resting on one or more systems whose vendor support has ended, with no replacement planned — the capability page's own support-ended problem. The decision is about the systems; the capability is linked so the scope is clear. */
+export function prefillFromUnsupportedSystems(capability: { id: UUID; name: string }, systems: readonly { id: UUID; name: string }[]): DecisionPrefill {
+  const names = systems.map((s) => s.name);
+  const list = names.length === 1 ? names[0] ?? '' : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1] ?? ''}`;
+  const one = names.length === 1;
+  return {
+    title: one ? `Replace ${list}?` : `Replace the unsupported systems behind ${capability.name}?`,
+    statement: `${list} ${one ? 'is' : 'are'} no longer supported and ${one ? 'supports' : 'support'} ${capability.name}, with no replacement planned — a decision is needed on what replaces ${one ? 'it' : 'them'}.`,
+    projectTitle: `Replace ${list}`,
+    projectStatement: `Support has ended for ${list}, with no replacement planned. Work out the replacement options and when the switch must happen.`,
+    sourceFindingKey: 'support-ended',
+    linkedElements: [{ id: capability.id, name: capability.name, type: 'capability' }, ...systems.map((s) => ({ id: s.id, name: s.name, type: 'system' as const }))],
+  };
+}
+
 /** The director door's own weak-capability tile (`DirectorHome.tsx`) — F3's second named golden path. `toneLabel` is the same word the tile's own chip already shows next to it (never colour-only), reused here so the pre-filled context names the exact same weakness the tile did. */
 export function prefillFromWeakCapability(capability: { id: UUID; name: string }, toneLabel: string): DecisionPrefill {
   return {

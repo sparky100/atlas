@@ -60,18 +60,33 @@ export function CapabilityProblemsBand({ problems, systemHref, startProjectHref,
           {more} more
         </Text>
       )}
-      {action === 'project' && startProjectHref !== null && (
-        <div className={styles.actions}>
-          <LinkButton to={startProjectHref}>{startProjectLabel}</LinkButton>
-          {startDecisionHref !== null && <Link to={startDecisionHref}>Start as a decision instead</Link>}
-        </div>
-      )}
-      {action === 'project' && startProjectHref === null && (
-        <Text as="p" tone="muted" size="sm">
-          A contributor, architect or owner can start a project from here.
-        </Text>
-      )}
       {action === 'fill-in' && fillInHref !== null && <LinkButton to={fillInHref}>Fill in what is missing</LinkButton>}
+      {action !== 'fill-in' && (() => {
+        const primaryIsDecision = action === 'decision';
+        const primaryHref = primaryIsDecision ? startDecisionHref : (startProjectHref ?? startDecisionHref);
+        const primaryLabel = primaryIsDecision ? 'Decide the replacement' : startProjectHref !== null ? startProjectLabel : 'Start a decision';
+        const secondaryHref = primaryIsDecision ? startProjectHref : startDecisionHref;
+        const secondaryLabel = primaryIsDecision ? 'Start a project instead' : 'Start as a decision instead';
+        const problemCount = problems.filter((p) => p.kind === 'support-ended' || p.kind === 'poor-fit' || p.kind === 'no-supporter').length;
+        if (primaryHref === null) {
+          return (
+            <Text as="p" tone="muted" size="sm">
+              A contributor, architect or owner can start work from here.
+            </Text>
+          );
+        }
+        return (
+          <div className={styles.actions}>
+            <LinkButton to={primaryHref}>{primaryLabel}</LinkButton>
+            {secondaryHref !== null && <Link to={secondaryHref}>{secondaryLabel}</Link>}
+            {problemCount > 1 && (
+              <Text as="span" tone="muted" size="sm">
+                Covers {problemCount} problems.
+              </Text>
+            )}
+          </div>
+        );
+      })()}
     </Panel>
   );
 }

@@ -55,7 +55,7 @@ import { useModels } from '../models/useModels';
 import { canCreateChangeBranch, canEditBranch, canEditValueStreamStructure, useMembership } from '../orgs/useMembership';
 import { canEditGoals, canEditOnMain, canStartProject, canStartProjectActive } from '../orgs/roleGates';
 import { canStartDecision } from '../orgs/useMembership';
-import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromPoorFitSystems, projectPrefillFromDecisionPrefill, startDecisionFromElementHref } from '../decisions/decisionPrefill';
+import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromPoorFitSystems, prefillFromUnsupportedSystems, projectPrefillFromDecisionPrefill, startDecisionFromElementHref } from '../decisions/decisionPrefill';
 import { startProjectFromElementHref } from '../projects/projectPrefill';
 import { useAttributeDefinitions } from '../orgs/useAttributeDefinitions';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
@@ -73,7 +73,7 @@ import { interfaceTypeLabelOf, isIntegrationInterface, isIntegrationPlatform, is
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { useValueStreamImpact } from '../valueStreams/useValueStreamImpact';
 import { CompletenessChip } from '../gaps/CompletenessChip';
-import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems } from '../elements/capabilityProblems';
+import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, supportEndedItems } from '../elements/capabilityProblems';
 import { CapabilityProblemsBand } from '../elements/CapabilityProblemsBand';
 import { CapabilitySupportPanel } from '../elements/CapabilitySupportPanel';
 import { completenessOf, firstWalkableKind, missingFactsText, sumCompleteness } from '../gaps/gaps';
@@ -359,11 +359,17 @@ export function ElementPage() {
     if (completenessType === 'capability') {
       const supporters = rows.filter((row) => row.capabilities.some((link) => link.capabilityId === data.element.element_id));
       const rolled = sumCompleteness(supporters);
+      const now = new Date();
       const problems = capabilityProblems({
         supporters: supporters.map((row) => {
           const link = row.capabilities.find((l) => l.capabilityId === data.element.element_id);
           const note = attributesRecord(link?.relationship.attributes ?? null).fitForPurposeNotes;
-          return { systemId: row.element.element_id, name: row.name, fit: link?.fit ?? null, note: typeof note === 'string' ? note : '' };
+          const attrs = attributesRecord(row.element.attributes);
+          const supportEndsAt = typeof attrs.supportEndsAt === 'string' ? attrs.supportEndsAt : null;
+          // "No replacement is planned": nothing says it is being retired, moved off or switched off.
+          const replacementPlanned = attrs.lifecycleStatus === 'retiring' || attrs.lifecycleStatus === 'retired' || attrs.disposition === 'migrate' || attrs.disposition === 'eliminate';
+          const supportEndedOn = supportEndsAt !== null && !replacementPlanned && !Number.isNaN(new Date(supportEndsAt).getTime()) && new Date(supportEndsAt) < now ? supportEndsAt : null;
+          return { systemId: row.element.element_id, name: row.name, fit: link?.fit ?? null, note: typeof note === 'string' ? note : '', supportEndedOn };
         }),
         missingFactsText: supporters.length > 0 ? missingFactsText(rolled) : '',
         capabilityName: data.element.name,
@@ -371,11 +377,15 @@ export function ElementPage() {
       // A poor fit is the stated need: the weakness, its reason and the systems go to the form, so nothing is retyped (unless nothing is supported at all, which keeps its own wording).
       const poorFits = problems.some((problem) => problem.kind === 'no-supporter') ? [] : poorFitItems(problems);
       const poorFitPrefill = poorFits.length > 0 ? prefillFromPoorFitSystems({ id: data.element.element_id, name: data.element.name }, poorFits) : null;
+      // An unsupported system is the more urgent need: a replacement decision, with the systems (and the capability) already in scope.
+      const unsupported = supportEndedItems(problems);
+      const supportPrefill = unsupported.length > 0 ? prefillFromUnsupportedSystems({ id: data.element.element_id, name: data.element.name }, unsupported) : null;
       const decisionsBase = `/o/${orgSlug ?? ''}/m/${model.slug}/decisions`;
       // Nothing supporting the capability is also a real problem to fix: its own finding pre-fills the decision.
-      const fixPrefill = problems.some((problem) => problem.kind === 'no-supporter') ? prefillFromCapabilityNoSupportersFinding({ id: data.element.element_id, name: data.element.name }) : poorFitPrefill;
-      const projectHref = poorFitPrefill !== null && canStartProject(role)
-        ? `/o/${orgSlug ?? ''}/m/${model.slug}/projects?${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(poorFitPrefill)).toString()}`
+      const fixPrefill = supportPrefill ?? (problems.some((problem) => problem.kind === 'no-supporter') ? prefillFromCapabilityNoSupportersFinding({ id: data.element.element_id, name: data.element.name }) : poorFitPrefill);
+      const projectPrefill = supportPrefill ?? poorFitPrefill;
+      const projectHref = projectPrefill !== null && canStartProject(role)
+        ? `/o/${orgSlug ?? ''}/m/${model.slug}/projects?${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(projectPrefill)).toString()}`
         : canStartProject(role) ? startProjectFromElementHref(
         `/o/${orgSlug ?? ''}/m/${model.slug}/projects`,
         { id: data.element.element_id, name: data.element.name, type: 'capability' },
@@ -396,7 +406,7 @@ export function ElementPage() {
           fillInHref={canEdit && fillKind !== null ? q({ kind: fillKind, capability: data.element.element_id }) : null}
         />
       );
-      bandOwnsStartProject = bandAction(problems) === 'project' && projectHref !== null;
+      bandOwnsStartProject = projectHref !== null && bandAction(problems) !== null && bandAction(problems) !== 'fill-in';
       completenessNode = <CompletenessChip completeness={rolled} scope={`across ${String(supporters.length)} supporting ${supporters.length === 1 ? 'system' : 'systems'}`} fillInHref={supporters.length > 0 && firstWalkableKind(rolled) !== null && canEdit ? q({ kind: firstWalkableKind(rolled) ?? 'fit', capability: data.element.element_id }) : undefined} />;
     } else {
       const row = rows.find((r) => r.element.element_id === data.element.element_id);
