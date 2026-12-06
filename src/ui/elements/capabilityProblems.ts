@@ -6,7 +6,7 @@ import type { FitForPurpose } from '../../contracts/delta';
  * (the fit rating and fit note on each `supports` link, and the key facts still missing) and stored nowhere.
  * A poor fit is a prompt to decide, never a verdict: the wording never says replace or retire.
  */
-export type CapabilityProblemKind = 'poor-fit' | 'no-supporter' | 'fit-unrated' | 'missing-facts';
+export type CapabilityProblemKind = 'support-ended' | 'poor-fit' | 'no-supporter' | 'fit-unrated' | 'missing-facts';
 
 export interface CapabilityProblem {
   kind: CapabilityProblemKind;
@@ -25,6 +25,18 @@ export interface CapabilitySupporter {
   fit: FitForPurpose | null;
   /** The fit note on the link, `''` when none. */
   note: string;
+  /** The vendor support end date (`YYYY-MM-DD`) once it has passed with no replacement recorded; null or omitted otherwise. Callers that do not read support dates leave it out. */
+  supportEndedOn?: string | null;
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** "March 2025" from `YYYY-MM-DD`; the raw value when it is not a date we can read. */
+function monthYear(iso: string): string {
+  const [year, month] = iso.split('-');
+  const index = Number(month) - 1;
+  const yearText = year ?? '';
+  return /^\d{4}$/.test(yearText) && MONTH_NAMES[index] !== undefined ? `${MONTH_NAMES[index]} ${yearText}` : iso;
 }
 
 /**
@@ -35,6 +47,17 @@ export interface CapabilitySupporter {
 export function capabilityProblems(args: { supporters: readonly CapabilitySupporter[]; missingFactsText: string; capabilityName?: string }): CapabilityProblem[] {
   const { supporters, missingFactsText, capabilityName } = args;
   const problems: CapabilityProblem[] = [];
+  // An unsupported system comes first: it is the fact a person cannot fix by rating or documenting, and it decides the next step.
+  for (const s of supporters) {
+    if (s.supportEndedOn === undefined || s.supportEndedOn === null) continue;
+    problems.push({
+      kind: 'support-ended',
+      text: `Support for ${s.name} ended in ${monthYear(s.supportEndedOn)}, and no replacement is planned.`,
+      reason: null,
+      systemId: s.systemId,
+      systemName: s.name,
+    });
+  }
   for (const s of supporters) {
     if (s.fit !== 'poor') continue;
     const note = s.note.trim();
@@ -61,12 +84,13 @@ export function capabilityProblems(args: { supporters: readonly CapabilitySuppor
 }
 
 /**
- * Which action the band offers. A real problem (a poor fit, or nothing supporting the capability) is the start of work
- * to fix it. A missing fit rating or missing key facts is data to fill in, low-level housekeeping (Simon, 2026-12-06),
- * never the headline.
+ * Which action the band offers. An unsupported system needs a replacement decision before anything else; a poor fit or
+ * nothing supporting the capability is the start of work to fix it. A missing fit rating or missing key facts is data
+ * to fill in, low-level housekeeping (Simon, 2026-12-06), never the headline.
  */
-export function bandAction(problems: readonly CapabilityProblem[]): 'project' | 'fill-in' | null {
+export function bandAction(problems: readonly CapabilityProblem[]): 'decision' | 'project' | 'fill-in' | null {
   if (problems.length === 0) return null;
+  if (problems.some((p) => p.kind === 'support-ended')) return 'decision';
   return problems.some((p) => p.kind === 'poor-fit' || p.kind === 'no-supporter') ? 'project' : 'fill-in';
 }
 
@@ -76,6 +100,11 @@ export function bandAction(problems: readonly CapabilityProblem[]): 'project' | 
  * the finding's own project-shaped default instead of an empty box. Empty only when there is nothing project-shaped.
  */
 export function purposeFromProblems(problems: readonly CapabilityProblem[], capabilityName = ''): string {
+  const unsupported = problems.filter((p) => p.kind === 'support-ended' && p.systemName !== null).map((p) => p.systemName);
+  if (unsupported.length > 0) {
+    const names = unsupported.join(', ');
+    return `Support has ended for ${names}, and no replacement is planned. Work out the replacement options and when the switch must happen.`;
+  }
   const noSupporter = problems.some((p) => p.kind === 'no-supporter');
   if (noSupporter) {
     const subject = capabilityName.trim() === '' ? 'this capability' : capabilityName.trim();
@@ -90,6 +119,11 @@ export function purposeFromProblems(problems: readonly CapabilityProblem[], capa
 /** The poor-fit items on the band, as the systems to link and the reason each has (empty when none was written). */
 export function poorFitItems(problems: readonly CapabilityProblem[]): { id: UUID; name: string; reason: string }[] {
   return problems.flatMap((p) => (p.kind === 'poor-fit' && p.systemId !== null && p.systemName !== null ? [{ id: p.systemId, name: p.systemName, reason: p.reason ?? '' }] : []));
+}
+
+/** The unsupported systems on the band, as the systems a replacement decision is about. */
+export function supportEndedItems(problems: readonly CapabilityProblem[]): { id: UUID; name: string }[] {
+  return problems.flatMap((p) => (p.kind === 'support-ended' && p.systemId !== null && p.systemName !== null ? [{ id: p.systemId, name: p.systemName }] : []));
 }
 
 /** The stable health-finding key behind the band's project action, when there is one. */

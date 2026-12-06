@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, type CapabilitySupporter } from './capabilityProblems';
+import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, supportEndedItems, type CapabilitySupporter } from './capabilityProblems';
 
 const sys = (over: Partial<CapabilitySupporter> = {}): CapabilitySupporter => ({ systemId: 's1', name: 'Quote Tool', fit: 'good', note: '', ...over });
 
@@ -40,6 +40,13 @@ describe('bandAction', () => {
 
   it('a fit nobody has rated yet is data to fill in, not a problem to fix', () => {
     expect(bandAction(capabilityProblems({ supporters: [sys({ fit: null })], missingFactsText: '' }))).toBe('fill-in');
+  });
+
+  it('asks for a replacement decision when support has ended, even alongside a poor fit', () => {
+    const problems = capabilityProblems({ supporters: [sys({ fit: 'poor', note: 'Slow.', supportEndedOn: '2025-03-31' })], missingFactsText: '' });
+    expect(problems.map((p) => p.kind)).toEqual(['support-ended', 'poor-fit']);
+    expect(bandAction(problems)).toBe('decision');
+    expect(problems[0]?.text).toBe('Support for Quote Tool ended in March 2025, and no replacement is planned.');
   });
 });
 
@@ -82,7 +89,21 @@ describe('purposeFromProblems', () => {
     expect(bandFindingKey(problems)).toBe('capability-no-supporters');
   });
 
+  it('lists the unsupported systems for the replacement decision', () => {
+    const problems = capabilityProblems({
+      supporters: [sys({ supportEndedOn: '2025-03-31' }), sys({ systemId: 's2', name: 'Mailer', supportEndedOn: '2024-11-01' })],
+      missingFactsText: '',
+    });
+    expect(supportEndedItems(problems)).toEqual([{ id: 's1', name: 'Quote Tool' }, { id: 's2', name: 'Mailer' }]);
+    expect(supportEndedItems(capabilityProblems({ supporters: [sys()], missingFactsText: '' }))).toEqual([]);
+  });
+
   it('has no finding key when the band is only about fit', () => {
     expect(bandFindingKey(capabilityProblems({ supporters: [sys({ fit: 'poor', note: 'Slow.' })], missingFactsText: '' }))).toBe('');
+  });
+
+  it('starts a replacement purpose from the unsupported systems', () => {
+    const problems = capabilityProblems({ supporters: [sys({ supportEndedOn: '2025-03-31' })], missingFactsText: '' });
+    expect(purposeFromProblems(problems, 'Quotes')).toBe('Support has ended for Quote Tool, and no replacement is planned. Work out the replacement options and when the switch must happen.');
   });
 });

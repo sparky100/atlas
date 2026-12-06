@@ -55,3 +55,29 @@ test('a capability page leads with its problem and starts a project from it', as
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);
 });
+
+test('a system whose support has ended asks for a replacement decision, with no extra button', async ({ page }) => {
+  test.slow();
+  await signUpCreateOrgAndModel(page, 'capsupport');
+
+  await addCapability(page, 'Metering');
+  await goToModelHome(page);
+  await addSystemFromHome(page, { name: 'Legacy Meter', description: 'Meter readings.', capabilityName: 'Metering' });
+  await expect(page.getByRole('heading', { name: 'Legacy Meter' })).toBeVisible();
+
+  // Vendor support ended, and nothing says it is being retired, moved off or switched off.
+  await page.getByRole('button', { name: 'Show attributes' }).click();
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByLabel('Vendor support ends').fill('2020-01-31');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+  await page.getByRole('link', { name: 'Metering' }).first().click();
+  const band = page.getByTestId('capability-problems');
+  await expect(band).toContainText('Support for Legacy Meter ended in January 2020, and no replacement is planned.');
+  // One primary action, named after the next step; the old project button is not also shown as primary.
+  await expect(band.getByRole('link', { name: 'Decide the replacement' })).toBeVisible();
+  await expect(band.getByRole('link', { name: 'Fix this', exact: true })).toHaveCount(0);
+  // The decision opens already about the unsupported system.
+  await band.getByRole('link', { name: 'Decide the replacement' }).click();
+  await expect(page.getByLabel('Decision title')).toHaveValue('Replace Legacy Meter?');
+});

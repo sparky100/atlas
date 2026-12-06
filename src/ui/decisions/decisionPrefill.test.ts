@@ -11,6 +11,7 @@ import {
   prefillFromSystemAtEndOfLife,
   prefillFromSystemWithoutCapability,
   prefillFromWeakCapability,
+  prefillFromUnsupportedSystems,
   projectPrefillFromDecisionPrefill,
 } from './decisionPrefill';
 
@@ -31,6 +32,25 @@ describe('decisionPrefill', () => {
     expect(prefill.statement).toContain('Finance');
     expect(prefill.statement).toContain('lifecycle exposure');
     expect(prefill.sourceFindingKey).toBe('weak-capability');
+  });
+
+  it('builds a replacement prefill from one unsupported system, linking it with the capability', () => {
+    const prefill = prefillFromUnsupportedSystems({ id: 'cap-1', name: 'Metering' }, [{ id: 'sys-1', name: 'Northgate' }]);
+    expect(prefill.title).toBe('Replace Northgate?');
+    expect(prefill.statement).toBe('Northgate is no longer supported and supports Metering, with no replacement planned — a decision is needed on what replaces it.');
+    expect(prefill.projectTitle).toBe('Replace Northgate');
+    expect(prefill.sourceFindingKey).toBe('support-ended');
+    expect(prefill.linkedElements).toEqual([
+      { id: 'cap-1', name: 'Metering', type: 'capability' },
+      { id: 'sys-1', name: 'Northgate', type: 'system' },
+    ]);
+  });
+
+  it('names every unsupported system when there is more than one', () => {
+    const prefill = prefillFromUnsupportedSystems({ id: 'cap-1', name: 'Metering' }, [{ id: 's1', name: 'Northgate' }, { id: 's2', name: 'DUoS' }]);
+    expect(prefill.title).toBe('Replace the unsupported systems behind Metering?');
+    expect(prefill.statement).toContain('Northgate and DUoS are no longer supported');
+    expect(prefill.linkedElements).toHaveLength(3);
   });
 
   it('builds a critical-exposed prefill naming the system', () => {
