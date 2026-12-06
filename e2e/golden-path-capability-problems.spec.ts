@@ -36,7 +36,6 @@ test('a capability page leads with its problem and starts a project from it', as
   await expect(band).not.toContainText(/replace|retire/i);
 
   // One visible button, not only in the ⋯ menu; the capability is already the scope.
-  await expect(band.getByRole('link', { name: 'Start as a decision instead' })).toBeVisible();
   await band.getByRole('link', { name: 'Fix this', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
@@ -74,10 +73,11 @@ test('a system whose support has ended asks for a replacement decision, with no 
   await page.getByRole('link', { name: 'Metering' }).first().click();
   const band = page.getByTestId('capability-problems');
   await expect(band).toContainText('Support for Legacy Meter ended in January 2020, and no replacement is planned.');
-  // One primary action, named after the next step; the old project button is not also shown as primary.
-  await expect(band.getByRole('link', { name: 'Decide the replacement' })).toBeVisible();
-  await expect(band.getByRole('link', { name: 'Fix this', exact: true })).toHaveCount(0);
-  // The decision opens already about the unsupported system.
-  await band.getByRole('link', { name: 'Decide the replacement' }).click();
-  await expect(page.getByLabel('Decision title')).toHaveValue('Replace Legacy Meter?');
+  // One primary action: the project. Its own next step starts the decision.
+  await expect(band.getByRole('link', { name: 'Fix this', exact: true })).toBeVisible();
+  await expect(band.getByRole('link', { name: 'Decide the replacement' })).toHaveCount(0);
+  await expect(band.getByRole('link', { name: 'Start as a decision instead' })).toHaveCount(0);
+  // The project opens already about the unsupported system.
+  await band.getByRole('link', { name: 'Fix this', exact: true }).click();
+  await expect(page.getByLabel('Project title')).toHaveValue('Replace Legacy Meter');
 });
