@@ -23,7 +23,6 @@ test('switch Ask Atlas on, ask a question, and follow a cited element', async ({
   const systemId = /\/e\/([0-9a-f-]{36})/.exec(page.url())?.[1];
   expect(systemId).toBeTruthy();
 
-  // Off by default: the page says so and sends nothing.
   let asked = 0;
   await page.route('**/functions/v1/ask-model', async (route) => {
     asked += 1;
@@ -51,19 +50,32 @@ test('switch Ask Atlas on, ask a question, and follow a cited element', async ({
     await route.fulfill({ status: 200, contentType: 'application/x-ndjson', body: lines.map((l) => JSON.stringify(l)).join('\n') + '\n' });
   });
 
+  // New organisations start with Ask Atlas on (2026-12-06). The owner switches it off in organisation settings, the page then says so and sends nothing, and switching it back on restores it.
   await goToModelHome(page);
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click();
+  await page.getByRole('link', { name: orgName }).click();
+  await page.getByRole('link', { name: 'Org settings' }).click();
+  await expect(page.getByRole('heading', { name: 'Organisation settings' })).toBeVisible();
+  await expandAllSettingsSections(page);
+  const allow = page.getByLabel('Allow Ask Atlas for this organisation');
+  await expect(allow).toBeChecked();
+  // Saving reloads the page (organisation settings' own onChanged), so click and then wait for the saved state rather than `check()`, which would race the reload.
+  await allow.click();
+  await expect(allow).not.toBeChecked();
+
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click();
+  await page.getByRole('link', { name: orgName }).click();
+  await page.getByRole('link', { name: modelName }).click();
   await clickNavItem(page, 'Ask Atlas');
   await expectNavCurrent(page, 'Ask Atlas');
   await expect(page.getByRole('heading', { name: 'Ask Atlas', level: 1 })).toBeVisible();
   await expect(page.getByText('Ask Atlas is off for this organisation')).toBeVisible();
   expect(asked).toBe(0);
 
-  // The owner switches it on in organisation settings.
+  // The owner switches it back on in organisation settings.
   await page.getByRole('link', { name: 'organisation settings' }).click();
   await expect(page.getByRole('heading', { name: 'Organisation settings' })).toBeVisible();
   await expandAllSettingsSections(page);
-  const allow = page.getByLabel('Allow Ask Atlas for this organisation');
-  // Saving reloads the page (organisation settings' own onChanged), so click and then wait for the saved state rather than `check()`, which would race the reload.
   await allow.click();
   await expect(allow).toBeChecked();
 

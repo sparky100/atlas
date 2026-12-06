@@ -85,6 +85,8 @@ describe('Atlas MCP tools against a real local Supabase', () => {
   });
 
   it('refuses while the owner switch is off, and answers once it is on', async () => {
+    // New organisations start with Ask Atlas on (2026-12-06), so the owner switches it off first.
+    await updateOrganisation(owner.client, orgId, { aiAssistantEnabled: false });
     const mine = await connect(owner.client);
     const off = await mine.callTool({ name: 'atlas_search_elements', arguments: { query: 'anything', model: modelId } });
     expect(off.isError).toBe(true);

@@ -44,6 +44,16 @@ const DESIGN = {
   problems: [] as string[],
 };
 
+/** New organisations start with Ask Atlas and agents on (2026-12-06). This shows the organisation as an owner left it switched off, so the "why it is not offered" states can be seen. */
+async function switchAiOff(page: Page) {
+  await page.route('**/rest/v1/organisations*', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as unknown;
+    const patch = (row: Record<string, unknown>) => ({ ...row, ai_assistant_enabled: false, ai_agents_enabled: false, ai_agent_key_set: false });
+    await route.fulfill({ response, json: Array.isArray(body) ? body.map((r) => patch(r as Record<string, unknown>)) : patch(body as Record<string, unknown>) });
+  });
+}
+
 async function switchAgentsOn(page: Page) {
   await page.route('**/rest/v1/organisations*', async (route) => {
     const response = await route.fetch();
@@ -91,6 +101,8 @@ async function noOverflow(page: Page) {
 test('from a finding: suggestions become editable options on the decision, and the Designer is explained while agents are off', async ({ page }) => {
   test.slow();
   await signUpCreateOrgAndModel(page, 'designer');
+  await switchAiOff(page);
+  await page.reload();
   await addCapability(page, 'Connect a new customer');
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
@@ -103,7 +115,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await healthPanel(page).getByRole('link', { name: 'Keep, link or retire? →' }).click();
   await expect(page.getByPlaceholder('Title (e.g. What replaces SAP PM?)')).toHaveValue('Keep, link or retire Quote Tool?');
 
-  // Agents are off by default: not offered, and the page says why, with a way to fix it.
+  // Agents are off (an owner switched them off): not offered, and the page says why, with a way to fix it.
   await expect(page.getByRole('button', { name: 'Suggest options' })).toHaveCount(0);
   await expect(page.getByTestId('designer-unavailable')).toContainText('Turn on Ask Atlas');
   await expect(page.getByTestId('designer-unavailable').getByRole('link', { name: 'Open organisation settings' })).toBeVisible();
@@ -154,6 +166,8 @@ test('from a finding: suggestions become editable options on the decision, and t
 test('from a project: the brief is visible and editable, a failed run keeps it, a rerun keeps earlier suggestions, and an unfinished draft survives a refresh', async ({ page }) => {
   test.slow();
   await signUpCreateOrgAndModel(page, 'designerproject');
+  await switchAiOff(page);
+  await page.reload();
   await addCapability(page, 'Housing Repairs');
   await goToModelHome(page);
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
