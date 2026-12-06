@@ -78,8 +78,9 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   const addedNotice = page.getByTestId('starting-point-added-notice');
   await expect(addedNotice).toContainText('Build it ourselves');
   await expect(addedNotice).toContainText('to the comparison');
-  // The list stays open, as it does on the project's own start form, so the other starting point is still one press away.
+  // The list stays open, as it does on the project's own start form, and the one just added is no longer offered.
   await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(1);
+  await expect(suggestions.getByTestId('starting-point-included')).toHaveCount(0);
   // Undo puts it back: the option goes, and both starting points are offered again.
   await addedNotice.getByRole('button', { name: 'Undo' }).click();
   await expect(addedNotice).toHaveCount(0);

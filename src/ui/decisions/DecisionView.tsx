@@ -388,7 +388,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
-  // Starting points stay on the page once added, showing "Added to the comparison" with Undo, so the page says what happened to the press (Simon, 2026-12-06).
+  // Starting points already in the comparison are not shown again; the
+  // confirmation notice above says what was just added, with Undo.
   const shownStartingPoints = withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []);
   const liveCandidates = options.filter((o) => o.id !== baselineOption?.id);
   /** The option a starting point's own title stands for. Only an exact title match can be undone: a hand-added Buy option is never removed by the Buy card. */
@@ -397,6 +398,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
     if (optionForStartingPoint(suggestion) !== undefined) return 'added';
     return findExistingOption(suggestion, liveCandidates) !== undefined ? 'covered' : 'available';
   };
+  const availableStartingPoints = shownStartingPoints.filter((suggestion) => startingPointState(suggestion) === 'available');
   /** Takes back one add made from a starting point; the option stays under Removed options, with why. */
   const undoStartingPointOption = (optionId: UUID, title: string) => {
     if (userId === null) return;
@@ -997,9 +999,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               <Button variant="ghost" onClick={() => { setJustAddedStartingPoint(null); }}>Dismiss</Button>
             </div>
           )}
-          {canAddOption && shownStartingPoints.length > 0 && (
+          {canAddOption && availableStartingPoints.length > 0 && (
             <StartingPointCards
-              suggestions={shownStartingPoints}
+              suggestions={availableStartingPoints}
               action={{
                 savedWhenAdded: true,
                 busy: optionsState.status === 'adding' || optionsState.status === 'removing',
