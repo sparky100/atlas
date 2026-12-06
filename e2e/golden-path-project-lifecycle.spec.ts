@@ -73,20 +73,17 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
   await suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
-  // One press adds it: no extra form, the option is in the comparison, and the confirmation is kept outside the fold.
+  // One press adds it: no extra form, the option is in the comparison, and the confirmation sits above the list.
   await expect(page.getByLabel("What's this option?")).toHaveCount(0);
   const addedNotice = page.getByTestId('starting-point-added-notice');
   await expect(addedNotice).toContainText('Build it ourselves');
   await expect(addedNotice).toContainText('to the comparison');
-  // Identifying is done, so the block folds to its count; the options themselves are now the page's focus.
-  const startingPoints = page.getByRole('button', { name: /^Starting points/ });
-  await expect(startingPoints).toHaveAttribute('aria-expanded', 'false');
-  await expect(startingPoints).toContainText('(2)');
-  // Undo puts it back: the option goes, and with no options the block reopens.
+  // The list stays open, as it does on the project's own start form, so the other starting point is still one press away.
+  await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(1);
+  // Undo puts it back: the option goes, and both starting points are offered again.
   await addedNotice.getByRole('button', { name: 'Undo' }).click();
   await expect(addedNotice).toHaveCount(0);
-  await expect(startingPoints).toHaveAttribute('aria-expanded', 'true');
-  await expect(suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' })).toBeVisible();
+  await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(2);
 
   // 3. Two options, one rating, choose the first.
   for (const [, title] of [

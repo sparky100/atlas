@@ -998,35 +998,28 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </div>
           )}
           {canAddOption && shownStartingPoints.length > 0 && (
-            <CollapsibleSection
-              key={scoredOptions.length === 0 ? 'starting-points-open' : 'starting-points-folded'}
-              title="Starting points"
-              meta={`(${String(shownStartingPoints.length)})`}
-              defaultOpen={scoredOptions.length === 0}
-            >
-              <StartingPointCards
-                suggestions={shownStartingPoints}
-                action={{
-                  savedWhenAdded: true,
-                  busy: optionsState.status === 'adding' || optionsState.status === 'removing',
-                  stateOf: startingPointState,
-                  onAdd: (suggestion) => {
-                    if (userId === null) return;
-                    void optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId }).then((added) => {
-                      if (added === null) return;
-                      setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
-                      setJustAddedStartingPoint({ optionId: added.id, title: suggestion.title });
-                    });
-                  },
-                  onUndo: (suggestion) => {
-                    const added = optionForStartingPoint(suggestion);
-                    if (added === undefined || !mayRemove(added)) return;
-                    undoStartingPointOption(added.id, suggestion.title);
-                  },
-                  canUndo: (suggestion) => undoableStartingPoints.has(suggestion.title),
-                }}
-              />
-            </CollapsibleSection>
+            <StartingPointCards
+              suggestions={shownStartingPoints}
+              action={{
+                savedWhenAdded: true,
+                busy: optionsState.status === 'adding' || optionsState.status === 'removing',
+                stateOf: startingPointState,
+                onAdd: (suggestion) => {
+                  if (userId === null) return;
+                  void optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId }).then((added) => {
+                    if (added === null) return;
+                    setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
+                    setJustAddedStartingPoint({ optionId: added.id, title: suggestion.title });
+                  });
+                },
+                onUndo: (suggestion) => {
+                  const added = optionForStartingPoint(suggestion);
+                  if (added === undefined || !mayRemove(added)) return;
+                  undoStartingPointOption(added.id, suggestion.title);
+                },
+                canUndo: (suggestion) => undoableStartingPoints.has(suggestion.title),
+              }}
+            />
           )}
           {canAddOption && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (
