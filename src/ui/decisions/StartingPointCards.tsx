@@ -3,7 +3,6 @@ import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { Text } from '../components/Text/Text';
 import { EstateReading } from './EstateReading';
-import { CANNOT_SEE_LINE } from './estateUncertainty';
 import type { OptionSuggestion } from './optionSuggestions';
 import styles from './DecisionView.module.css';
 
@@ -18,7 +17,7 @@ export type StartingPointAction =
 
 /**
  * The no-AI starting points, laid out as columns like the Designer's options,
- * with their source said on each and the standing caveat said once above
+ * with their source said on each (the "cannot see capacity or data fit" caveat is kept on each saved option)
  * (the one place for the start form, the project box and the decision page).
  * A person adds, edits or ignores them; none removes an option.
  */
@@ -26,8 +25,7 @@ export function StartingPointCards({ suggestions, action, children }: { suggesti
   return (
     <div data-testid="option-suggestions">
       <Text as="p" size="sm" tone="muted">
-        <strong>Starting points</strong>, read from what Atlas holds (no AI).{' '}
-        {action.kind === 'add' ? 'Nothing here is saved until you add it, and you can change it or ignore it.' : 'Tick the ones to add when you start the decision. Nothing is saved until then, and you can change them afterwards.'} {CANNOT_SEE_LINE}
+        {action.kind === 'add' ? 'Nothing here is saved until you add it, and you can change it or ignore it.' : 'Tick the ones to add when you start the decision. Nothing is saved until then, and you can change them afterwards.'}
       </Text>
       <ul className={styles.suggestionList}>
         {suggestions.map((suggestion) => (

@@ -61,9 +61,9 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByTestId('decision-outcome')).toContainText('Tenants book a repair in one call, by June 2027');
   // It starts from where the person came from: the project's capability is what it concerns, filled in on the same form as everywhere else.
   await expect(page.getByRole('link', { name: 'Housing Repairs' }).first()).toBeVisible();
-  // Starting points read from the model (no AI): the person adds one, edits it, or ignores them.
+  // Starting points read from the model: the person adds one, edits it, or ignores them.
   const suggestions = page.getByTestId('option-suggestions');
-  await expect(suggestions.getByText('no AI', { exact: false })).toBeVisible();
+  await expect(suggestions).toContainText('Nothing here is saved until you add it');
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
   await suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
