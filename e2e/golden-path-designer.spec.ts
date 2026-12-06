@@ -102,6 +102,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   test.slow();
   await signUpCreateOrgAndModel(page, 'designer');
   await switchAiOff(page);
+  await page.reload();
   await addCapability(page, 'Connect a new customer');
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
@@ -166,6 +167,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   test.slow();
   await signUpCreateOrgAndModel(page, 'designerproject');
   await switchAiOff(page);
+  await page.reload();
   await addCapability(page, 'Housing Repairs');
   await goToModelHome(page);
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
