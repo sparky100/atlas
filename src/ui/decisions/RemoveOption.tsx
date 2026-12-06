@@ -66,7 +66,7 @@ export function RemovedOptionsList({ options, nameOf, canRestore, busy, onRestor
       <summary>Removed options ({options.length})</summary>
       <ul className={styles.linkList}>
         {options.map((o) => (
-          <li key={o.id} className={styles.linkRow} data-testid="removed-option">
+          <li key={o.id} className={styles.textActionRow} data-testid="removed-option">
             <Text as="span" size="sm">
               <strong>{o.title}</strong>
               {o.removed_by != null && o.removed_at != null ? ` — removed by ${nameOf(o.removed_by)} on ${formatDate(o.removed_at)}` : ''}
