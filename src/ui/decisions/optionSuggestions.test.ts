@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestDecisionTitle, suggestOptions } from './optionSuggestions';
+import { suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
 import type { EstateSupporter } from './estateUncertainty';
 
 const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null, ...over });
@@ -53,5 +53,19 @@ describe('suggestDecisionTitle', () => {
     expect(suggestDecisionTitle(['DUoS Billing Engine'], ['Billing'])).toBe('What should we do about DUoS Billing Engine?');
     expect(suggestDecisionTitle([], ['Billing'])).toBe('Options for Billing');
     expect(suggestDecisionTitle(['A', 'B'], ['X', 'Y'])).toBe('');
+  });
+});
+
+describe('withoutExistingOptions', () => {
+  const points = suggestOptions(['Quotes'], [{ name: 'CRM', fit: null, fitNote: null, plannedEnd: null }], new Date('2026-12-05T00:00:00Z'));
+  it('keeps every starting point on a decision with no options', () => {
+    expect(withoutExistingOptions(points, [])).toHaveLength(points.length);
+  });
+  it('leaves out one that is already an option, by title or by Buy and Build', () => {
+    const left = withoutExistingOptions(points, [{ title: 'Extend CRM to cover this', approach: 'configure' }, { title: 'Build the thing', approach: 'build' }]).map((p) => p.title);
+    expect(left).toEqual(['Buy or adopt a new product']);
+  });
+  it('treats a product the Designer found ("use") as covering Buy', () => {
+    expect(withoutExistingOptions(points, [{ title: 'Use Acme', approach: 'use' }]).map((p) => p.title)).not.toContain('Buy or adopt a new product');
   });
 });
