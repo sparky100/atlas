@@ -243,3 +243,10 @@
     order: -1;
   }
 }
+
+.nextHint {
+  font-style: italic;
+  color: var(--color-text-muted, #5b6472);
+  font-size: 0.875em;
+  margin-inline-start: 0.5rem;
+}
