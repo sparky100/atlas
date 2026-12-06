@@ -14,8 +14,6 @@ export interface CapabilityProblemsBandProps {
   /** "Start a project" / "Propose a project" link with this capability as scope; `null` when this role may not start one. */
   startProjectHref: string | null;
   startProjectLabel: string;
-  /** "Start as a decision instead", for a poor fit; `null` when this role may not start a decision or the band is not about a poor fit. */
-  startDecisionHref?: string | null;
   /** The Fill in walk, for a band that is only missing facts; `null` when this role may not edit. */
   fillInHref: string | null;
 }
@@ -24,9 +22,10 @@ export interface CapabilityProblemsBandProps {
  * "What needs attention": at the top of a capability page, only when there is something to say. One plain sentence per
  * problem, then one visible button whose label follows the problem. A viewer sees the band and who can act.
  */
-export function CapabilityProblemsBand({ problems, systemHref, startProjectHref, startProjectLabel, startDecisionHref = null, fillInHref }: CapabilityProblemsBandProps) {
+export function CapabilityProblemsBand({ problems, systemHref, startProjectHref, startProjectLabel, fillInHref }: CapabilityProblemsBandProps) {
   const action = bandAction(problems);
   if (action === null) return null;
+  const problemCount = problems.filter((p) => p.kind === 'support-ended' || p.kind === 'poor-fit' || p.kind === 'no-supporter').length;
   const shown = problems.slice(0, MAX_SHOWN);
   const more = problems.length - shown.length;
   return (
@@ -61,32 +60,22 @@ export function CapabilityProblemsBand({ problems, systemHref, startProjectHref,
         </Text>
       )}
       {action === 'fill-in' && fillInHref !== null && <LinkButton to={fillInHref}>Fill in what is missing</LinkButton>}
-      {action !== 'fill-in' && (() => {
-        const primaryIsDecision = action === 'decision';
-        const primaryHref = primaryIsDecision ? startDecisionHref : (startProjectHref ?? startDecisionHref);
-        const primaryLabel = primaryIsDecision ? 'Decide the replacement' : startProjectHref !== null ? startProjectLabel : 'Start a decision';
-        const secondaryHref = primaryIsDecision ? startProjectHref : startDecisionHref;
-        const secondaryLabel = primaryIsDecision ? 'Start a project instead' : 'Start as a decision instead';
-        const problemCount = problems.filter((p) => p.kind === 'support-ended' || p.kind === 'poor-fit' || p.kind === 'no-supporter').length;
-        if (primaryHref === null) {
-          return (
-            <Text as="p" tone="muted" size="sm">
-              A contributor, architect or owner can start work from here.
-            </Text>
-          );
-        }
-        return (
+      {action === 'project' && (
+        startProjectHref !== null ? (
           <div className={styles.actions}>
-            <LinkButton to={primaryHref}>{primaryLabel}</LinkButton>
-            {secondaryHref !== null && <Link to={secondaryHref}>{secondaryLabel}</Link>}
+            <LinkButton to={startProjectHref}>{startProjectLabel}</LinkButton>
             {problemCount > 1 && (
               <Text as="span" tone="muted" size="sm">
                 Covers {problemCount} problems.
               </Text>
             )}
           </div>
-        );
-      })()}
+        ) : (
+          <Text as="p" tone="muted" size="sm">
+            A contributor, architect or owner can start work from here.
+          </Text>
+        )
+      )}
     </Panel>
   );
 }

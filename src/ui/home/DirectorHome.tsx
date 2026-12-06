@@ -15,7 +15,6 @@ import { formatDate } from '../time';
 import { CapabilityMapImportPanel } from '../capabilityMap/CapabilityMapImportPanel';
 import { attributesRecord } from '../elements/attributesRecord';
 import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromWeakFitCapabilities, prefillFromSystemAtEndOfLife, projectPrefillFromDecisionPrefill } from '../decisions/decisionPrefill';
-import { StartDecisionLink } from '../decisions/StartDecisionLink';
 import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
 import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
 import { capabilityMetaLine, unrecordedFactsSummary } from './capabilityImportance';
@@ -501,14 +500,14 @@ interface CapabilityTileProps {
   orgSlug: string;
   modelSlug: string;
   emphasised: boolean;
-  /** Prompt pack F3 PR6: gates the "Start a decision →" action below an emphasised (weak) tile — omitted entirely, not shown disabled, for a viewer; never rendered at all on a healthy tile. */
+  /** The one action below a weak tile is the project (its own next step starts the decision) — omitted entirely, not shown disabled, for a viewer; never rendered at all on a healthy tile. */
   role: MemberRole | null;
   /** The open projects and decisions already addressing this tile (`tileInHand.ts`) — named on a weak tile, and when there are any, the tile's own start actions are dropped. */
   inHand: TileInHand;
 }
 
-/** One issue on a weak tile: the item as a link, what is wrong with it beside it, and its own "Start a decision" / "Start a project" (only when nothing is in hand and the person may act). */
-function IssueRow({ item, problem, actions }: { item: { name: string; to: string }; problem: string; actions: { decision: string; project: string | null } | null }) {
+/** One issue on a weak tile: the item as a link, what is wrong with it beside it, and its own "Start a project" (only when nothing is in hand and the person may act). The project's own next step starts the decision, so the person is not asked to choose a shape here. */
+function IssueRow({ item, problem, actions }: { item: { name: string; to: string }; problem: string; actions: { project: string } | null }) {
   return (
     <li>
       <Link to={item.to}>
@@ -521,8 +520,7 @@ function IssueRow({ item, problem, actions }: { item: { name: string; to: string
       </Text>
       {actions !== null && (
         <div className={styles.tileActions}>
-          <StartDecisionLink href={actions.decision} />
-          {actions.project !== null && <StartProjectLink href={actions.project} />}
+          <StartProjectLink href={actions.project} />
         </div>
       )}
     </li>
@@ -550,42 +548,33 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
   // `sourceFindingKey: 'capability-no-supporters'`) rather than the
   // generic weak-capability one.
   const tileCapability = { id: tile.capability.element_id, name: tile.capability.name };
-  const canAct = tile.tone !== 'ok' && canStartDecision(role);
-  const decisionsBase = `/o/${orgSlug}/m/${modelSlug}/decisions?`;
   const projectsBase = `/o/${orgSlug}/m/${modelSlug}/projects?`;
   // A "no system recorded" tile is the capability-no-supporters finding, whose one home is this grid since 2026-10-03 (UI-principles §3) — its row keeps that finding's own prefill ("Who supports X?").
-  const noSystemPrefill = tile.tone === 'neutral' && canAct ? prefillFromCapabilityNoSupportersFinding(tileCapability) : null;
-  const noSystemHref = noSystemPrefill ? `${decisionsBase}${decisionPrefillToSearchParams(noSystemPrefill).toString()}` : null;
+  const noSystemPrefill = tile.tone === 'neutral' ? prefillFromCapabilityNoSupportersFinding(tileCapability) : null;
   const noSystemProjectHref = noSystemPrefill && canStartProject(role) ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(noSystemPrefill)).toString()}` : null;
-  // F6.1: a second, independent "Start a decision" for the fit reason —
-  // concerns are the individual poor-fit capabilities under this tile
+  // F6.1: the fit reason — concerns are the individual poor-fit capabilities under this tile
   // (`prefillFromWeakFitCapabilities`), never the level-1 tile itself.
   // Suppressed once every poor-fit edge already has a planned
   // replacement recorded (`weakFitAllReplacementPlanned`) — the fit pill
-  // reads "replacement planned" instead in that case, nothing left to
-  // start a decision about.
+  // reads "replacement planned" instead in that case, nothing left to fix.
   const fitPrefill =
-    tile.weakFitCapabilities.length > 0 && !tile.weakFitAllReplacementPlanned && canStartDecision(role)
+    tile.weakFitCapabilities.length > 0 && !tile.weakFitAllReplacementPlanned
       ? prefillFromWeakFitCapabilities(tile.capability.name, tile.weakFitCapabilities.map((entry) => ({ id: entry.capability.element_id, name: entry.capability.name })))
       : null;
-  const startFitDecisionHref = fitPrefill ? `${decisionsBase}${decisionPrefillToSearchParams(fitPrefill).toString()}` : null;
-  // UI-principles §3 (2026-10-04): once work is already addressing this
-  // tile, it says so instead of offering to start another. The two kinds of
-  // work differ, though: a project scoped to the capability covers the
-  // tile as a whole (fit concerns included), while one scoped only to an
-  // exposed system covers just that system's row — so the fit action stays
-  // available until capability-scoped work exists.
-  const fitActionHref = inHand.fitCovered ? null : startFitDecisionHref;
-  const fitActionProjectHref = fitActionHref !== null && fitPrefill !== null && canStartProject(role)
+  // The one action for a problem is a project: the project is the container,
+  // and its own "What to do next" starts the decision inside it. A decision is
+  // not offered alongside, so the person is not asked to choose a shape at the
+  // point of the problem. A portfolio decision starts from the Decisions page.
+  const fitActionProjectHref = !inHand.fitCovered && fitPrefill !== null && canStartProject(role)
     ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(fitPrefill)).toString()}`
     : null;
   // A row defers only to work about its own system (or about the capability
   // itself): one retiring system's project must not hide another system's
-  // "Start a decision". A null systemId is the "nothing recorded" row,
-  // which only capability-scoped work covers.
-  const rowActions = (systemId: UUID | null, decisionHref: string | null, projectHref: string | null) =>
-    decisionHref !== null && !inHand.capabilityCovered && (systemId === null || !inHand.systemsInHand.has(systemId))
-      ? { decision: decisionHref, project: canStartProject(role) ? projectHref : null }
+  // fix. A null systemId is the "nothing recorded" row, which only
+  // capability-scoped work covers.
+  const rowActions = (systemId: UUID | null, projectHref: string | null) =>
+    projectHref !== null && canStartProject(role) && !inHand.capabilityCovered && (systemId === null || !inHand.systemsInHand.has(systemId))
+      ? { project: projectHref }
       : null;
   // One meta line, above the tile's problems: importance (or its "not set"
   // prompt) and, on a flagged tile, the missing owner. Ownership is a
@@ -643,7 +632,7 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
       {/* F6.1: "link to the capabilities concerned" — real, individually
           navigable links, rendered as DOM siblings after the tile's own
           primary link (never nested inside it, same reasoning as
-          `StartDecisionLink` below — an `<a>` cannot legally contain
+          `StartProjectLink` below - an `<a>` cannot legally contain
           another `<a>`). */}
       {/* One row per issue: the item (a real link, a sibling of the tile link, never nested in it), what is wrong with it, and the actions that are about it. */}
       {(tile.exposedSystems.length > 0 || tile.tone === 'neutral') && (
@@ -651,19 +640,18 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
           {tile.exposedSystems.map((system) => {
             const lifecycleStatus = attributesRecord(system.attributes).lifecycleStatus;
             const replacementPlanned = tile.tone === 'info';
-            const prefill = canAct ? prefillFromSystemAtEndOfLife({ id: system.element_id, name: system.name }, tileCapability, replacementPlanned) : null;
-            const href = prefill ? `${decisionsBase}${decisionPrefillToSearchParams(prefill).toString()}` : null;
-            const projectHref = prefill && canStartProject(role) ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(prefill)).toString()}` : null;
+            const prefill = prefillFromSystemAtEndOfLife({ id: system.element_id, name: system.name }, tileCapability, replacementPlanned);
+            const projectHref = canStartProject(role) ? `${projectsBase}${decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(prefill)).toString()}` : null;
             return (
               <IssueRow
                 key={system.element_id}
                 item={{ name: system.name, to: `/o/${orgSlug}/m/${modelSlug}/e/${system.element_id}` }}
                 problem={`${typeof lifecycleStatus === 'string' && lifecycleStatus !== '' ? lifecycleStatus : 'at end of life'}, ${replacementPlanned ? 'replacement planned' : 'no replacement'}`}
-                actions={rowActions(system.element_id, href, projectHref)}
+                actions={rowActions(system.element_id, projectHref)}
               />
             );
           })}
-          {tile.tone === 'neutral' && <IssueRow item={{ name: tile.capability.name, to: href }} problem="has no system supporting it" actions={rowActions(null, noSystemHref, noSystemProjectHref)} />}
+          {tile.tone === 'neutral' && <IssueRow item={{ name: tile.capability.name, to: href }} problem="has no system supporting it" actions={rowActions(null, noSystemProjectHref)} />}
         </ul>
       )}
       {tile.weakFitCapabilities.length > 0 && (
@@ -689,10 +677,9 @@ function CapabilityTile({ tile, orgSlug, modelSlug, emphasised, role, inHand }: 
         </div>
       )}
       {emphasised && <TileInHandLine inHand={inHand} modelHref={`/o/${orgSlug}/m/${modelSlug}`} />}
-      {fitActionHref !== null && (
+      {fitActionProjectHref !== null && (
         <div className={styles.tileActions}>
-          <StartDecisionLink href={fitActionHref} />
-          {fitActionProjectHref !== null && <StartProjectLink href={fitActionProjectHref} />}
+          <StartProjectLink href={fitActionProjectHref} />
         </div>
       )}
     </>
