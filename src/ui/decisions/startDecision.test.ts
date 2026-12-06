@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { createDecision, createDecisionLink, addBaseline, addStartingPoints, reportError } = vi.hoisted(() => ({
+const { createDecision, createDecisionLink, addBaseline, addStartingPoints, addProductOption, reportError } = vi.hoisted(() => ({
   createDecision: vi.fn(),
   createDecisionLink: vi.fn(),
   addBaseline: vi.fn(),
   addStartingPoints: vi.fn(),
+  addProductOption: vi.fn(),
   reportError: vi.fn(),
 }));
 
@@ -12,6 +13,7 @@ vi.mock('../supabaseClient', () => ({ supabase: {} }));
 vi.mock('../../db/decisions', () => ({ createDecision, createDecisionLink }));
 vi.mock('./addBaseline', () => ({ addBaseline }));
 vi.mock('./addStartingPoints', () => ({ addStartingPoints }));
+vi.mock('./addProductOption', () => ({ addProductOption }));
 vi.mock('../errors/errorBannerStore', () => ({ reportError }));
 
 import { startDecision } from './startDecision';
@@ -30,6 +32,7 @@ beforeEach(() => {
   createDecisionLink.mockResolvedValue({});
   addBaseline.mockResolvedValue({});
   addStartingPoints.mockResolvedValue(undefined);
+  addProductOption.mockResolvedValue({ sourceError: null });
 });
 
 describe('startDecision', () => {
@@ -66,5 +69,15 @@ describe('startDecision', () => {
     const storage = memory();
     await startDecision({ ...base, designerOptions: [{ id: 'x', title: 'Opt' } as never], storage });
     expect([...storage.data.keys()].some((k) => k.includes('d1'))).toBe(true);
+  });
+
+  it('carries products and the followed option into a product decision, leaving the reporting to its caller', async () => {
+    addProductOption.mockResolvedValueOnce({ sourceError: 'A source could not be saved.' });
+    const product = { product: 'Product', vendor: 'Vendor', summary: '', sector: 'sector', version: 1, entryCode: 'code' };
+    const { problems } = await startDecision({ ...base, followsOptionId: 'opt-1', products: [product], reportProblems: false, storage: memory() });
+    expect(createDecision).toHaveBeenCalledWith({}, expect.objectContaining({ followsOptionId: 'opt-1' }));
+    expect(addProductOption).toHaveBeenCalledWith(expect.objectContaining({ decisionId: 'd1', userId: 'u1', product }));
+    expect(problems).toEqual(['A source could not be saved.']);
+    expect(reportError).not.toHaveBeenCalled();
   });
 });
