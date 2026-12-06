@@ -56,9 +56,9 @@ describe('organisation AI key against a real local Supabase', () => {
     await service.from('organisations').delete().eq('id', otherOrgId);
   });
 
-  it('agents and the key flag are off by default', async () => {
+  it('agents start on for a new organisation and the key flag starts off', async () => {
     const { data } = await owner.client.from('organisations').select('ai_agents_enabled, ai_agent_key_set').eq('id', orgId).single();
-    expect(data).toEqual({ ai_agents_enabled: false, ai_agent_key_set: false });
+    expect(data).toEqual({ ai_agents_enabled: true, ai_agent_key_set: false });
   });
 
   it('no signed-in user can call the key functions, not even the owner and not someone from another organisation', async () => {
