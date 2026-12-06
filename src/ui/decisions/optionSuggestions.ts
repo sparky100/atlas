@@ -60,15 +60,25 @@ export function withoutCoveredStartingPoints(startingPoints: readonly OptionSugg
   return startingPoints.filter((sp) => !covered.has(sp.approach));
 }
 
-/**
- * On a decision that already has options, a starting point is still offered unless it is already there: an option
- * with the same title, or (for Buy and Build, which are one idea each) any option of that approach. The others stay
- * available, so the same choices are offered whether or not the decision has options yet.
- */
-export function withoutExistingOptions(startingPoints: readonly OptionSuggestion[], existing: readonly { title: string; approach: OptionApproach | null }[]): OptionSuggestion[] {
-  const titles = new Set(existing.map((o) => o.title.trim().toLowerCase()));
-  const approaches = new Set(existing.flatMap((o) => (o.approach === null ? [] : [o.approach])));
-  return startingPoints.filter((sp) => !titles.has(sp.title.trim().toLowerCase()) && !((sp.approach === 'buy' || sp.approach === 'build') && (approaches.has(sp.approach) || (sp.approach === 'buy' && approaches.has('use')))));
+interface ExistingOption { title: string; approach: OptionApproach | null }
+
+/** True when a starting point is already an option: same title, or (Buy and Build are one idea each) any option of that approach. */
+export function isExistingOption(sp: OptionSuggestion, existing: readonly ExistingOption[]): boolean {
+  return findExistingOption(sp, existing) !== undefined;
+}
+
+/** The option that stands for this starting point, if there is one (what Undo takes out). */
+export function findExistingOption<T extends ExistingOption>(sp: OptionSuggestion, existing: readonly T[]): T | undefined {
+  const title = sp.title.trim().toLowerCase();
+  const sameTitle = existing.find((o) => o.title.trim().toLowerCase() === title);
+  if (sameTitle !== undefined) return sameTitle;
+  if (sp.approach !== 'buy' && sp.approach !== 'build') return undefined;
+  return existing.find((o) => o.approach === sp.approach || (sp.approach === 'buy' && o.approach === 'use'));
+}
+
+/** Kept for callers that only want the starting points not yet an option. */
+export function withoutExistingOptions(startingPoints: readonly OptionSuggestion[], existing: readonly ExistingOption[]): OptionSuggestion[] {
+  return startingPoints.filter((sp) => !isExistingOption(sp, existing));
 }
 
 /** A decision title to start from, in the person's own terms; they edit it freely. */

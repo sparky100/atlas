@@ -49,10 +49,16 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await nextStep.getByLabel('Decision title').fill('Which system supports repairs?');
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
-  // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
-  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Tick the ones to add when you start the decision');
-  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start' })).toHaveCount(2);
-  await expect(nextStep.getByRole('checkbox', { name: 'Add when I start', checked: true })).toHaveCount(0);
+  // The starting points are offered on the start form too, as Add to comparison buttons; none is pressed, so none is added.
+  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until then');
+  await expect(nextStep.getByRole('button', { name: 'Add to comparison' })).toHaveCount(2);
+  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(0);
+  // One press picks it, the card says it will be added when the decision starts, and Undo takes the pick back.
+  const firstStarting = nextStep.getByTestId('option-suggestions').getByRole('listitem').first();
+  await firstStarting.getByRole('button', { name: 'Add to comparison' }).click();
+  await expect(firstStarting.getByTestId('starting-point-included')).toContainText('Added when you start the decision.');
+  await firstStarting.getByRole('button', { name: 'Undo' }).click();
+  await expect(firstStarting.getByRole('button', { name: 'Add to comparison' })).toBeVisible();
   await page.getByRole('button', { name: 'Start decision', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();
@@ -63,12 +69,24 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByRole('link', { name: 'Housing Repairs' }).first()).toBeVisible();
   // Starting points read from the model: the person adds one, edits it, or ignores them.
   const suggestions = page.getByTestId('option-suggestions');
-  await expect(suggestions).toContainText('Nothing here is saved until you add it');
+  await expect(suggestions).toContainText('it is saved at once');
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
   await suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
-  await expect(page.getByLabel("What's this option?")).toHaveValue('Build it ourselves');
-  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  // One press adds it: no extra form, the option is in the comparison, and the confirmation is kept outside the fold.
+  await expect(page.getByLabel("What's this option?")).toHaveCount(0);
+  const addedNotice = page.getByTestId('starting-point-added-notice');
+  await expect(addedNotice).toContainText('Build it ourselves');
+  await expect(addedNotice).toContainText('to the comparison');
+  // Identifying is done, so the block folds to its count; the options themselves are now the page's focus.
+  const startingPoints = page.getByRole('button', { name: /^Starting points/ });
+  await expect(startingPoints).toHaveAttribute('aria-expanded', 'false');
+  await expect(startingPoints).toContainText('(2)');
+  // Undo puts it back: the option goes, and with no options the block reopens.
+  await addedNotice.getByRole('button', { name: 'Undo' }).click();
+  await expect(addedNotice).toHaveCount(0);
+  await expect(startingPoints).toHaveAttribute('aria-expanded', 'true');
+  await expect(suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' })).toBeVisible();
 
   // 3. Two options, one rating, choose the first.
   for (const [, title] of [

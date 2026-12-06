@@ -5,11 +5,11 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
+import { findExistingOption, withoutCoveredStartingPoints, type OptionSuggestion } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useStartingPointsFor } from './useStartingPointsFor';
-import { StartingPointCards } from './StartingPointCards';
+import { StartingPointCards, type StartingPointState } from './StartingPointCards';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { addSuggestedOption } from './addSuggestedOption';
 import { clockNow, pendingKey, savePending } from './pendingOptions';
@@ -199,6 +199,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [removing, setRemoving] = useState<UUID | null>(null);
   /** The option just removed, so Undo stays on the page until the person carries on. */
   const [justRemoved, setJustRemoved] = useState<{ optionId: UUID; title: string } | null>(null);
+  /** Starting points pressed this visit, by title: only these can be "undone" — an option made earlier is removed on its own card, not here. */
+  const [undoableStartingPoints, setUndoableStartingPoints] = useState<ReadonlySet<string>>(new Set());
+  /** The option just added from a starting point, so the confirmation and Undo stay visible after the block folds. */
+  const [justAddedStartingPoint, setJustAddedStartingPoint] = useState<{ optionId: UUID; title: string } | null>(null);
   const [reasons, setReasons] = useState('');
   const [reconsiderIf, setReconsiderIf] = useState('');
   const [reviewBy, setReviewBy] = useState('');
@@ -384,7 +388,28 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // A candidate with no branch is still an option; only the baseline is
   // excluded from the comparison columns (the Current column covers it).
   const scoredOptions = options.filter((o) => o.id !== baselineOption?.id && (baselineBranchId === null || o.branch_id !== baselineBranchId));
-  const remainingStartingPoints = withoutExistingOptions(withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []), options.filter((o) => o.id !== baselineOption?.id));
+  // Starting points stay on the page once added, showing "Added to the comparison" with Undo, so the page says what happened to the press (Simon, 2026-12-06).
+  const shownStartingPoints = withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []);
+  const liveCandidates = options.filter((o) => o.id !== baselineOption?.id);
+  /** The option a starting point's own title stands for. Only an exact title match can be undone: a hand-added Buy option is never removed by the Buy card. */
+  const optionForStartingPoint = (suggestion: OptionSuggestion) => liveCandidates.find((o) => o.title.trim().toLowerCase() === suggestion.title.trim().toLowerCase());
+  const startingPointState = (suggestion: OptionSuggestion): StartingPointState => {
+    if (optionForStartingPoint(suggestion) !== undefined) return 'added';
+    return findExistingOption(suggestion, liveCandidates) !== undefined ? 'covered' : 'available';
+  };
+  /** Takes back one add made from a starting point; the option stays under Removed options, with why. */
+  const undoStartingPointOption = (optionId: UUID, title: string) => {
+    if (userId === null) return;
+    void optionsState.removeOption(optionId, userId, 'Undone after adding it from a starting point').then((removed) => {
+      if (!removed) return;
+      setUndoableStartingPoints((previous) => {
+        const next = new Set(previous);
+        next.delete(title);
+        return next;
+      });
+      setJustAddedStartingPoint((current) => (current?.optionId === optionId ? null : current));
+    });
+  };
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
   const designerOffered = canOfferDesigner(designerArgs);
@@ -956,20 +981,52 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </Text>
           )}
 
-          {/* The same choices as on the start form, whether or not the decision has options yet (Simon, 2026-12-06): a starting point is only left out once it is already an option or the Designer has covered it. */}
-          {canAddOption && remainingStartingPoints.length > 0 && (
-            <StartingPointCards
-              suggestions={remainingStartingPoints}
-              action={{
-                kind: 'add',
-                onAdd: (suggestion) => {
-                  setAddingOption(true);
-                  setOptionTitle(suggestion.title);
-                  setOptionApproach(suggestion.approach);
-                  setOptionSummary(suggestion.text);
-                },
-              }}
-            />
+          {/* The same choices as on the start form, whether or not the decision has options yet. One press adds the option, taking its kind and name from the starting point; the card then says so (Simon, 2026-12-06). Once options exist the block folds to its count, so identifying options gives way to comparing them. */}
+          {justAddedStartingPoint !== null && liveCandidates.some((option) => option.id === justAddedStartingPoint.optionId) && (
+            <div role="status" className={styles.addOptionForm} data-testid="starting-point-added-notice">
+              <Text as="span" size="sm">Added “{justAddedStartingPoint.title}” to the comparison.</Text>
+              <Button
+                variant="secondary"
+                disabled={optionsState.status === 'removing'}
+                onClick={() => {
+                  undoStartingPointOption(justAddedStartingPoint.optionId, justAddedStartingPoint.title);
+                }}
+              >
+                Undo
+              </Button>
+              <Button variant="ghost" onClick={() => { setJustAddedStartingPoint(null); }}>Dismiss</Button>
+            </div>
+          )}
+          {canAddOption && shownStartingPoints.length > 0 && (
+            <CollapsibleSection
+              key={scoredOptions.length === 0 ? 'starting-points-open' : 'starting-points-folded'}
+              title="Starting points"
+              meta={`(${String(shownStartingPoints.length)})`}
+              defaultOpen={scoredOptions.length === 0}
+            >
+              <StartingPointCards
+                suggestions={shownStartingPoints}
+                action={{
+                  savedWhenAdded: true,
+                  busy: optionsState.status === 'adding' || optionsState.status === 'removing',
+                  stateOf: startingPointState,
+                  onAdd: (suggestion) => {
+                    if (userId === null) return;
+                    void optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId }).then((added) => {
+                      if (added === null) return;
+                      setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
+                      setJustAddedStartingPoint({ optionId: added.id, title: suggestion.title });
+                    });
+                  },
+                  onUndo: (suggestion) => {
+                    const added = optionForStartingPoint(suggestion);
+                    if (added === undefined || !mayRemove(added)) return;
+                    undoStartingPointOption(added.id, suggestion.title);
+                  },
+                  canUndo: (suggestion) => undoableStartingPoints.has(suggestion.title),
+                }}
+              />
+            </CollapsibleSection>
           )}
           {canAddOption && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (

@@ -181,6 +181,14 @@
   min-width: 0;
 }
 
+/* Once a starting point is an option the card says so, in place of the Add button. */
+.suggestionIncluded {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
 /* The decision's state, full width above the other details so it is the first thing read. */
 .statusBar {
   display: flex;
