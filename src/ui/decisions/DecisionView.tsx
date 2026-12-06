@@ -424,7 +424,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const concernCount = elementLinks.length;
   const sectionOpen = (id: 'concerns' | 'context' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
   const nextSection = nextStep !== null ? nextStepSection(nextStep.action) : null;
-  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <Chip tone="neutral">Next</Chip> : null);
+  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <span className={styles.nextHint} title="This is the step the box at the top, What to do next, is pointing you to.">Your next step is here</span> : null);
 
   function onNextStepAction() {
     if (!nextStep) return;
