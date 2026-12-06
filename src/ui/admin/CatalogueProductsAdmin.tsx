@@ -12,7 +12,7 @@ import { CatalogueDuplicates } from './CatalogueDuplicates';
 import { CatalogueFindSupports } from './CatalogueFindSupports';
 import { CataloguePlatformSuggestions } from './CataloguePlatformSuggestions';
 import { CataloguePublishBatch } from './CataloguePublishBatch';
-import { CatalogueSetAsideBatch } from './CatalogueSetAsideBatch';
+import { CatalogueSetAsideBatch, type SetAsideBatchResult } from './CatalogueSetAsideBatch';
 import { componentGroupCounts, missingParts, productGroup, productStep, productType, type ProductGroup, type ProductStep } from '../../tools/catalogueProductGroups';
 import styles from './CatalogueAdmin.module.css';
 
@@ -180,6 +180,9 @@ export function CatalogueProductsAdmin() {
   const firstWithWork = STEPS.find((candidate) => libraryCounts[candidate.id] > 0)?.id;
   // Typing never changes the step the person is on; a match in another step shows in that step's count.
   const view: View = picked ?? firstWithWork ?? 'all';
+  // What "Set aside the filtered drafts" just did, kept here so it is still shown when that empties the list and the batch has nothing left to offer.
+  const batchKey = `${view}|${vendor}|${term}`;
+  const [batchResult, setBatchResult] = useState<{ key: string; value: SetAsideBatchResult } | null>(null);
   const ready = tidyKnown;
   const choose = (next: View) => { setPicked(next); setShowAll(false); };
 
@@ -270,8 +273,8 @@ export function CatalogueProductsAdmin() {
             {filtersOn && <button type="button" onClick={clearFilters}>Clear filters</button>}
           </div>
           {filtersOn && <p data-testid="filter-result">Showing {String(rows.length)} of {String(step === undefined ? products.length : libraryCounts[step.id])} in {step === undefined ? 'All products' : step.title}. Filters: {filterWords}.</p>}
-          {filtersOn && rows.length > 0 && (
-            <CatalogueSetAsideBatch key={`${view}|${vendor}|${term}`} label="the filtered products" products={rows} onDone={reload} />
+          {filtersOn && (rows.length > 0 || batchResult?.key === batchKey) && (
+            <CatalogueSetAsideBatch key={batchKey} label="the filtered products" products={rows} result={batchResult?.key === batchKey ? batchResult.value : null} onResult={(value) => { setBatchResult(value === null ? null : { key: batchKey, value }); }} onDone={reload} />
           )}
           {step === undefined && (
             <ul className={styles.chips} aria-label="Show" data-testid="status-filter">
