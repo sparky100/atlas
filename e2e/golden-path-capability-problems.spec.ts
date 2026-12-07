@@ -65,8 +65,9 @@ test('a system whose support has ended asks for a replacement decision, with no 
   await expect(page.getByRole('heading', { name: 'Legacy Meter' })).toBeVisible();
 
   // Vendor support ended, and nothing says it is being retired, moved off or switched off.
-  await page.getByRole('button', { name: 'Show attributes' }).click();
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  // Edit the system's own attributes - not the supports relationship's.
+  // Both offer an "Edit"; the element header's carries the pencil glyph.
+  await page.getByRole('button', { name: '✎ Edit' }).click();
   await page.getByLabel('Vendor support ends').fill('2020-01-31');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
 
