@@ -25,6 +25,18 @@ The importer is idempotent by name: re-importing updates rather than duplicates.
 
 The tests in `src/capture/demoImports.test.ts` check each file parses cleanly and names only capabilities that exist in its map.
 
+## Pre-change supplier fixture
+
+`pre-change-supplier.import.json` is not a demo organisation. It is the baseline for the change-response P0 test: a supplier that has smart metering and the four legacy settlement agents, and nothing named after the reform. The point is that an analysis run against it cannot match on a label — it has to derive the change.
+
+1. Create a model with **no starter map** (start empty).
+2. Add the two capabilities, copying the exact names and definitions from `content/capability-maps/retail_energy/1.json`:
+   - **Smart Meter Communications (DCC)** — "Using the national smart meter communications network to read and control meters."
+   - **Wholesale Settlement (BSC)** — "Settling the energy used each day with industry under the balancing and settlement code."
+3. Import this file (Capture → JSON), review, and apply.
+
+The result is five systems (DCC Adapter, NHHDC, NHHDA, HHDC, HHDA), four flows, two capabilities, and no reference to the reform anywhere in the model. `src/capture/preChangeFixture.test.ts` keeps it that way, and keeps every capability name one that already exists in the retail map.
+
 ## Roadmap dates
 
 Both files carry `introduced`, `planned_end` and `support_ends_at` (ISO `YYYY-MM-DD`) on top-level systems, so the Roadmap has bars to show: active systems have an introduced year, retiring systems end in 2027–2028 (some lose vendor support earlier), planned systems start in 2027–2028 and retired systems ended in 2025. Dates are illustrative. To add them to an org you already loaded, import the file again into the same model: matched systems are updated by name and the dates are the only changes. `support_ends_at` is for systems only; a module row that sets it is rejected.

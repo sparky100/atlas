@@ -1,0 +1,119 @@
+{
+  "systems": [
+    {
+      "name": "DCC Adapter",
+      "kind": "application",
+      "lifecycle": "active",
+      "criticality": "high",
+      "domain": "it",
+      "hosting_model": "private_cloud",
+      "vendor": "In-house",
+      "business_owner": "Head of Metering",
+      "technical_owner": "Metering Systems Team",
+      "capability": "Smart Meter Communications (DCC)",
+      "fit": "adequate",
+      "description": "Communicates with smart meters through the national smart metering communications network.",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "name": "NHHDC",
+      "kind": "application",
+      "lifecycle": "active",
+      "criticality": "high",
+      "domain": "it",
+      "hosting_model": "saas",
+      "vendor": "Third-party agent",
+      "business_owner": "Head of Metering",
+      "technical_owner": "Settlement Operations",
+      "capability": "Wholesale Settlement (BSC)",
+      "fit": "adequate",
+      "description": "Non-half-hourly data collector: obtains and validates register readings for profiled sites.",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "name": "NHHDA",
+      "kind": "application",
+      "lifecycle": "active",
+      "criticality": "high",
+      "domain": "it",
+      "hosting_model": "saas",
+      "vendor": "Third-party agent",
+      "business_owner": "Head of Metering",
+      "technical_owner": "Settlement Operations",
+      "capability": "Wholesale Settlement (BSC)",
+      "fit": "adequate",
+      "description": "Non-half-hourly data aggregator: aggregates profiled consumption for settlement.",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "name": "HHDC",
+      "kind": "application",
+      "lifecycle": "active",
+      "criticality": "high",
+      "domain": "it",
+      "hosting_model": "saas",
+      "vendor": "Third-party agent",
+      "business_owner": "Head of Metering",
+      "technical_owner": "Settlement Operations",
+      "capability": "Wholesale Settlement (BSC)",
+      "fit": "adequate",
+      "description": "Half-hourly data collector: obtains and validates half-hourly consumption data.",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "name": "HHDA",
+      "kind": "application",
+      "lifecycle": "active",
+      "criticality": "high",
+      "domain": "it",
+      "hosting_model": "saas",
+      "vendor": "Third-party agent",
+      "business_owner": "Head of Metering",
+      "technical_owner": "Settlement Operations",
+      "capability": "Wholesale Settlement (BSC)",
+      "fit": "adequate",
+      "description": "Half-hourly data aggregator: aggregates half-hourly consumption for settlement.",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    }
+  ],
+  "relationships": [
+    {
+      "from": "DCC Adapter",
+      "type": "flows_to",
+      "to": "NHHDC",
+      "description": "sends register readings to",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "from": "DCC Adapter",
+      "type": "flows_to",
+      "to": "HHDC",
+      "description": "sends half-hourly reads to",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "from": "NHHDC",
+      "type": "flows_to",
+      "to": "NHHDA",
+      "description": "sends validated readings to",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    },
+    {
+      "from": "HHDC",
+      "type": "flows_to",
+      "to": "HHDA",
+      "description": "sends half-hourly data to",
+      "quote": "Synthetic pre-change fixture for the change-response test",
+      "confidence": 1
+    }
+  ],
+  "changes": []
+}
