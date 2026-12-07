@@ -161,6 +161,18 @@ test('from a finding: suggestions become editable options on the decision, and t
   await expect(grid.getByRole('link', { name: 'Configure the quoting tool for new homes' })).toHaveCount(0);
   await expect(page.getByText('Suggested by the Designer, edited by').first()).toBeVisible();
   await noOverflow(page);
+
+  // Asking again on the open decision: what is already there is marked, and adding says so.
+  const openDesigner = page.getByTestId('saved-designer');
+  await openDesigner.getByRole('button', { name: 'Suggest options' }).click();
+  await expect(openDesigner.getByTestId('suggestion-card')).toHaveCount(3);
+  await expect(openDesigner.getByTestId('suggestion-already-option')).toContainText('Already an option');
+  await expect(openDesigner.getByTestId('designer-selection')).toContainText('2 suggestions will be added to the comparison');
+  await openDesigner.getByRole('button', { name: 'Add 2 to comparison' }).click();
+  await expect(page.getByTestId('designer-added-notice')).toContainText('Added 2 suggestions to the comparison.');
+  await expect(openDesigner.getByRole('button', { name: /Add \d+ to comparison/ })).toHaveCount(0);
+  await expect(openDesigner.getByTestId('designer-selection')).toContainText('Every suggestion is already an option');
+  await noOverflow(page);
 });
 
 test('from a project: the brief is visible and editable, a failed run keeps it, a rerun keeps earlier suggestions, and an unfinished draft survives a refresh', async ({ page }) => {

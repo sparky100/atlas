@@ -62,18 +62,34 @@ export function withoutCoveredStartingPoints(startingPoints: readonly OptionSugg
 
 interface ExistingOption { title: string; approach: OptionApproach | null }
 
+/**
+ * The index of the option that already stands for this idea, or -1: same
+ * title, or (Buy and Build are one idea each) any option of that approach.
+ * A Designer's "Use <product>" (approach `use`) is only the same idea when
+ * the name matches, so a specific product is never hidden by a generic Buy.
+ */
+function indexOfExistingIdea(idea: { title: string; approach?: OptionApproach | null }, existing: readonly ExistingOption[]): number {
+  const title = idea.title.trim().toLowerCase();
+  const sameTitle = existing.findIndex((o) => o.title.trim().toLowerCase() === title);
+  if (sameTitle !== -1) return sameTitle;
+  if (idea.approach !== 'buy' && idea.approach !== 'build') return -1;
+  return existing.findIndex((o) => o.approach === idea.approach || (idea.approach === 'buy' && o.approach === 'use'));
+}
+
+/** True when an option (a starting point or a Designer suggestion) is already in the comparison. */
+export function sameIdeaAsExisting(idea: { title: string; approach?: OptionApproach | null }, existing: readonly ExistingOption[]): boolean {
+  return indexOfExistingIdea(idea, existing) !== -1;
+}
+
 /** True when a starting point is already an option: same title, or (Buy and Build are one idea each) any option of that approach. */
 export function isExistingOption(sp: OptionSuggestion, existing: readonly ExistingOption[]): boolean {
-  return findExistingOption(sp, existing) !== undefined;
+  return sameIdeaAsExisting(sp, existing);
 }
 
 /** The option that stands for this starting point, if there is one (what Undo takes out). */
-export function findExistingOption<T extends ExistingOption>(sp: OptionSuggestion, existing: readonly T[]): T | undefined {
-  const title = sp.title.trim().toLowerCase();
-  const sameTitle = existing.find((o) => o.title.trim().toLowerCase() === title);
-  if (sameTitle !== undefined) return sameTitle;
-  if (sp.approach !== 'buy' && sp.approach !== 'build') return undefined;
-  return existing.find((o) => o.approach === sp.approach || (sp.approach === 'buy' && o.approach === 'use'));
+export function findExistingOption<T extends ExistingOption>(sp: { title: string; approach?: OptionApproach | null }, existing: readonly T[]): T | undefined {
+  const index = indexOfExistingIdea(sp, existing);
+  return index === -1 ? undefined : existing[index];
 }
 
 /** Kept for callers that only want the starting points not yet an option. */

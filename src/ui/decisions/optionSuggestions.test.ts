@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findExistingOption, suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
+import { findExistingOption, sameIdeaAsExisting, suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
 import type { EstateSupporter } from './estateUncertainty';
 
 const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null, ...over });
@@ -94,5 +94,28 @@ describe('findExistingOption', () => {
 
   it('does not match a different idea with a different name', () => {
     expect(findExistingOption(build, [{ id: 'o4', title: 'Extend CRM to cover this', approach: 'configure' }])).toBeUndefined();
+  });
+});
+
+describe('sameIdeaAsExisting', () => {
+  const existing = [
+    { title: 'Buy a product', approach: 'buy' as const },
+    { title: 'Extend CRM to cover this', approach: 'configure' as const },
+    { title: 'Use Acme', approach: 'use' as const },
+  ];
+  it('matches the same title whatever the kind', () => {
+    expect(sameIdeaAsExisting({ title: '  extend crm TO COVER THIS ', approach: null }, existing)).toBe(true);
+  });
+  it('treats a generic Buy suggestion as covered by the Buy idea', () => {
+    expect(sameIdeaAsExisting({ title: 'Replace with a product', approach: 'buy' }, existing)).toBe(true);
+  });
+  it('treats a generic Buy as covered by a specific product already in the comparison', () => {
+    expect(sameIdeaAsExisting({ title: 'Buy or adopt a new product', approach: 'buy' }, [{ title: 'Use Acme', approach: 'use' }])).toBe(true);
+  });
+  it('lets a specific product be a new option even when a generic Buy is in the comparison', () => {
+    expect(sameIdeaAsExisting({ title: 'Use Salesforce', approach: 'use' }, existing)).toBe(false);
+  });
+  it('does not match a different Configure with a different name', () => {
+    expect(sameIdeaAsExisting({ title: 'Configure CRM for claims', approach: 'configure' }, existing)).toBe(false);
   });
 });

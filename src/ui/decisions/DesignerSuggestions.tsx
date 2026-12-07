@@ -22,6 +22,7 @@ import { designerTrialLine } from './designerRequest';
 import { useDesignerTrial } from './useDesignerTrial';
 import { clockNow, loadPending, pendingKey, savePending, type PendingOption } from './pendingOptions';
 import { suggestedApproach, type ModelElementName } from './productInModel';
+import { sameIdeaAsExisting } from './optionSuggestions';
 import formStyles from './DecisionsView.module.css';
 import styles from './DesignerSuggestions.module.css';
 
@@ -52,6 +53,14 @@ export interface DesignerSuggestionsProps {
   brief: string;
   /** Names this form's held draft, so a refresh or a return finds it again. */
   scope: string;
+  /**
+   * `start`: the decision has not started, so suggestions are carried in when
+   * it starts. `add`: the decision is open, so a suggestion is saved to the
+   * comparison at once.
+   */
+  mode?: 'start' | 'add';
+  /** The options already in the comparison: a suggestion that repeats one is not offered again. */
+  existing?: readonly { title: string; approach: OptionApproach | null }[];
   onChange: (selection: SuggestionSelection) => void;
 }
 
@@ -109,7 +118,7 @@ function productSuggestion(product: DesignerCatalogueProduct, draftedAt: string,
  * Unsaved suggestions are held in this browser for 24 hours, so a refresh or
  * a visit to another page does not lose them.
  */
-export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, scope, onChange }: DesignerSuggestionsProps) {
+export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, scope, mode = 'start', existing, onChange }: DesignerSuggestionsProps) {
   const modelElements = useModelElementNames(modelId);
   // What a run cost is the organisation owner's business, not every contributor's (Simon, 2026-11-20).
   const trial = useDesignerTrial(orgId, 'panel');
@@ -130,6 +139,8 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
 
   const all = [...cards, ...earlier];
   const included = all.filter((c) => c.included && c.title.trim() !== '' && c.summary.trim() !== '');
+  const alreadyOption = (card: SuggestionCard): boolean => existing !== undefined && sameIdeaAsExisting({ title: card.title, approach: card.approach ?? null }, existing);
+  const addable = included.filter((card) => !alreadyOption(card));
   // Only a product-specific option counts as "already an option"; the
   // replacement card that carries the same refs is not itself a product choice.
   const usedCatalogueRefs = new Set(all.filter((card) => /^use\s/i.test(card.title)).flatMap((card) => card.catalogueRefs.map(catalogueRefKeyOf)));
@@ -240,14 +251,19 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
 
   function renderCard(c: SuggestionCard) {
     const edited = isEdited(c);
+    const covered = alreadyOption(c);
     return (
       <li key={c.id} className={[styles.card, c.included ? undefined : styles.cardLeftOut].filter(Boolean).join(' ')} data-testid="suggestion-card">
         <div className={styles.cardHead}>
           <Chip tone="info">{edited ? 'Suggested by the Designer, edited by you' : 'Suggested by the Designer'}</Chip>
-          <label className={styles.include}>
-            <input type="checkbox" checked={c.included} onChange={(e) => { update(c.id, { included: e.target.checked }); }} />
-            <Text as="span" size="sm">{c.included ? 'Include' : 'Left out'}</Text>
-          </label>
+          {covered ? (
+            <span data-testid="suggestion-already-option"><Chip tone="neutral">Already an option</Chip></span>
+          ) : (
+            <label className={styles.include}>
+              <input type="checkbox" checked={c.included} onChange={(e) => { update(c.id, { included: e.target.checked }); }} />
+              <Text as="span" size="sm">{c.included ? 'Include' : 'Left out'}</Text>
+            </label>
+          )}
         </div>
         <input className={formStyles.input} type="text" aria-label="Option title" maxLength={DESIGNER_TITLE_MAX} value={c.title} onChange={(e) => { update(c.id, { title: e.target.value }); }} />
         <textarea className={formStyles.textarea} aria-label="What this option is" maxLength={DESIGNER_SUMMARY_MAX} value={c.summary} onChange={(e) => { update(c.id, { summary: e.target.value }); }} />
@@ -337,7 +353,9 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
             ? 'Write what the options need to solve above, then ask for suggestions.'
             : tooLong
               ? `Shorten what you have written to ${String(DESIGNER_MAX_FINDING_CHARS)} characters or fewer to ask for suggestions (it is ${String(briefText.length)} now).`
-              : 'The Designer reads what you have written above and what Atlas holds, and suggests a short set of options. They are drafts for you to edit. Nothing is saved until you start the decision, and staying as we are is always added for you.'}
+              : mode === 'add'
+                ? 'The Designer reads what you have written above and what Atlas holds, and suggests a short set of options. They are drafts for you to edit. Adding one saves it to the comparison at once; suggestions already there are marked "Already an option".'
+                : 'The Designer reads what you have written above and what Atlas holds, and suggests a short set of options. They are drafts for you to edit. Nothing is saved until you start the decision, and staying as we are is always added for you.'}
         </Text>
       )}
       {state === 'stopped' && <div role="status"><Text as="p" size="sm">Stopped. Nothing was added. The AI service may still finish on its side.</Text></div>}
@@ -384,9 +402,19 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
       )}
       {all.length > 0 && (
         <div data-testid="designer-selection">
-        <Text as="p" size="sm">
-          {included.length === 0 ? 'No suggestions are included. The decision will start with only staying as we are.' : `${String(included.length)} ${included.length === 1 ? 'suggestion' : 'suggestions'} will be added as options when you start the decision. They stay editable there.`}
-        </Text>
+          {mode === 'add' ? (
+            <Text as="p" size="sm">
+              {included.length === 0
+                ? 'No suggestions are included. The comparison keeps what it has.'
+                : addable.length === 0
+                  ? 'Every suggestion is already an option in the comparison.'
+                  : `${String(addable.length)} ${addable.length === 1 ? 'suggestion' : 'suggestions'} will be added to the comparison. They stay editable there.`}
+            </Text>
+          ) : (
+            <Text as="p" size="sm">
+              {included.length === 0 ? 'No suggestions are included. The decision will start with only staying as we are.' : `${String(included.length)} ${included.length === 1 ? 'suggestion' : 'suggestions'} will be added as options when you start the decision. They stay editable there.`}
+            </Text>
+          )}
         </div>
       )}
     </div>
