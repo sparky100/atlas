@@ -1,11 +1,12 @@
-/* Two or more columns on a wide card, one on a phone; text areas, pickers and the button take the full row. */
+/* A centred data-entry column on a wide card; text areas, pickers and the button take the full row. */
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
   gap: var(--space-3);
   align-items: start;
   margin-top: var(--space-3);
-  max-width: 1100px;
+  margin-inline: auto;
+  max-width: 840px;
 }
 
 .form > * {
