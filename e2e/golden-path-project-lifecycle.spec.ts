@@ -47,6 +47,9 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByRole('heading', { name: 'Decisions', exact: true })).toBeVisible();
   await expect(nextStep.getByLabel('Decision title')).toHaveValue('Options for Housing Repairs');
   await nextStep.getByLabel('Decision title').fill('Which system supports repairs?');
+  // Inside a project the decision is about the project's scope, so it does not ask which capabilities it concerns again.
+  await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Housing Repairs');
+  await expect(nextStep.getByText('Which capabilities does this concern?')).toHaveCount(0);
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
   // The starting points are offered on the start form too, as Add to comparison buttons; none is pressed, so none is added.
