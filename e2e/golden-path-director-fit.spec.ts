@@ -4,8 +4,9 @@
  * confirm the tile is flagged with its own "poor fit" pill — independent
  * of the tile's own exposure tone, which stays `ok` throughout (the
  * system is `active`, never retiring) — follow the pill's own link to the
- * affected capability, then start a decision from the tile with that
- * capability as its concern. Click-only from Home, same "no seeding
+ * affected capability, then start a project from the tile - the decision
+ * follows inside it, since one action per problem is the project (#836).
+ * Click-only from Home, same "no seeding
  * beyond org and user" S2 rule every other `golden-path-*.spec.ts`
  * follows.
  */
@@ -27,7 +28,7 @@ async function switchToDirectorView(page: Page): Promise<void> {
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
-test('rate a primary supporter a poor fit; the Director door flags the capability with its own pill, links to it, and starts a decision naming it as the concern', async ({ page }) => {
+test('rate a primary supporter a poor fit; the Director door flags the capability with its own pill, links to it, and starts a project for it', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'directorfit');
 
   await addCapability(page, 'Finance');
@@ -59,12 +60,12 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   // The tile's own actions sit inside the card, right under its content —
   // not trailing below it after a gap (the 390px layout bug, where the
   // tile reserved room for them outside its frame).
-  const startDecision = page.getByRole('link', { name: 'Start a decision →' });
+  const startProject = page.getByRole('link', { name: /^Start a project/ }).first();
   const pillBox = await fitPill.boundingBox();
-  const actionBox = await startDecision.boundingBox();
-  if (!pillBox || !actionBox) throw new Error('fit pill or Start a decision link has no box');
+  const actionBox = await startProject.boundingBox();
+  if (!pillBox || !actionBox) throw new Error('fit pill or Start a project link has no box');
   // Between the pill and the actions sit the tile's fit ratings and its "in hand" line, so the gap is a few lines, not a dead zone: the actions must sit inside the tile's own wrapper (tile actions' parent), close to the pill.
-  const wrapperBox = await startDecision.locator('xpath=../..').boundingBox();
+  const wrapperBox = await startProject.locator('xpath=../..').boundingBox();
   if (!wrapperBox) throw new Error('tile wrapper has no box');
   expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(wrapperBox.y + wrapperBox.height + 1);
   expect(pillBox.y).toBeGreaterThanOrEqual(wrapperBox.y - 1);
@@ -76,16 +77,24 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   await financeLink.click();
   await expect(page.getByRole('heading', { name: 'Finance' })).toBeVisible();
 
-  // Back on the Director door, start a decision from the flagged tile —
-  // Finance (the poor-fit capability) is the concern, not the tile's own
-  // top-level capability (here, the same element, but named individually).
+  // Back on the Director door, the tile's one action starts a project.
+  // Finance (the poor-fit capability) is its scope; the decision is started
+  // from the project's own next step, with the same scope inherited.
   await goToModelHome(page);
   await switchToDirectorView(page);
-  await page.getByRole('link', { name: 'Start a decision →' }).click();
-  await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
-  await expect(page.getByText('Finance', { exact: false }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Start decision' }).click();
-  await expect(page.getByText('Finance', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: /^Start a project/ }).first().click();
+  await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await expect(page.getByLabel('Project title')).toHaveValue('Improve Finance');
+  await expect(page.getByRole('button', { name: 'Remove Finance' })).toBeVisible();
+  await page.getByLabel('Architect').selectOption({ index: 1 });
+  await page.getByRole('button', { name: 'Start project' }).click();
+  await expect(page.getByRole('heading', { name: 'Improve Finance', level: 1 })).toBeVisible();
+
+  const nextStep = page.getByTestId('start-project-decision');
+  await nextStep.getByLabel('Decision title').fill('How should we improve Finance?');
+  await nextStep.getByRole('button', { name: 'Start decision' }).click();
+  await expect(page.getByRole('heading', { name: 'How should we improve Finance?' })).toBeVisible();
+  await expect(page.getByText('Finance', { exact: true }).first()).toBeVisible();
 });
 
 test('an adequate fit is a weakness on Overview, named as adequate, and is not repeated on My work', async ({ page }) => {
