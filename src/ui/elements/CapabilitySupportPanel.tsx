@@ -6,6 +6,7 @@ import { CollapsibleSection } from '../components/CollapsibleSection/Collapsible
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { SystemFacts } from '../decisions/DecisionContextPanel';
+import { otherSupporterWord } from '../decisions/whereThingsStand';
 import { usePictureToggle, useWhereThingsStand } from '../decisions/useWhereThingsStand';
 import { ProjectDiagram } from '../projects/ProjectDiagram';
 import styles from '../decisions/DecisionContextPanel.module.css';
@@ -31,7 +32,7 @@ export function CapabilitySupportPanel({ modelId, mainHeadCommitId, capability, 
   const now = new Date();
   const entry = data?.capabilities.find((c) => c.id === capability.id);
   const picture = data?.diagram.find((d) => d.id === capability.id);
-  const meta = entry === undefined ? undefined : `(${String(entry.systems.length)})`;
+  const meta = entry === undefined ? undefined : `(${String(entry.systems.length)} active today)`;
 
   let body: ReactNode;
   if (isError) {
@@ -43,7 +44,7 @@ export function CapabilitySupportPanel({ modelId, mainHeadCommitId, capability, 
     );
   } else if (isPending || !data || entry === undefined) {
     body = <Text as="p" tone="muted">Reading the live model…</Text>;
-  } else if (entry.systems.length === 0) {
+  } else if (entry.systems.length === 0 && entry.otherSupporters.length === 0) {
     body = (
       <>
         <div data-testid="support-gap">
@@ -53,6 +54,14 @@ export function CapabilitySupportPanel({ modelId, mainHeadCommitId, capability, 
         </div>
         <Text as="p" size="sm" tone="muted">Add the system that meets this need, or start a project to find one.</Text>
         {canAdd && <div><a href="#relationships">Add a supporting system under Relationships</a></div>}
+      </>
+    );
+  } else if (entry.systems.length === 0) {
+    body = (
+      <>
+        <Text as="p">No active supporting system today.</Text>
+        <Text as="p" size="sm" tone="muted">{entry.otherSupporters.map(otherSupporterWord).join('; ')}.</Text>
+        {canAdd && <div><a href="#relationships">Add another supporting system under Relationships</a></div>}
       </>
     );
   } else {
@@ -72,6 +81,9 @@ export function CapabilitySupportPanel({ modelId, mainHeadCommitId, capability, 
           />
         )}
         {entry.systems.filter((s) => s.inScope).map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} />)}
+        {entry.otherSupporters.length > 0 && (
+          <Text as="p" size="sm" tone="muted">Also recorded: {entry.otherSupporters.map(otherSupporterWord).join('; ')}.</Text>
+        )}
         <Text as="p" size="sm" tone="muted">Atlas cannot see capacity or data fit. A person should confirm before relying on this.</Text>
       </>
     );

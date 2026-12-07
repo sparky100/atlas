@@ -44,8 +44,19 @@ function monthYear(iso: string): string {
  * "<System> is a weak fit for <Capability>. Fix this?"), with the missing reason as a detail rather than the headline.
  * Other callers (the decision's "Where things stand") leave it out and keep the plain sentence.
  */
-export function capabilityProblems(args: { supporters: readonly CapabilitySupporter[]; missingFactsText: string; capabilityName?: string }): CapabilityProblem[] {
+export function capabilityProblems(args: {
+  supporters: readonly CapabilitySupporter[];
+  /**
+   * How many supporters are recorded in total, including planned or ended ones.
+   * Defaults to `supporters.length` for callers that already pass every recorded link.
+   * A capability with a planned supporter is not unsupported; it has no active support today.
+   */
+  recordedSupporters?: number;
+  missingFactsText: string;
+  capabilityName?: string;
+}): CapabilityProblem[] {
   const { supporters, missingFactsText, capabilityName } = args;
+  const recordedSupporters = args.recordedSupporters ?? supporters.length;
   const problems: CapabilityProblem[] = [];
   // An unsupported system comes first: it is the fact a person cannot fix by rating or documenting, and it decides the next step.
   for (const s of supporters) {
@@ -71,7 +82,7 @@ export function capabilityProblems(args: { supporters: readonly CapabilitySuppor
       systemName: s.name,
     });
   }
-  if (supporters.length === 0) {
+  if (supporters.length === 0 && recordedSupporters === 0) {
     problems.push({ kind: 'no-supporter', text: capabilityName !== undefined ? `No system supports ${capabilityName}. Fix this?` : 'No system is recorded as supporting this capability.', reason: null, systemId: null, systemName: null });
   }
   for (const s of supporters) {

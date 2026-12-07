@@ -12,7 +12,7 @@ import { ProjectDiagram } from '../projects/ProjectDiagram';
 import { openWorkKindWord, openWorkStatusLabel, withoutShownWork } from './openWorkTouching';
 import { useOpenWork, type WorkState } from './useOpenWork';
 import { usePictureToggle, useWhereThingsStand } from './useWhereThingsStand';
-import { fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
+import { fitWord, otherSupporterWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
 import styles from './DecisionContextPanel.module.css';
 
 export interface DecisionContextPanelProps {
@@ -107,7 +107,16 @@ function CapabilityBlock({ capability, base, now, showOthers, workOf, goalsServe
         <Row label="Problems recorded" missing={capability.problems.length === 0}>
           {capability.problems.length === 0 ? 'None recorded' : capability.problems.map((p) => <div key={`${p.kind}:${p.systemId ?? ''}`}>{p.text}{p.reason !== null ? ` “${p.reason}”` : ''}</div>)}
         </Row>
-        <Row label="Supported by" missing={shown.length === 0}>{shown.length === 0 ? 'No system recorded' : shown.map((s) => s.name).join(', ')}</Row>
+        <Row label="Supported by" missing={shown.length === 0 && capability.otherSupporters.length === 0}>
+          {shown.length > 0
+            ? shown.map((s) => s.name).join(', ')
+            : capability.otherSupporters.length > 0
+              ? `No active system today; ${capability.otherSupporters.map(otherSupporterWord).join('; ')}`
+              : 'No system recorded'}
+        </Row>
+        {capability.otherSupporters.length > 0 && shown.length > 0 && (
+          <Row label="Planned or ended">{capability.otherSupporters.map(otherSupporterWord).join('; ')}</Row>
+        )}
         <Row label="Goals served" missing={goalsServed !== null && goalsServed.length === 0}>
           {goalsServed === null ? 'Checking…' : goalsServed.length === 0 ? 'No goal is linked to this capability' : goalsServed.join('; ')}
         </Row>

@@ -31,6 +31,8 @@ export interface JourneyCapability {
   name: string;
   /** Names of systems we run today that support this capability. */
   supporters: readonly string[];
+  /** Names of recorded supporters that are not active today (planned or ended). */
+  plannedSupporters: readonly string[];
 }
 
 export interface ProjectData {
@@ -163,13 +165,20 @@ export function useProject(modelId: UUID, projectId: UUID): UseProjectResult {
           const supporters = supporterIds.length > 0 ? await getElementsByIds(supabase, main.head_commit_id, supporterIds) : new Map<UUID, ElementsHeadRow>();
           const now = new Date();
           for (const capability of scopeCapabilities) {
-            const names = edges
+            const recorded = edges
               .filter((e) => e.to_element_id === capability.element_id)
               .flatMap((e) => {
                 const supporter = supporters.get(e.from_element_id);
-                return supporter && lifecycleStateOf(supporter, supporters, now) === 'active' ? [supporter.name] : [];
+                return supporter === undefined ? [] : [supporter];
               });
-            journeyCapabilities.push({ id: capability.element_id, name: capability.name, supporters: [...new Set(names)].sort() });
+            const active = recorded.filter((s) => lifecycleStateOf(s, supporters, now) === 'active').map((s) => s.name);
+            const notToday = recorded.filter((s) => lifecycleStateOf(s, supporters, now) !== 'active').map((s) => s.name);
+            journeyCapabilities.push({
+              id: capability.element_id,
+              name: capability.name,
+              supporters: [...new Set(active)].sort(),
+              plannedSupporters: [...new Set(notToday)].sort(),
+            });
           }
         }
         if (isCancelled()) return;

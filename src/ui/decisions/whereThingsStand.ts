@@ -14,7 +14,7 @@ import { isSystemLike } from '../../contracts/elementKinds';
 import { monthsUntil, STALE_AFTER_MONTHS } from '../../contracts/thresholds';
 import type { Head } from '../../engine/deltas';
 import { attributesRecord } from '../../engine/elementRead/attributesRecord';
-import { edgesInForce, fitForPurposeOf, lifecycleStateOf, plannedEndOf } from '../../engine/elementRead/fitAndExposure';
+import { edgesInForce, fitForPurposeOf, introducedOf, lifecycleStateOf, plannedEndOf } from '../../engine/elementRead/fitAndExposure';
 import { FIT_FOR_PURPOSE_ORDER } from '../../engine/elementRead/fitForPurpose';
 import { ownersByRole } from '../../engine/elementRead/ownersByRole';
 import { moduleDisplayNameFromMap } from '../elements/moduleDisplayName';
@@ -41,12 +41,24 @@ export interface StandSystem {
   check: boolean;
 }
 
+/** A supporter that is recorded but not active today. Kept apart from `systems` so "today" stays honest. */
+export interface OtherSupporter {
+  id: UUID;
+  name: string;
+  state: 'planned' | 'retired';
+  /** When it is planned to start (planned) or when it ended (retired), when recorded. */
+  from: Date | null;
+  to: Date | null;
+}
+
 export interface StandCapability {
   id: UUID;
   name: string;
   problems: CapabilityProblem[];
   owners: string[];
+  /** Active today only. See `otherSupporters` for recorded but not yet or no longer active. */
   systems: StandSystem[];
+  otherSupporters: OtherSupporter[];
   notRecorded: string[];
 }
 
@@ -70,6 +82,12 @@ function monthYear(date: Date): string {
 }
 export { monthYear as standMonthYear };
 
+/** Plain words for a recorded supporter that is not active today, shared by every surface that shows it. */
+export function otherSupporterWord(o: OtherSupporter): string {
+  if (o.state === 'planned') return o.from === null ? `${o.name} is planned` : `${o.name} is planned from ${monthYear(o.from)}`;
+  return o.to === null ? `${o.name} has ended` : `${o.name} ended in ${monthYear(o.to)}`;
+}
+
 /** The words drawn under a system's name in the picture; `null` when nothing needs saying. */
 export function systemNote(s: Pick<StandSystem, 'fit' | 'plannedEnd'>, now: Date): string | null {
   const parts: string[] = [];
@@ -87,6 +105,8 @@ export function buildWhereThingsStand(head: Head, concernIds: readonly UUID[], n
   const { elementsById } = view;
   const edges = edgesInForce(view.edges, elementsById, now);
   const supportsEdges = edges.filter((e) => e.relationship_type === 'supports');
+  /** Recorded links, whatever the system's lifecycle: the source of "recorded but not active today". */
+  const allSupportsEdges = view.edges.filter((e) => e.relationship_type === 'supports');
   const ownsEdges = edges.filter((e) => e.relationship_type === 'owns');
 
   const concerned = concernIds.flatMap((id) => { const e = elementsById.get(id); return e ? [e] : []; });
@@ -97,7 +117,7 @@ export function buildWhereThingsStand(head: Head, concernIds: readonly UUID[], n
   const systemsWithoutCapability: { id: UUID; name: string }[] = [];
   for (const named of namedSystemRows) {
     const id = named.element_id;
-    const supported = supportsEdges.filter((e) => e.from_element_id === id && elementsById.get(e.to_element_id)?.element_type === 'capability');
+    const supported = allSupportsEdges.filter((e) => e.from_element_id === id && elementsById.get(e.to_element_id)?.element_type === 'capability');
     if (supported.length === 0) systemsWithoutCapability.push({ id, name: moduleDisplayNameFromMap(named, elementsById) });
     for (const e of supported) capabilityIds.add(e.to_element_id);
   }
@@ -114,10 +134,22 @@ export function buildWhereThingsStand(head: Head, concernIds: readonly UUID[], n
     const capability = elementsById.get(capabilityId);
     if (capability === undefined) continue;
     const links = supportsEdges.filter((e) => e.to_element_id === capabilityId);
-    const supporterRows = [...new Set(links.map((e) => e.from_element_id))].flatMap((id) => {
+    const recordedLinks = allSupportsEdges.filter((e) => e.to_element_id === capabilityId);
+    const recordedSupporterRows = [...new Set(recordedLinks.map((e) => e.from_element_id))].flatMap((id) => {
       const s = elementsById.get(id);
-      return s !== undefined && isSystemLike(s) && lifecycleStateOf(s, elementsById, now) === 'active' ? [s] : [];
+      return s !== undefined && isSystemLike(s) ? [s] : [];
     });
+    const supporterRows = recordedSupporterRows.filter((s) => lifecycleStateOf(s, elementsById, now) === 'active');
+    const otherSupporters: OtherSupporter[] = recordedSupporterRows
+      .filter((s) => lifecycleStateOf(s, elementsById, now) !== 'active')
+      .map((s): OtherSupporter => ({
+        id: s.element_id,
+        name: moduleDisplayNameFromMap(s, elementsById),
+        state: lifecycleStateOf(s, elementsById, now) === 'planned' ? 'planned' : 'retired',
+        from: introducedOf(s),
+        to: plannedEndOf(s),
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
     const anyNamed = supporterRows.some((s) => namedSystems.has(s.element_id));
     const scope = new Set(supporterRows.filter((s) => !anyNamed || namedSystems.has(s.element_id)).map((s) => s.element_id));
     scopeByCapability.set(capabilityId, scope);
@@ -155,9 +187,14 @@ export function buildWhereThingsStand(head: Head, concernIds: readonly UUID[], n
     capabilities.push({
       id: capabilityId,
       name: capability.name,
-      problems: capabilityProblems({ supporters: systems.filter((s) => s.inScope).map((s) => ({ systemId: s.id, name: s.name, fit: s.fit, note: s.fitNote })), missingFactsText: '' }),
+      problems: capabilityProblems({
+        supporters: systems.filter((s) => s.inScope).map((s) => ({ systemId: s.id, name: s.name, fit: s.fit, note: s.fitNote })),
+        recordedSupporters: recordedSupporterRows.length,
+        missingFactsText: '',
+      }),
       owners,
       systems,
+      otherSupporters,
       notRecorded: owners.length === 0 ? ['owner'] : [],
     });
   }
