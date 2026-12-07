@@ -25,7 +25,7 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
   if (found.unavailable) {
     return (
       <Text as="p" size="sm" tone="muted">
-        Could not look for matching capabilities just now. Search for one by name below.
+        Could not look for matching capabilities just now. Search for one by name above.
       </Text>
     );
   }
@@ -35,7 +35,7 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
     return (
       <div data-testid="problem-no-match">
         <Text as="p" size="sm" tone="muted">
-          No capability in the model matches those words. Search for one by name below, or add it later.
+          No capability in the model matches those words. Search for one by name above, or add it later.
         </Text>
       </div>
     );
@@ -44,7 +44,7 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
   return (
     <div data-testid="problem-capabilities">
       <Text as="p" size="sm">
-        Which capabilities does this concern?
+        Suggested capabilities
       </Text>
       <ul className={styles.list}>
         {offered.slice(0, MAX_SUGGESTIONS).map((m) => (
@@ -67,7 +67,7 @@ export function ProblemCapabilitySuggestions({ found, selectedIds, onAdd }: Prob
         ))}
       </ul>
       <Text as="p" size="xs" tone="muted" className={styles.note}>
-        Suggested from what you wrote. Search for another capability below.
+        Matched from what you wrote. Search above for another capability.
       </Text>
     </div>
   );

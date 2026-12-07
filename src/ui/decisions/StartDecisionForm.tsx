@@ -123,6 +123,22 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       });
   };
 
+  // The scope control comes before the suggested capabilities: the selected
+  // scope is what the person is building, and the suggestions only help fill it.
+  const linkPicker = main?.head_commit_id ? (
+    <DecisionLinkPicker
+      commitId={main.head_commit_id}
+      modelId={modelId}
+      selected={links}
+      onAdd={(elementId, name) => {
+        setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
+      }}
+      onRemove={(elementId) => {
+        setLinks((prev) => prev.filter((l) => l.elementId !== elementId));
+      }}
+    />
+  ) : null;
+
   return (
     <form
       className={styles.form}
@@ -158,6 +174,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           }}
         />
       </label>
+      {prefill.projectId === undefined && linkPicker}
       {prefill.projectId === undefined ? (
         <ProblemCapabilitySuggestions
           found={found}
@@ -231,19 +248,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           </Text>
         </div>
       )}
-      {main?.head_commit_id && (
-        <DecisionLinkPicker
-          commitId={main.head_commit_id}
-          modelId={modelId}
-          selected={links}
-          onAdd={(elementId, name) => {
-            setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
-          }}
-          onRemove={(elementId) => {
-            setLinks((prev) => prev.filter((l) => l.elementId !== elementId));
-          }}
-        />
-      )}
+      {prefill.projectId !== undefined && linkPicker}
       <details className={styles.moreDetails} data-testid="start-decision-more-details">
         <summary>More details</summary>
         <div className={styles.detailsGrid}>

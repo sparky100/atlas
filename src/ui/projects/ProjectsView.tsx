@@ -140,6 +140,20 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                 setPurpose(e.target.value);
               }}
             />
+            {main?.head_commit_id && (
+              <DecisionLinkPicker
+                commitId={main.head_commit_id}
+                modelId={modelId}
+                selected={scope}
+                placeholder="Search a capability this project serves (and any systems it touches)…"
+                onAdd={(elementId, name, elementType) => {
+                  setScope((prev) => [...prev, { elementId, name, elementType }]);
+                }}
+                onRemove={(elementId) => {
+                  setScope((prev) => prev.filter((s) => s.elementId !== elementId));
+                }}
+              />
+            )}
             <ProblemCapabilitySuggestions
               found={found}
               selectedIds={new Set(scope.map((s) => s.elementId))}
@@ -226,20 +240,6 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                 />
               </div>
             </div>
-            {main?.head_commit_id && (
-              <DecisionLinkPicker
-                commitId={main.head_commit_id}
-                modelId={modelId}
-                selected={scope}
-                placeholder="Search a capability this project serves (and any systems it touches)…"
-                onAdd={(elementId, name, elementType) => {
-                  setScope((prev) => [...prev, { elementId, name, elementType }]);
-                }}
-                onRemove={(elementId) => {
-                  setScope((prev) => prev.filter((s) => s.elementId !== elementId));
-                }}
-              />
-            )}
             {supportNotices.map((text) => (
               <Text key={text} as="p" size="sm" tone="muted">
                 {text}
