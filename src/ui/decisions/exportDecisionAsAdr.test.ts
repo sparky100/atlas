@@ -67,7 +67,7 @@ describe('exportDecisionAsAdrMarkdown', () => {
       whatChangesRows: [{ id: 'ledger:outcome', groupLabel: 'Ledger', rowLabel: 'Outcome', main: { display: 'unchanged', changed: false }, options: new Map([[branch.id, { display: 'retired', changed: true }]]), anyChanged: true }],
       reasons: null,
     });
-    expect(markdown).toBe('# ADR: Replace Ledger Service?\n\n**Status:** Proposed\n**Result:** Not yet decided\n**Owner:** Alice\n\n## Outcome we want\n\nNo outcome recorded yet.\n\n## Context\n\nLedger Service needs a real replacement plan.\n\n## Concerns\n\n- Ledger (system)\n\n## Options considered\n\n- Exploring: Option A — draft\n  - About: A replacement.\n  - Effort: Acceptable\n\n## What changes (evidence)\n\n- **Ledger — Outcome** — Current (main): unchanged; Exploring: Option A: retired\n\n## Decision\n\nNot yet decided.\n');
+    expect(markdown).toBe('# ADR: Replace Ledger Service?\n\n**Status:** Proposed\n**Result:** Not yet decided\n**Owner:** Alice\n\n## Outcome we want\n\nNo outcome recorded yet.\n\n## Context\n\nLedger Service needs a real replacement plan.\n\n## Scope\n\n- Ledger (system)\n\n## Options considered\n\n- Exploring: Option A — draft\n  - About: A replacement.\n  - Effort: Acceptable\n\n## What changes (evidence)\n\n- **Ledger — Outcome** — Current (main): unchanged; Exploring: Option A: retired\n\n## Decision\n\nNot yet decided.\n');
   });
   it('records the stay-as-we-are baseline only when something was written', () => {
     const base = { ownerName: 'Alice', concerns: [], options: [], whatChangesRows: [], reasons: null };
@@ -87,7 +87,7 @@ describe('exportDecisionAsAdrMarkdown', () => {
     expect(markdown).toContain('**Owner:** Alice');
     expect(markdown).toContain('Ledger Service needs a real replacement plan.');
     expect(markdown).not.toContain('## Options considered');
-    expect(markdown).not.toContain('## Concerns');
+    expect(markdown).not.toContain('## Scope');
     expect(markdown).not.toContain('## What changes');
     expect(markdown).toContain('Not yet decided.');
   });
@@ -121,7 +121,7 @@ describe('exportDecisionAsAdrMarkdown', () => {
       whatChangesRows: [],
       reasons: null,
     });
-    expect(markdown).toContain('## Concerns');
+    expect(markdown).toContain('## Scope');
     expect(markdown).toContain('- Outage Management (capability)');
     expect(markdown).toContain('- PM (system)');
   });

@@ -55,9 +55,9 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   const decisionTitle = `Should we drop the A-to-B link? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('The A-to-B integration may no longer be needed.');
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('System A');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('System A');
   await page.getByRole('button', { name: 'System A' }).click();
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('System B');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('System B');
   await page.getByRole('button', { name: 'System B' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

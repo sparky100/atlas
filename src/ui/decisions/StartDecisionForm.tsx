@@ -248,7 +248,9 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       {designerAvailable && designerElementId === undefined && (
         <div data-testid="designer-needs-link">
           <Text as="p" tone="muted" size="sm">
-            To get suggested options, say below what this decision is about (a system or capability).
+            {prefill.projectId === undefined
+              ? 'To get suggested options, add what this decision is about above (a system or capability).'
+              : 'To get suggested options, add the scope on the project page.'}
           </Text>
         </div>
       )}

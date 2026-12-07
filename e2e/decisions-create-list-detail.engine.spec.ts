@@ -58,7 +58,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
   await page.getByLabel('Needed by').fill('2027-06-01');
 
   // Link the seeded system as a "concern" of this decision.
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('Ledger Service');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('Ledger Service');
   await page.getByRole('button', { name: 'Ledger Service' }).click();
   await expect(page.getByText('Ledger Service', { exact: true }).first()).toBeVisible();
 

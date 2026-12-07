@@ -33,7 +33,7 @@ test('replacing a costed system with a costed alternative on an option shows the
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('PM');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('PM');
   await page.getByRole('button', { name: 'PM' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

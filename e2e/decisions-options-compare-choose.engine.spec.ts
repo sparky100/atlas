@@ -65,7 +65,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   const decisionTitle = `Which replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('Ledger Service needs a real replacement plan.');
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('Finance');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('Finance');
   await page.getByRole('button', { name: 'Finance' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

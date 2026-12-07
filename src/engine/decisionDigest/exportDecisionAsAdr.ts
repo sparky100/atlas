@@ -195,7 +195,7 @@ export function exportDecisionAsAdrMarkdown(input: DecisionAdrExportInput): stri
 
   if (concerns.length > 0) {
     lines.push('');
-    lines.push('## Concerns');
+    lines.push('## Scope');
     lines.push('');
     for (const concern of concerns) lines.push(`- ${concern.name} (${concern.typeLabel})`);
   }

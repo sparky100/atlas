@@ -47,7 +47,7 @@ test('a decision concerning a system directly, with an option that removes it fr
   const decisionTitle = `Should we remove PM from the model? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('PM was never real — a data-entry mistake, not a system to retire.');
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('PM');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('PM');
   // The result button's accessible name includes its type-glyph label
   // ("system PM"), matching `DecisionLinkPicker.tsx`'s own render — the same
   // reason the existing `decisions-options-compare-choose.engine.spec.ts`

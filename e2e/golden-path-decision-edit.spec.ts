@@ -19,7 +19,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
   await expect(page.getByRole('heading', { name: 'What to replce BW with' })).toBeVisible();
   await expect(page.getByText('No context recorded.')).toBeVisible();
   // Concerns is open while options are still being added, so the picker is already there.
-  await expect(page.getByPlaceholder(/Add a capability or system this decision concerns/)).toBeVisible();
+  await expect(page.getByPlaceholder(/Add a capability or system to the scope/)).toBeVisible();
 
   // Fix the title, add context and a needed-by date.
   await page.getByRole('button', { name: '✎ Edit decision' }).click();
@@ -33,7 +33,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
   await expect(page.getByRole('button', { name: '✎ Edit decision' })).toBeVisible();
 
   // Add a capability it concerns.
-  await page.getByPlaceholder('Add a capability or system this decision concerns…').fill('Data Gov');
+  await page.getByPlaceholder('Add a capability or system to the scope…').fill('Data Gov');
   await page.getByRole('button', { name: 'Data Governance' }).click();
   await expect(page.getByRole('link', { name: 'Data Governance' }).first()).toBeVisible();
 
@@ -43,7 +43,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
   await page.getByRole('button', { name: 'Confirm cancel' }).click();
   await expect(page.getByText('cancelled', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: '✎ Edit decision' })).toHaveCount(0);
-  await expect(page.getByPlaceholder('Add a capability or system this decision concerns…')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Add a capability or system to the scope…')).toHaveCount(0);
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);
