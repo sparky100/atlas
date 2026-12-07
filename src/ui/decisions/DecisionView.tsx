@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { OutcomeField } from './OutcomeField';
 import { DecisionBenefit } from './DecisionBenefit';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { findExistingOption, withoutCoveredStartingPoints, type OptionSuggestion } from './optionSuggestions';
+import { findExistingOption, sameIdeaAsExisting, withoutCoveredStartingPoints, type OptionSuggestion } from './optionSuggestions';
 import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useStartingPointsFor } from './useStartingPointsFor';
@@ -158,9 +158,10 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const [editRequest, setEditRequest] = useState(0);
   const [secondOpinionRequest, setSecondOpinionRequest] = useState(0);
   const trialStatus = useDesignerTrial(orgId);
-  // "Suggest options" on a started decision that has none yet: the Designer's drafts wait here until the person adds them.
+  // "Suggest options" on a started decision: the Designer's drafts wait here until the person adds them.
   const [savedDesigner, setSavedDesigner] = useState<SuggestionSelection>({ options: [], draftedAt: null, anyEdited: false });
   const [addingDesigner, setAddingDesigner] = useState(false);
+  const [designerAdded, setDesignerAdded] = useState<number | null>(null);
   const { setRef } = useSelectedRef();
   // Lifted up from `DecisionCriteriaGrid.tsx` (decision-side-completion
   // item 6) — the ADR export below needs every option's own ratings too,
@@ -392,6 +393,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // confirmation notice above says what was just added, with Undo.
   const shownStartingPoints = withoutCoveredStartingPoints(savedStartingPoints, savedDesigner.shown ?? []);
   const liveCandidates = options.filter((o) => o.id !== baselineOption?.id);
+  // Suggestions that repeat an option already in the comparison are shown as
+  // "Already an option" (with their evidence) but never counted or added again.
+  const addableDesignerOptions = savedDesigner.options.filter((option) => !sameIdeaAsExisting(option, liveCandidates));
   /** The option a starting point's own title stands for. Only an exact title match can be undone: a hand-added Buy option is never removed by the Buy card. */
   const optionForStartingPoint = (suggestion: OptionSuggestion) => liveCandidates.find((o) => o.title.trim().toLowerCase() === suggestion.title.trim().toLowerCase());
   const startingPointState = (suggestion: OptionSuggestion): StartingPointState => {
@@ -1026,28 +1030,38 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           {canAddOption && userId !== null && firstConcernElementId !== undefined && (
             designerOffered ? (
               <div data-testid="saved-designer">
-                <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} onChange={setSavedDesigner} />
-                {savedDesigner.options.length > 0 && (
+                <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} mode="add" existing={liveCandidates} onChange={(selection) => { setSavedDesigner(selection); setDesignerAdded(null); }} />
+                {designerAdded !== null && (
+                  <div role="status" className={styles.addOptionForm} data-testid="designer-added-notice">
+                    <Text as="span" size="sm">Added {String(designerAdded)} {designerAdded === 1 ? 'suggestion' : 'suggestions'} to the comparison.</Text>
+                    <Button variant="ghost" onClick={() => { setDesignerAdded(null); }}>Dismiss</Button>
+                  </div>
+                )}
+                {addableDesignerOptions.length > 0 && (
                   <Button
                     variant="primary"
                     disabled={addingDesigner}
                     onClick={() => {
                       setAddingDesigner(true);
+                      setDesignerAdded(null);
                       void (async () => {
-                        for (const option of savedDesigner.options) {
+                        let added = 0;
+                        for (const option of addableDesignerOptions) {
                           try {
                             applyCreatedOption(await addSuggestedOption({ decisionId, userId, option }));
+                            added += 1;
                           } catch (e) {
-                            reportError(`Could not add “${option.title}” to the comparison.`, e);
+                            reportError(`Could not add "${option.title}" to the comparison.`, e);
                           }
                         }
                         // What was added is now in the comparison; the held copies are done with.
                         savePending(localStorage, pendingKey(orgId, userId, `designer-decision-${decisionId}`), [], clockNow());
                         setAddingDesigner(false);
+                        if (added > 0) setDesignerAdded(added);
                       })();
                     }}
                   >
-                    {addingDesigner ? 'Adding…' : `Add ${String(savedDesigner.options.length)} to comparison`}
+                    {addingDesigner ? 'Adding…' : `Add ${String(addableDesignerOptions.length)} to comparison`}
                   </Button>
                 )}
               </div>
