@@ -9,7 +9,7 @@ import { CollapsibleSection } from '../components/CollapsibleSection/Collapsible
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { ProjectDiagram } from '../projects/ProjectDiagram';
-import { openWorkKindWord } from './openWorkTouching';
+import { openWorkKindWord, withoutShownWork } from './openWorkTouching';
 import { useOpenWork, type WorkState } from './useOpenWork';
 import { usePictureToggle, useWhereThingsStand } from './useWhereThingsStand';
 import { fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
@@ -40,10 +40,10 @@ function Row({ label, children, missing = false }: { label: string; children: Re
   );
 }
 
-function WorkList({ work, base }: { work: WorkState; base: string }) {
+function WorkList({ work, base, emptyText = 'None found' }: { work: WorkState; base: string; emptyText?: string }) {
   if (work === 'loading') return <>Checking…</>;
   if (work === 'failed') return <>Could not check just now.</>;
-  if (work.length === 0) return <>None found</>;
+  if (work.length === 0) return <>{emptyText}</>;
   const segment = { project: 'projects', decision: 'decisions', change: 'changes' } as const;
   return (
     <>
@@ -56,9 +56,13 @@ function WorkList({ work, base }: { work: WorkState; base: string }) {
   );
 }
 
+/** Work already named on the capability above is not repeated under each system. */
+
 /** `work` is given only by the decision page; the capability page shows the same facts without it. */
-export function SystemFacts({ system, base, now, work }: { system: StandSystem; base: string; now: Date; work?: WorkState }) {
+export function SystemFacts({ system, base, now, work, alreadyShown }: { system: StandSystem; base: string; now: Date; work?: WorkState; alreadyShown?: WorkState }) {
   const ended = system.plannedEnd !== null && system.plannedEnd.getTime() <= now.getTime();
+  const shownWork = work === undefined ? undefined : withoutShownWork(work, alreadyShown);
+  const onlyAbove = shownWork !== undefined && work !== undefined && Array.isArray(work) && Array.isArray(shownWork) && work.length > 0 && shownWork.length === 0;
   return (
     <div className={styles.system} data-testid="stand-system">
       <Text as="h4" size="md">
@@ -77,7 +81,7 @@ export function SystemFacts({ system, base, now, work }: { system: StandSystem; 
         <Row label="Also supports">
           {system.alsoSupports.length === 0 ? 'Nothing else' : system.alsoSupports.map((c, i) => <span key={c.id}>{i > 0 ? ', ' : ''}<Link to={`${base}/e/${c.id}`}>{c.name}</Link></span>)}
         </Row>
-        {work !== undefined && <Row label="Other open work"><WorkList work={work} base={base} /></Row>}
+        {shownWork !== undefined && <Row label="Other open work"><WorkList work={shownWork} base={base} emptyText={onlyAbove ? 'None besides the work above' : 'None found'} /></Row>}
       </dl>
     </div>
   );
@@ -85,6 +89,8 @@ export function SystemFacts({ system, base, now, work }: { system: StandSystem; 
 
 function CapabilityBlock({ capability, base, now, showOthers, workOf, goalsServed, children }: { capability: StandCapability; base: string; now: Date; showOthers: boolean; workOf: (id: UUID) => WorkState; goalsServed: string[] | null; children?: ReactNode }) {
   const shown = capability.systems.filter((s) => s.inScope || showOthers);
+  // Work named here is not repeated under each system below.
+  const capabilityWork = workOf(capability.id);
   return (
     <section className={styles.capability} aria-label={capability.name} data-testid="stand-capability">
       <Text as="h3" size="md">
@@ -99,10 +105,10 @@ function CapabilityBlock({ capability, base, now, showOthers, workOf, goalsServe
         <Row label="Goals served" missing={goalsServed !== null && goalsServed.length === 0}>
           {goalsServed === null ? 'Checking…' : goalsServed.length === 0 ? 'No goal is linked to this capability' : goalsServed.join('; ')}
         </Row>
-        <Row label="Already under way"><WorkList work={workOf(capability.id)} base={base} /></Row>
+        <Row label="Already under way"><WorkList work={capabilityWork} base={base} /></Row>
         <Row label="Not recorded" missing>{capability.notRecorded.length === 0 ? 'Nothing important is missing' : capability.notRecorded.join('; ')}</Row>
       </dl>
-      {shown.map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} work={workOf(s.id)} />)}
+      {shown.map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} work={workOf(s.id)} alreadyShown={capabilityWork} />)}
     </section>
   );
 }

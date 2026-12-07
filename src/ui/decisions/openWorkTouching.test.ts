@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openWorkByElement } from './openWorkTouching';
+import { openWorkByElement, withoutShownWork } from './openWorkTouching';
 
 const base = { thisDecisionId: 'd0', thisProjectId: null as string | null, elementIds: ['cap', 'sys'], projectScope: [], decisionLinks: [], decisionTitles: new Map<string, string>(), changes: [] };
 
@@ -37,5 +37,22 @@ describe('openWorkByElement', () => {
       decisionLinks: [{ decisionId: 'dx', elementId: 'cap' }],
     });
     expect(r.get('cap')).toHaveLength(1);
+  });
+});
+
+const item = (kind: 'project' | 'decision' | 'change', id: string) => ({ kind, id, title: id });
+
+describe('withoutShownWork', () => {
+  it('does not repeat work already named on the capability', () => {
+    const above = [item('project', 'p1'), item('decision', 'd1')];
+    const systemWork = [item('project', 'p1'), item('decision', 'd1'), item('change', 'c1')];
+    expect(withoutShownWork(systemWork, above)).toEqual([item('change', 'c1')]);
+  });
+
+  it('leaves work alone when nothing above has loaded, or the check failed', () => {
+    const systemWork = [item('project', 'p1')];
+    expect(withoutShownWork(systemWork, undefined)).toEqual(systemWork);
+    expect(withoutShownWork(systemWork, 'loading')).toEqual(systemWork);
+    expect(withoutShownWork('failed', [item('project', 'p1')])).toBe('failed');
   });
 });

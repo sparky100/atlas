@@ -4,6 +4,7 @@
  * element in plain words. Nothing is stored; the decision's own record, its own options and closed work are left out.
  */
 import type { UUID } from '../../contracts/delta';
+import type { WorkState } from './useOpenWork';
 
 export type OpenWorkKind = 'project' | 'decision' | 'change';
 
@@ -52,3 +53,15 @@ export function openWorkByElement(input: OpenWorkInput): Map<UUID, OpenWorkItem[
 
 const KIND_WORD: Record<OpenWorkKind, string> = { project: 'Project', decision: 'Decision', change: 'Change' };
 export const openWorkKindWord = (kind: OpenWorkKind): string => KIND_WORD[kind];
+
+/**
+ * Work already named on the capability above is not repeated under each
+ * system: the system list keeps only what the capability list did not show.
+ * Loading and failed states pass through untouched, so a still-loading check
+ * is never mistaken for "none".
+ */
+export function withoutShownWork(work: WorkState, shown: WorkState | undefined): WorkState {
+  if (work === 'loading' || work === 'failed' || shown === undefined || shown === 'loading' || shown === 'failed') return work;
+  const already = new Set(shown.map((w) => `${w.kind}:${w.id}`));
+  return work.filter((w) => !already.has(`${w.kind}:${w.id}`));
+}
