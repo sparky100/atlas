@@ -18,7 +18,7 @@ This is the project-and-decisions counterpart to **Draft with AI** (`docs/PLAN-a
 Four rules decide what an obligation becomes. They are the difference between reading a programme as a service catalogue and reading it as an impact.
 
 1. **External roles and services are dependencies, not capabilities.** If someone else is the only party who could do it — a distribution business's registration service, a market-wide data service, the DIP — it is an external system or actor. Our side is the interface. It is never proposed as a new capability.
-2. **A new name for an existing ability is a change, not a new capability.** Meter reading and data retrieval under new service names are the same abilities; the capability is reworded, the interface and system change.
+2. **A new name for an existing ability is a change, not a new capability.** Meter reading and data retrieval under new service names are the same abilities; the capability is reworded, the interface and system change. The system is a separate question: "adapted" describes the function, not the software, so extending the incumbent and buying a product are both legitimate, and that is where the decision sits.
 3. **Absent from the model is a gap, not a new capability.** A capability the organisation never had is a model gap to surface, not something the change creates.
 4. **A choice exists only where the estate leaves one.** Where there is a single viable path, it is delivery; where there is none, it is a gap; a decision is for a real trade-off.
 
