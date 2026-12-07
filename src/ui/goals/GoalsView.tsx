@@ -25,9 +25,9 @@ export interface GoalsViewProps {
 const EMPTY: GoalInput = { title: '', statement: '', whyNow: '' };
 
 /**
- * ADR-035: the Goals page. What the organisation is trying to achieve, each
- * with the capabilities that serve it and how many systems support each.
- * Counts are plain numbers, never a score.
+ * ADR-035: the Goals page. The organisation's goals that are relevant to this
+ * model, each with the capabilities that serve it and how many systems support
+ * each. Counts are plain numbers, never a score.
  */
 export function GoalsView({ modelId, orgId, userId, orgSlug, modelSlug, canEdit }: GoalsViewProps) {
   const { loading, goals, links, capabilities, supportsEdges, error, saving, create, edit, setStatus, link, unlink } = useGoals(modelId, orgId, userId);
