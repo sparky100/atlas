@@ -9,7 +9,7 @@ import { CollapsibleSection } from '../components/CollapsibleSection/Collapsible
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { ProjectDiagram } from '../projects/ProjectDiagram';
-import { openWorkKindWord, withoutShownWork } from './openWorkTouching';
+import { openWorkKindWord, openWorkStatusLabel, withoutShownWork } from './openWorkTouching';
 import { useOpenWork, type WorkState } from './useOpenWork';
 import { usePictureToggle, useWhereThingsStand } from './useWhereThingsStand';
 import { fitWord, standMonthYear, type StandCapability, type StandSystem } from './whereThingsStand';
@@ -47,11 +47,17 @@ function WorkList({ work, base, emptyText = 'None found' }: { work: WorkState; b
   const segment = { project: 'projects', decision: 'decisions', change: 'changes' } as const;
   return (
     <>
-      {work.map((w) => (
-        <div key={`${w.kind}:${w.id}`}>
-          {openWorkKindWord(w.kind)}: <Link to={`${base}/${segment[w.kind]}/${w.id}`}>{w.title}</Link>
-        </div>
-      ))}
+      {work.map((w) => {
+        const status = openWorkStatusLabel(w.kind, w.status);
+        return (
+          <div key={`${w.kind}:${w.id}`}>
+            {openWorkKindWord(w.kind)}: <Link to={`${base}/${segment[w.kind]}/${w.id}`}>{w.title}</Link>
+            {status !== '' && (
+              <Text as="span" tone="muted" size="sm">{` · ${status}`}</Text>
+            )}
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -105,7 +111,7 @@ function CapabilityBlock({ capability, base, now, showOthers, workOf, goalsServe
         <Row label="Goals served" missing={goalsServed !== null && goalsServed.length === 0}>
           {goalsServed === null ? 'Checking…' : goalsServed.length === 0 ? 'No goal is linked to this capability' : goalsServed.join('; ')}
         </Row>
-        <Row label="Already under way"><WorkList work={capabilityWork} base={base} /></Row>
+        <Row label="Already open"><WorkList work={capabilityWork} base={base} /></Row>
         <Row label="Not recorded" missing>{capability.notRecorded.length === 0 ? 'Nothing important is missing' : capability.notRecorded.join('; ')}</Row>
       </dl>
       {shown.map((s) => <SystemFacts key={s.id} system={s} base={base} now={now} work={workOf(s.id)} alreadyShown={capabilityWork} />)}

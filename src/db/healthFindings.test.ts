@@ -1003,7 +1003,7 @@ describe('findOutgoingWithoutRetiringChange (F11)', () => {
 
 describe('findProjectsWithoutCapability (A1b)', () => {
   function scope(projectId: string, projectTitle: string, elementId: string): ElementProjectScope {
-    return { projectId, projectTitle, elementId };
+    return { projectId, projectTitle, elementId, projectStatus: 'active' };
   }
 
   it('flags an open project whose scope names only systems, and clears one that names a capability', () => {

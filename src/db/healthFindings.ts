@@ -815,6 +815,8 @@ export interface ElementProjectScope {
   elementId: UUID;
   projectId: UUID;
   projectTitle: string;
+  /** `active` or `on_hold` — the only statuses this lookup returns, shown beside the project so paused work is not read as active. */
+  projectStatus: string;
 }
 
 /** F11: declared-scope links of the model's open (active/on-hold) projects, through one inner embed on `projects.model_id` — no id list. */
@@ -834,7 +836,7 @@ export async function listOpenProjectScopeForModel(supabase: Client, modelId: UU
   return rows.flatMap((r) => {
     const project = Array.isArray(r.projects) ? r.projects[0] : r.projects;
     if (!project || (project.status !== 'active' && project.status !== 'on_hold')) return [];
-    return [{ elementId: r.linked_id, projectId: project.id, projectTitle: project.title }];
+    return [{ elementId: r.linked_id, projectId: project.id, projectTitle: project.title, projectStatus: project.status }];
   });
 }
 
