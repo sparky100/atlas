@@ -72,7 +72,7 @@ export function SystemFacts({ system, base, now, work, alreadyShown }: { system:
   return (
     <div className={styles.system} data-testid="stand-system">
       <Text as="h4" size="md">
-        <Link to={`${base}/e/${system.id}`}>{system.name}</Link> {system.check && <Chip tone="warn">Check before relying on it</Chip>}
+        <Link to={`${base}/e/${system.id}`}>{system.name}</Link>
         {!system.inScope && <Text as="span" size="sm" tone="muted"> (not named by this decision)</Text>}
       </Text>
       <dl className={styles.facts}>
