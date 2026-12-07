@@ -12,16 +12,18 @@ export interface OpenWorkItem {
   kind: OpenWorkKind;
   id: UUID;
   title: string;
+  /** The record's own status word (`active`/`on_hold` for a project, the branch or decision status), shown beside it. */
+  status: string;
 }
 
 export interface OpenWorkInput {
   /** Open (active or on hold) projects' declared scope. */
-  projectScope: readonly { elementId: UUID; projectId: UUID; projectTitle: string }[];
+  projectScope: readonly { elementId: UUID; projectId: UUID; projectTitle: string; projectStatus: string }[];
   /** Open (proposed) decisions' element links, and every decision's title and status by id. */
   decisionLinks: readonly { decisionId: UUID; elementId: UUID }[];
   decisionTitles: ReadonlyMap<UUID, string>;
   /** Open changes with the asked-about elements they touch. */
-  changes: readonly { id: UUID; title: string; touchedElementIds: readonly UUID[] }[];
+  changes: readonly { id: UUID; title: string; status: string; touchedElementIds: readonly UUID[] }[];
   /** The decision being looked at, and the project it sits in: never listed against themselves. */
   thisDecisionId: UUID;
   thisProjectId: UUID | null;
@@ -40,19 +42,29 @@ export function openWorkByElement(input: OpenWorkInput): Map<UUID, OpenWorkItem[
     if (!list.some((x) => x.kind === item.kind && x.id === item.id)) list.push(item);
     result.set(elementId, list);
   };
-  for (const row of input.projectScope) if (row.projectId !== input.thisProjectId) add(row.elementId, { kind: 'project', id: row.projectId, title: row.projectTitle });
+  for (const row of input.projectScope) if (row.projectId !== input.thisProjectId) add(row.elementId, { kind: 'project', id: row.projectId, title: row.projectTitle, status: row.projectStatus });
   for (const row of input.decisionLinks) {
     if (row.decisionId === input.thisDecisionId) continue;
     const title = input.decisionTitles.get(row.decisionId);
-    if (title !== undefined) add(row.elementId, { kind: 'decision', id: row.decisionId, title });
+    if (title !== undefined) add(row.elementId, { kind: 'decision', id: row.decisionId, title, status: 'proposed' });
   }
-  for (const change of input.changes) for (const elementId of change.touchedElementIds) add(elementId, { kind: 'change', id: change.id, title: change.title });
+  for (const change of input.changes) for (const elementId of change.touchedElementIds) add(elementId, { kind: 'change', id: change.id, title: change.title, status: change.status });
   for (const list of result.values()) list.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind] || a.title.localeCompare(b.title));
   return result;
 }
 
 const KIND_WORD: Record<OpenWorkKind, string> = { project: 'Project', decision: 'Decision', change: 'Change' };
 export const openWorkKindWord = (kind: OpenWorkKind): string => KIND_WORD[kind];
+
+const PROJECT_STATUS_WORD: Readonly<Record<string, string | undefined>> = { proposed: 'Proposed', active: 'Active', on_hold: 'On hold', closed: 'Closed', cancelled: 'Cancelled' };
+const CHANGE_STATUS_WORD: Readonly<Record<string, string | undefined>> = { draft: 'Draft', proposed: 'Proposed', in_review: 'In review', approved: 'Approved', merged: 'Merged', rejected: 'Rejected', cancelled: 'Cancelled', archived: 'Archived' };
+
+/** The status word shown beside an open-work item; empty when the status is unknown to this panel. */
+export function openWorkStatusLabel(kind: OpenWorkKind, status: string): string {
+  if (kind === 'project') return PROJECT_STATUS_WORD[status] ?? '';
+  if (kind === 'decision') return status === 'proposed' ? 'Proposed' : '';
+  return CHANGE_STATUS_WORD[status] ?? '';
+}
 
 /**
  * Work already named on the capability above is not repeated under each

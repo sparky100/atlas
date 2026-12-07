@@ -29,7 +29,7 @@ export function useOpenWork(args: { modelId: UUID; mainHeadCommitId: string | nu
         projectScope,
         decisionLinks,
         decisionTitles: new Map(decisions.map((d) => [d.id, d.title])),
-        changes: changes.map((c) => ({ id: c.branch.id, title: c.branch.title ?? c.branch.name, touchedElementIds: c.touchedElementIds })),
+        changes: changes.map((c) => ({ id: c.branch.id, title: c.branch.title ?? c.branch.name, status: c.branch.status, touchedElementIds: c.touchedElementIds })),
         thisDecisionId: decisionId,
         thisProjectId: projectId,
         elementIds: shownIds,

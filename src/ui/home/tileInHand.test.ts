@@ -62,7 +62,7 @@ function decision(id: string, overrides: Partial<DecisionRow> = {}): DecisionRow
 describe('computeTileInHand', () => {
   it('names a project scoped to the tile itself, on that tile only, and it covers the tile as a whole', () => {
     const tiles = [tile('revenues'), tile('waste')];
-    const result = computeTileInHand(tiles, [{ elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement' }], [], []);
+    const result = computeTileInHand(tiles, [{ elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement', projectStatus: 'active' }], [], []);
     expect(result.get('revenues')?.projects).toEqual([{ id: 'p1', title: 'Revenues replacement' }]);
     expect(result.get('revenues')?.capabilityCovered).toBe(true);
     expect(result.get('revenues')?.fitCovered).toBe(true);
@@ -110,8 +110,8 @@ describe('computeTileInHand', () => {
     const result = computeTileInHand(
       tiles,
       [
-        { elementId: 'northgate', projectId: 'p-replace', projectTitle: 'Replace Northgate' },
-        { elementId: 'sap', projectId: 'p-sap', projectTitle: 'SAP upgrade' },
+        { elementId: 'northgate', projectId: 'p-replace', projectTitle: 'Replace Northgate', projectStatus: 'active' },
+        { elementId: 'sap', projectId: 'p-sap', projectTitle: 'SAP upgrade', projectStatus: 'active' },
       ],
       [],
       [],
@@ -126,7 +126,7 @@ describe('computeTileInHand', () => {
     const a = system('sys-a');
     const b = system('sys-b');
     const tiles = [tile('revenues', { exposedSystems: [a, b], supportingSystems: [a, b] })];
-    const result = computeTileInHand(tiles, [{ elementId: 'sys-a', projectId: 'p-a', projectTitle: 'Replace A' }], [], []);
+    const result = computeTileInHand(tiles, [{ elementId: 'sys-a', projectId: 'p-a', projectTitle: 'Replace A', projectStatus: 'active' }], [], []);
     expect(result.get('revenues')?.systemsInHand.has('sys-a')).toBe(true);
     expect(result.get('revenues')?.systemsInHand.has('sys-b')).toBe(false);
     expect(result.get('revenues')?.capabilityCovered).toBe(false);
@@ -156,7 +156,7 @@ describe('computeTileInHand', () => {
     const decisions = [decision('d-in-project', { project_id: 'p1' }), decision('d-elsewhere', { project_id: 'p-other' })];
     const result = computeTileInHand(
       tiles,
-      [{ elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement' }],
+      [{ elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement', projectStatus: 'active' }],
       [
         { decisionId: 'd-in-project', elementId: 'revenues' },
         { decisionId: 'd-elsewhere', elementId: 'revenues' },
@@ -170,8 +170,8 @@ describe('computeTileInHand', () => {
   it('names a project once however many of its scope links fall on the same tile', () => {
     const tiles = [tile('revenues')];
     const scope = [
-      { elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement' },
-      { elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement' },
+      { elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement', projectStatus: 'active' },
+      { elementId: 'revenues', projectId: 'p1', projectTitle: 'Revenues replacement', projectStatus: 'active' },
     ];
     expect(computeTileInHand(tiles, scope, [], []).get('revenues')?.projects).toHaveLength(1);
   });
