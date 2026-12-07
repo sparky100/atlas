@@ -55,7 +55,7 @@ export function optionsSummary(i: { total: number; compared: number; rated: numb
   return i.compared > 0 ? `${base} ${String(i.rated)} rated` : base;
 }
 
-/** One line of facts for a closed Concerns header: the names, so nothing is hidden behind a bare count. */
+/** One line of facts for a closed Scope header: the names, so nothing is hidden behind a bare count. */
 export function concernsSummary(names: readonly string[], unresolved: number): string {
   const shown = names.slice(0, 3).join(' · ');
   const more = names.length > 3 ? ` · and ${String(names.length - 3)} more` : '';

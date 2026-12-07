@@ -123,6 +123,22 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       });
   };
 
+  // The scope control comes before the suggested capabilities: the selected
+  // scope is what the person is building, and the suggestions only help fill it.
+  const linkPicker = main?.head_commit_id ? (
+    <DecisionLinkPicker
+      commitId={main.head_commit_id}
+      modelId={modelId}
+      selected={links}
+      onAdd={(elementId, name) => {
+        setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
+      }}
+      onRemove={(elementId) => {
+        setLinks((prev) => prev.filter((l) => l.elementId !== elementId));
+      }}
+    />
+  ) : null;
+
   return (
     <form
       className={styles.form}
@@ -158,6 +174,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           }}
         />
       </label>
+      {prefill.projectId === undefined && linkPicker}
       {prefill.projectId === undefined ? (
         <ProblemCapabilitySuggestions
           found={found}
@@ -170,7 +187,11 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         <div data-testid="decision-inherits-project-scope">
           <Text as="p" size="sm" tone="muted">
             About this project&#39;s scope:{' '}
-            {prefill.links.length === 0 ? 'nothing recorded yet — add it on the project.' : `${prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the project page.`}
+            {prefill.links.length === 0 ? (
+              <>nothing recorded yet. Add it on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+            ) : (
+              <>{prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+            )}
           </Text>
         </div>
       )}
@@ -227,22 +248,11 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       {designerAvailable && designerElementId === undefined && (
         <div data-testid="designer-needs-link">
           <Text as="p" tone="muted" size="sm">
-            To get suggested options, say below what this decision is about (a system or capability).
+            {prefill.projectId === undefined
+              ? 'To get suggested options, add what this decision is about above (a system or capability).'
+              : 'To get suggested options, add the scope on the project page.'}
           </Text>
         </div>
-      )}
-      {main?.head_commit_id && (
-        <DecisionLinkPicker
-          commitId={main.head_commit_id}
-          modelId={modelId}
-          selected={links}
-          onAdd={(elementId, name) => {
-            setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
-          }}
-          onRemove={(elementId) => {
-            setLinks((prev) => prev.filter((l) => l.elementId !== elementId));
-          }}
-        />
       )}
       <details className={styles.moreDetails} data-testid="start-decision-more-details">
         <summary>More details</summary>

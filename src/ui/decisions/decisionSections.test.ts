@@ -25,7 +25,7 @@ describe('decisionSectionDefault', () => {
     expect(decisionSectionDefault('products', 'compare', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('products', 'settled', { concernCount: 1 })).toBe(false);
   });
-  it('opens Concerns while options are being added, whatever the count, so adding one does not fold it away', () => {
+  it('opens Scope while options are being added, whatever the count, so adding one does not fold it away', () => {
     expect(decisionSectionDefault('concerns', 'add', { concernCount: 0 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'add', { concernCount: 1 })).toBe(true);
     expect(decisionSectionDefault('concerns', 'compare', { concernCount: 2 })).toBe(false);

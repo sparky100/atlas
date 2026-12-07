@@ -135,7 +135,7 @@ export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, ba
 
   let body: ReactNode;
   if (concernIds.length === 0) {
-    body = <Text as="p" tone="muted">No capability or system is linked to this decision, so there is nothing to show yet. Add one under Concerns; this panel and the estate check both read it.</Text>;
+    body = <Text as="p" tone="muted">No capability or system is linked to this decision, so there is nothing to show yet. Add one under Scope; this panel and the estate check both read it.</Text>;
   } else if (isError) {
     body = (
       <>
@@ -146,7 +146,7 @@ export function DecisionContextPanel({ modelId, mainHeadCommitId, concernIds, ba
   } else if (isPending || !data) {
     body = <Text as="p" tone="muted">Reading the live model…</Text>;
   } else if (data.capabilities.length === 0 && data.systemsWithoutCapability.length === 0) {
-    body = <Text as="p" tone="muted">{data.unresolved > 0 ? 'What this decision concerns is no longer in the live model.' : 'Nothing to show.'}</Text>;
+    body = <Text as="p" tone="muted">{data.unresolved > 0 ? 'Something in the scope is no longer in the live model.' : 'Nothing to show.'}</Text>;
   } else {
     const othersCount = data.capabilities.reduce((n, c) => n + c.systems.filter((s) => !s.inScope).length, 0);
     body = (

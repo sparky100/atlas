@@ -749,7 +749,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
 
       <Panel>
         <CollapsibleSection
-          title="Concerns"
+          title="Scope"
           meta={concernsSummary(elementLinks.flatMap((l) => { const e = linkedElementsById.get(l.linked_id); return e ? [e.name] : []; }), elementLinks.filter((l) => !linkedElementsById.has(l.linked_id)).length)}
           open={sectionOpen('concerns')}
           onOpenChange={(open) => { sections.setOpen('concerns', open); }}
@@ -782,7 +782,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             commitId={main.head_commit_id}
             modelId={modelId}
             selected={[]}
-            placeholder="Add a capability or system this decision concerns…"
+            placeholder="Add a capability or system to the scope…"
             onAdd={(elementId) => {
               const headCommitId = main.head_commit_id;
               if (!headCommitId || elementLinks.some((l) => l.linked_id === elementId)) return;
@@ -792,7 +792,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   const element = (await getElementsByIds(supabase, headCommitId, [elementId])).get(elementId);
                   if (element) applyNewConcern(link, element);
                 } catch (e) {
-                  reportError('Could not add this concern.', e);
+                  reportError('Could not add this to the scope.', e);
                 }
               })();
             }}
@@ -1074,7 +1074,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           )}
           {canAddOption && firstConcernElementId === undefined && (
             <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
-              To get suggested options, link what this decision is about (a capability or a system) under Concerns. You can also add an option by hand.
+              To get suggested options, add what this decision is about (a capability or a system) under Scope. You can also add an option by hand.
             </Text>
           )}
           {canAddOption && !addingOption && (

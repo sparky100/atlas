@@ -17,9 +17,9 @@ const four = [
 ];
 
 describe('ProblemCapabilitySuggestions', () => {
-  it('asks which capabilities the problem concerns and names each one as the chip', () => {
+  it('lists suggested capabilities and names each one as the chip', () => {
     const html = render(four);
-    expect(html).toContain('Which capabilities does this concern?');
+    expect(html).toContain('Suggested capabilities');
     expect(html).toContain('Records Management');
     expect(html).toContain('aria-label="Add Records Management"');
     expect(html).not.toContain('This may be about');

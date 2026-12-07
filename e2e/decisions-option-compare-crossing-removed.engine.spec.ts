@@ -80,7 +80,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
   const decisionTitle = `Which removes the OT crossing? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('The IT/OT crossing needs decommissioning.');
-  await page.getByPlaceholder('Search capabilities or systems this decision concerns…').fill('Finance');
+  await page.getByPlaceholder('Search capabilities or systems in scope…').fill('Finance');
   await page.getByRole('button', { name: 'Finance' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

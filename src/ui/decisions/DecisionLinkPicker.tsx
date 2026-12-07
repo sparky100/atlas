@@ -33,7 +33,7 @@ export interface DecisionLinkPickerProps {
  * (`startDecision.ts`) — this component only
  * manages the in-progress selection, it never writes anything itself.
  */
-export function DecisionLinkPicker({ commitId, modelId, selected, onAdd, onRemove, placeholder = 'Search capabilities or systems this decision concerns…' }: DecisionLinkPickerProps) {
+export function DecisionLinkPicker({ commitId, modelId, selected, onAdd, onRemove, placeholder = 'Search capabilities or systems in scope…' }: DecisionLinkPickerProps) {
   const search = useRelationshipTargetSearch(commitId, modelId, ['capability', 'system', 'container'], '00000000-0000-0000-0000-000000000000');
   const selectedIds = new Set(selected.map((s) => s.elementId));
   const results = search.results.filter((r) => !selectedIds.has(r.element_id));
