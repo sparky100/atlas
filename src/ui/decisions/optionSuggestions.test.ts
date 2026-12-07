@@ -7,11 +7,11 @@ const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter
 describe('suggestOptions', () => {
   it('suggests extending each system that already supports it, then buy and build', () => {
     const out = suggestOptions(['Billing'], [sys('SAP IS-U'), sys('DUoS Billing Engine')]);
-    expect(out.map((o) => o.title)).toEqual(['Extend DUoS Billing Engine to cover this', 'Extend SAP IS-U to cover this', 'Buy or adopt a new product', 'Build it ourselves']);
+    expect(out.map((o) => o.title)).toEqual(['Configure DUoS Billing Engine', 'Configure SAP IS-U', 'Buy a product', 'Build ourselves']);
     expect(out[0]?.reason).toBe('DUoS Billing Engine already supports Billing.');
   });
   it('always offers buy and build, even when nothing supports it', () => {
-    expect(suggestOptions(['Billing'], []).map((o) => o.title)).toEqual(['Buy or adopt a new product', 'Build it ourselves']);
+    expect(suggestOptions(['Billing'], []).map((o) => o.title)).toEqual(['Buy a product', 'Build ourselves']);
   });
   it('lists a system once and caps how many it names', () => {
     const many = Array.from({ length: 9 }, (_, i) => `System ${String(i)}`);
@@ -63,10 +63,10 @@ describe('withoutExistingOptions', () => {
   });
   it('leaves out one that is already an option, by title or by Buy and Build', () => {
     const left = withoutExistingOptions(points, [{ title: 'Extend CRM to cover this', approach: 'configure' }, { title: 'Build the thing', approach: 'build' }]).map((p) => p.title);
-    expect(left).toEqual(['Buy or adopt a new product']);
+    expect(left).toEqual(['Buy a product']);
   });
   it('treats a product the Designer found ("use") as covering Buy', () => {
-    expect(withoutExistingOptions(points, [{ title: 'Use Acme', approach: 'use' }]).map((p) => p.title)).not.toContain('Buy or adopt a new product');
+    expect(withoutExistingOptions(points, [{ title: 'Use Acme', approach: 'use' }]).map((p) => p.title)).not.toContain('Buy a product');
   });
 });
 
@@ -77,7 +77,7 @@ describe('findExistingOption', () => {
   if (build === undefined || buy === undefined) throw new Error('the fixture should offer Buy and Build');
 
   it('matches the option by exact title, whatever its kind', () => {
-    const option = { id: 'o1', title: '  build IT ourselves ', approach: null };
+    const option = { id: 'o1', title: '  build OURSELVES ', approach: null };
     expect(findExistingOption(build, [option])).toBe(option);
   });
 
@@ -117,5 +117,15 @@ describe('sameIdeaAsExisting', () => {
   });
   it('does not match a different Configure with a different name', () => {
     expect(sameIdeaAsExisting({ title: 'Configure CRM for claims', approach: 'configure' }, existing)).toBe(false);
+  });
+  it('matches a specific Configure to the generic Configure option', () => {
+    expect(sameIdeaAsExisting({ title: 'Configure what we run', approach: 'configure' }, [{ title: 'Configure Legacy Safety Reporting Spreadsheet', approach: 'configure' }])).toBe(true);
+    expect(sameIdeaAsExisting({ title: 'Configure Legacy Safety Reporting Spreadsheet', approach: 'configure' }, [{ title: 'Configure what we run', approach: 'configure' }])).toBe(true);
+  });
+  it('matches an old Extend option to a new Configure of the same system', () => {
+    expect(sameIdeaAsExisting({ title: 'Configure CRM', approach: 'configure' }, [{ title: 'Extend CRM to cover this', approach: 'configure' }])).toBe(true);
+  });
+  it('keeps two different systems\' Configure options distinct', () => {
+    expect(sameIdeaAsExisting({ title: 'Configure ERP', approach: 'configure' }, [{ title: 'Extend CRM to cover this', approach: 'configure' }])).toBe(false);
   });
 });

@@ -32,12 +32,12 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
   for (const supporter of unique.slice(0, MAX_SYSTEMS)) {
     const reason = `${supporter.name} already supports ${subject}.`;
     const reading = readSupporter(supporter, now);
-    out.push({ title: `Extend ${supporter.name} to cover this`, approach: 'configure', reason, reading, text: uncertaintyText(reason, reading) });
+    out.push({ title: `Configure ${supporter.name}`, approach: 'configure', reason, reading, text: uncertaintyText(reason, reading) });
   }
   const buy = 'A product we do not run yet may meet it.';
   const build = 'A custom build is always an option to weigh.';
-  out.push({ title: 'Buy or adopt a new product', approach: 'buy', reason: buy, reading: null, text: uncertaintyText(buy, null) });
-  out.push({ title: 'Build it ourselves', approach: 'build', reason: build, reading: null, text: uncertaintyText(build, null) });
+  out.push({ title: 'Buy a product', approach: 'buy', reason: buy, reading: null, text: uncertaintyText(buy, null) });
+  out.push({ title: 'Build ourselves', approach: 'build', reason: build, reading: null, text: uncertaintyText(build, null) });
   return out;
 }
 
@@ -63,17 +63,65 @@ export function withoutCoveredStartingPoints(startingPoints: readonly OptionSugg
 interface ExistingOption { title: string; approach: OptionApproach | null }
 
 /**
- * The index of the option that already stands for this idea, or -1: same
- * title, or (Buy and Build are one idea each) any option of that approach.
- * A Designer's "Use <product>" (approach `use`) is only the same idea when
- * the name matches, so a specific product is never hidden by a generic Buy.
+ * The app's own words for each approach, plus the wording used before this
+ * vocabulary was unified. A card with one of these titles is the generic
+ * version of the idea, not a system- or product-specific option.
+ */
+const GENERIC_TITLES: Readonly<Record<string, readonly string[]>> = {
+  keep: ['keep and tidy up'],
+  use: ['use something we already have'],
+  configure: ['configure what we run', 'configure what we already run'],
+  buy: ['buy a product', 'buy or adopt a new product'],
+  build: ['build ourselves', 'build it ourselves'],
+  no_change: ['stay as we are'],
+};
+
+const normalizeTitle = (title: string): string => title.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
+
+/** The generic choice for its approach, rather than a named system or product. */
+function isGenericIdea(idea: { title: string; approach?: OptionApproach | null }): boolean {
+  if (idea.approach === null || idea.approach === undefined) return false;
+  return (GENERIC_TITLES[idea.approach] ?? []).includes(normalizeTitle(idea.title));
+}
+
+/** The system a Configure option names, so an old "Extend X …" and a new "Configure X" are one idea. */
+function configureSubject(title: string): string {
+  return normalizeTitle(title)
+    .replace(/^configure\s+/, '')
+    .replace(/^extend\s+/, '')
+    .replace(/\s+to cover this$/, '')
+    .trim();
+}
+
+/**
+ * The index of the option that already stands for this idea, or -1.
+ *
+ * The approach is the authority, not the wording: a generic "Configure what
+ * we run" covers "Configure Legacy Safety Reporting Spreadsheet", and the old
+ * "Extend X to cover this" is the same idea as "Configure X". Two specific
+ * Configure options for different systems stay distinct, and a specific
+ * product ("Use X") is not hidden by a generic Buy.
  */
 function indexOfExistingIdea(idea: { title: string; approach?: OptionApproach | null }, existing: readonly ExistingOption[]): number {
-  const title = idea.title.trim().toLowerCase();
-  const sameTitle = existing.findIndex((o) => o.title.trim().toLowerCase() === title);
-  if (sameTitle !== -1) return sameTitle;
-  if (idea.approach !== 'buy' && idea.approach !== 'build') return -1;
-  return existing.findIndex((o) => o.approach === idea.approach || (idea.approach === 'buy' && o.approach === 'use'));
+  const title = normalizeTitle(idea.title);
+  for (let i = 0; i < existing.length; i += 1) {
+    const option = existing[i];
+    if (option === undefined) continue;
+    if (normalizeTitle(option.title) === title) return i;
+    if (idea.approach === null || idea.approach === undefined || option.approach === null) continue;
+    const sameApproach = idea.approach === option.approach;
+    const buyCoversUse = idea.approach === 'buy' && option.approach === 'use';
+    if (!sameApproach && !buyCoversUse) continue;
+    if (isGenericIdea(idea) || (sameApproach && isGenericIdea(option))) return i;
+    // Buy and Build are one idea each; a more specific Configure needs the
+    // same system, so two systems' Configure options stay separate.
+    if (idea.approach === 'buy' || idea.approach === 'build') return i;
+    if (idea.approach === 'configure' && option.approach === 'configure') {
+      const subject = configureSubject(idea.title);
+      if (subject !== '' && subject === configureSubject(option.title)) return i;
+    }
+  }
+  return -1;
 }
 
 /** True when an option (a starting point or a Designer suggestion) is already in the comparison. */

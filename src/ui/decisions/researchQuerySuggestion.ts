@@ -64,7 +64,7 @@ const GENERIC_OPTION_LABELS = [
   /^buy a product$/i,
   /^build (it )?ourselves$/i,
   /^build (a|the) replacement$/i,
-  /^configure what we already run$/i,
+  /^configure what we( already)? run$/i,
   /^keep and tidy up$/i,
   /^stay(ing)? as we are$/i,
   /^no change$/i,
