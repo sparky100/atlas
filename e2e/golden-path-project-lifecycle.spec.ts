@@ -78,11 +78,11 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(suggestions).toContainText('it is saved at once');
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
-  await suggestions.getByRole('listitem').filter({ hasText: 'Build it ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
+  await suggestions.getByRole('listitem').filter({ hasText: 'Build ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
   // One press adds it: no extra form, the option is in the comparison, and the confirmation sits above the list.
   await expect(page.getByLabel("What's this option?")).toHaveCount(0);
   const addedNotice = page.getByTestId('starting-point-added-notice');
-  await expect(addedNotice).toContainText('Build it ourselves');
+  await expect(addedNotice).toContainText('Build ourselves');
   await expect(addedNotice).toContainText('to the comparison');
   // The list stays open, as it does on the project's own start form, and the one just added is no longer offered.
   await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(1);

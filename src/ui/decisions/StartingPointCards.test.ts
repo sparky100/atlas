@@ -22,7 +22,7 @@ describe('StartingPointCards', () => {
   });
 
   it('after this visit adds one the card says "Added to the comparison" with Undo, and the Add button is gone for it', () => {
-    const html = render(action({ stateOf: (s) => (s.title === 'Build it ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
+    const html = render(action({ stateOf: (s) => (s.title === 'Build ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
     expect(count(html, 'Added to the comparison')).toBe(1);
     expect(count(html, 'Undo')).toBe(1);
     expect(count(html, '>Add to comparison<')).toBe(suggestions.length - 1);
@@ -30,7 +30,7 @@ describe('StartingPointCards', () => {
   });
 
   it('says "Already an option" without any action when an option of the same idea was added earlier', () => {
-    const html = render(action({ stateOf: (s) => (s.title === 'Build it ourselves' ? 'covered' : 'available'), onUndo: () => undefined }));
+    const html = render(action({ stateOf: (s) => (s.title === 'Build ourselves' ? 'covered' : 'available'), onUndo: () => undefined }));
     expect(count(html, 'Already an option')).toBe(1);
     expect(count(html, 'Undo')).toBe(0);
     expect(count(html, '>Add to comparison<')).toBe(suggestions.length - 1);
@@ -38,7 +38,7 @@ describe('StartingPointCards', () => {
   });
 
   it('on the start form says nothing is saved until the decision starts, in the intro and on an added card', () => {
-    const html = render(action({ savedWhenAdded: false, stateOf: (s) => (s.title === 'Build it ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
+    const html = render(action({ savedWhenAdded: false, stateOf: (s) => (s.title === 'Build ourselves' ? 'added' : 'available'), onUndo: () => undefined }));
     expect(html).toContain('Nothing is saved until then');
     expect(html).toContain('Added when you start the decision.');
     expect(html).not.toContain('type="checkbox"');

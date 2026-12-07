@@ -37,7 +37,7 @@ const DESIGN = {
   options: [
     { title: 'Configure the quoting tool', summary: 'Use the quoting tool already in place, set up for new connections.', toWeigh: 'Fit with the quote steps.' },
     { title: 'Replace with a product', summary: 'Buy a quoting product and retire the current one.', toWeigh: 'Time to switch.' },
-    { title: 'Build it ourselves', summary: 'Write the quote rules in house.', toWeigh: 'Who maintains it.' },
+    { title: 'Build ourselves', summary: 'Write the quote rules in house.', toWeigh: 'Who maintains it.' },
   ],
   gaps: ['No owner is recorded for the quoting tool.'],
   stayNote: 'Quotes stay slow while we wait.',
@@ -156,7 +156,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   const grid = page.getByTestId('decision-criteria-grid');
   await expect(grid.getByText('Configure the quoting tool for new homes').first()).toBeVisible();
   await expect(grid.getByText('Replace with a product').first()).toBeVisible();
-  await expect(grid.getByText('Build it ourselves')).toHaveCount(0);
+  await expect(grid.getByText('Build ourselves')).toHaveCount(0);
   await expect(grid.getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
   await expect(grid.getByRole('link', { name: 'Configure the quoting tool for new homes' })).toHaveCount(0);
   await expect(page.getByText('Suggested by the Designer, edited by').first()).toBeVisible();
