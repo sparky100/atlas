@@ -25,7 +25,7 @@ Which tool answers which question
 - atlas_portfolio_signals: the application portfolio at a glance (run cost band against fit, criticality and planned action).
 - atlas_list_changes / atlas_change_impact: proposed changes and what each would touch.
 - atlas_list_decisions / atlas_list_projects: the decision and project records. A decision is proposed, accepted, cancelled or superseded.
-- atlas_list_goals: the goals the organisation is working towards, and the capabilities that serve each (why a capability matters).
+- atlas_list_goals: the organisation's goals that are relevant to this model, and the capabilities that serve each (why a capability matters).
 - atlas_list_principles: the principles decisions are checked against, and which decisions follow or depart from each.
 
 Reading a change instead of the live model

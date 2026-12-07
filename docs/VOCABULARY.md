@@ -61,7 +61,7 @@ Import and spreadsheets carry two of these as relationships (uses, flows to). Su
 | **Decision** | An architectural choice with context, options and reasons. Proposed, accepted, cancelled or superseded. |
 | **Project** | One piece of architecture work, with its decisions and changes. Active, on hold, closed or cancelled. |
 | **Principle** | A short rule decisions are checked against. Active or retired. |
-| **Goal** | What the organisation is trying to achieve; answers "why does this capability matter?". Linked to the capabilities that serve it. Active or retired. A note about intent, never part of the landscape. |
+| **Goal** | A short statement of what the organisation is trying to achieve that is relevant to this model; answers "why does this capability matter?". Linked to the capabilities that serve it. Active or retired. A note about intent, never part of the landscape. |
 
 ## Roles
 

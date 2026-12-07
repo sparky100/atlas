@@ -126,7 +126,7 @@ export const listProjects = defineTool({
 
 export const listGoals = defineTool({
   name: 'list_goals',
-  description: 'List the goals the organisation is working towards: title, what success looks like, why now, and the capabilities that serve each goal. Use it to answer why a capability matters. Retired goals are left out unless asked for.',
+  description: "List the organisation's goals that are relevant to this model: title, what success looks like, why now, and the capabilities that serve each goal. Use it to answer why a capability matters. Retired goals are left out unless asked for.",
   schema: z.strictObject({ status: z.enum(['active', 'retired']).default('active'), limit: limitInput }),
   run: async (ctx, input) => {
     const all = (await ctx.goals()).filter((g) => g.status === input.status);

@@ -2,12 +2,12 @@
  * Goals (ADR-035, `docs/ADR-035-goals.md`,
  * `supabase/migrations/20261117200000_goals.sql`).
  *
- * A goal is a short statement of what the organisation is trying to achieve,
- * linked to the capabilities that serve it, so people can see why a capability
- * matters. A workflow record, never a model fact and not an element type
- * (ADR-001): no logic or I/O here, only the stored shapes and the limits the
- * table's check constraints enforce, so the form can refuse early and the
- * database remains the real gate.
+ * A goal is a short statement of what the organisation is trying to achieve
+ * that is relevant to this model, linked to the capabilities that serve it, so
+ * people can see why a capability matters. A workflow record, never a model
+ * fact and not an element type (ADR-001): no logic or I/O here, only the
+ * stored shapes and the limits the table's check constraints enforce, so the
+ * form can refuse early and the database remains the real gate.
  */
 
 export const GOAL_STATUSES = ['active', 'retired'] as const;

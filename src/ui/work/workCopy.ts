@@ -8,6 +8,6 @@ export const WORK_COPY = {
 
 /** The one-line explanation of each part of Direction: where the organisation is heading and the rules it agreed to follow. */
 export const DIRECTION_COPY = {
-  goal: 'What the organisation is trying to achieve, and the capabilities that serve each goal.',
+  goal: "The organisation's goals that are relevant to this model, and the capabilities that serve each goal.",
   principle: 'The rules your team agrees decisions will be checked against.',
 } as const;
