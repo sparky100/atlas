@@ -170,7 +170,11 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
                     <Link to={`${base}/e/${id}`}>{elementName(id)}</Link>
                     {capability && (
                       <Text as="p" size="sm" tone="muted" className={styles.scopeSupporters}>
-                        {capability.supporters.length ? `Systems recorded today: ${capability.supporters.join(', ')}` : 'No supporting system recorded; investigate what meets this need.'}
+                        {capability.supporters.length
+                          ? `Systems recorded today: ${capability.supporters.join(', ')}${capability.plannedSupporters.length > 0 ? `. Recorded, not active today: ${capability.plannedSupporters.join(', ')}` : ''}`
+                          : capability.plannedSupporters.length > 0
+                            ? `No active supporting system today. Recorded, not active today: ${capability.plannedSupporters.join(', ')}`
+                            : 'No supporting system recorded; investigate what meets this need.'}
                       </Text>
                     )}
                   </div>

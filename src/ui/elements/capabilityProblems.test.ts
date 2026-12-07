@@ -24,6 +24,10 @@ describe('capabilityProblems', () => {
     expect(capabilityProblems({ supporters: [sys({ fit: null }), sys({ systemId: 's2', name: 'B', fit: 'poor' })], missingFactsText: 'owner' }).map((p) => p.kind)).toEqual(['poor-fit', 'fit-unrated', 'missing-facts']);
   });
 
+  it('a supporter recorded but not active today is not "no supporter"', () => {
+    expect(capabilityProblems({ supporters: [], recordedSupporters: 1, missingFactsText: '' })).toEqual([]);
+  });
+
   it('never says replace or retire', () => {
     const text = capabilityProblems({ supporters: [sys({ fit: 'poor' })], missingFactsText: 'owner' }).map((p) => p.text).join(' ');
     expect(text).not.toMatch(/replace|retire/i);

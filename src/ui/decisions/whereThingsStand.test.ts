@@ -76,11 +76,30 @@ describe('buildWhereThingsStand', () => {
     expect(r.unresolved).toBe(1);
   });
 
-  it('leaves out a retired supporter, and never reads or shows cost', () => {
+  it('leaves out a retired supporter from today but records it, and never reads or shows cost', () => {
     const retired = elements.map((e): El => (e[0] === 'old' ? [e[0], e[1], e[2], { plannedEnd: '2026-01-01' }] : e));
     const r = buildWhereThingsStand(head(retired, edges), ['cap'], NOW);
     expect(r.capabilities[0]?.systems.map((s) => s.name)).not.toContain('Legacy Quoter');
+    expect(r.capabilities[0]?.otherSupporters).toEqual([
+      { id: 'old', name: 'Legacy Quoter', state: 'retired', from: null, to: new Date('2026-01-01T00:00:00Z') },
+    ]);
     expect(JSON.stringify(r)).not.toMatch(/cost/i);
+  });
+
+  it('a planned supporter is recorded, is not support today, and is not a gap', () => {
+    const planned: El[] = [
+      ...elements,
+      ['next', 'capability', 'New Settlement'],
+      ['hub', 'system', 'Settlement Hub', { introduced: '2027-11-01' }],
+    ];
+    const withEdge: Ed[] = [...edges, ['s9', 'supports', 'hub', 'next']];
+    const r = buildWhereThingsStand(head(planned, withEdge), ['next'], NOW);
+    const [cap] = r.capabilities;
+    expect(cap?.systems).toEqual([]);
+    expect(cap?.otherSupporters).toEqual([
+      { id: 'hub', name: 'Settlement Hub', state: 'planned', from: new Date('2027-11-01T00:00:00Z'), to: null },
+    ]);
+    expect(cap?.problems).toEqual([]);
   });
 });
 
