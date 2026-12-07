@@ -85,7 +85,8 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
   const chosenStarting = shownStarting.filter((p) => pickedStarting.has(p.title));
   const optionCount = suggested.options.length + chosenStarting.length;
 
-  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, statement);
+  // Inside a project the decision is about the project's scope; only a standalone decision looks for capabilities in the words.
+  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, prefill.projectId === undefined ? statement : '');
   const draft = useDecisionFormDraft(orgId, userId, draftScope, { title, statement, outcome });
 
   const submit = () => {
@@ -157,13 +158,22 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           }}
         />
       </label>
-      <ProblemCapabilitySuggestions
-        found={found}
-        selectedIds={new Set(links.map((l) => l.elementId))}
-        onAdd={(elementId, name) => {
-          setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
-        }}
-      />
+      {prefill.projectId === undefined ? (
+        <ProblemCapabilitySuggestions
+          found={found}
+          selectedIds={new Set(links.map((l) => l.elementId))}
+          onAdd={(elementId, name) => {
+            setLinks((prev) => (prev.some((l) => l.elementId === elementId) ? prev : [...prev, { elementId, name }]));
+          }}
+        />
+      ) : (
+        <div data-testid="decision-inherits-project-scope">
+          <Text as="p" size="sm" tone="muted">
+            About this project&#39;s scope:{' '}
+            {prefill.links.length === 0 ? 'nothing recorded yet — add it on the project.' : `${prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the project page.`}
+          </Text>
+        </div>
+      )}
       {/* Inside a project the choice between a project and a decision has already been made. */}
       {prefill.projectId === undefined && <WorkKindHint current="decision" problem={statement} elements={links} base={`/o/${orgSlug}/m/${modelSlug}`} />}
       <input
