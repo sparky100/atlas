@@ -187,7 +187,11 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         <div data-testid="decision-inherits-project-scope">
           <Text as="p" size="sm" tone="muted">
             About this project&#39;s scope:{' '}
-            {prefill.links.length === 0 ? 'nothing recorded yet — add it on the project.' : `${prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the project page.`}
+            {prefill.links.length === 0 ? (
+              <>nothing recorded yet. Add it on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+            ) : (
+              <>{prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+            )}
           </Text>
         </div>
       )}
@@ -248,7 +252,6 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           </Text>
         </div>
       )}
-      {prefill.projectId !== undefined && linkPicker}
       <details className={styles.moreDetails} data-testid="start-decision-more-details">
         <summary>More details</summary>
         <div className={styles.detailsGrid}>
