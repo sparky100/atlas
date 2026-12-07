@@ -1,11 +1,14 @@
 /* The one start-a-change form: title, why, intent, date and submit, in the
    same order on the Changes page, an element page and the search picker.
-   Two columns where there is room, one in a narrow inline panel. */
+   A centred data-entry column; two columns where there is room, one in a
+   narrow inline panel. */
 .form {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: var(--space-3);
   margin-top: var(--space-3);
+  margin-inline: auto;
+  max-width: 840px;
 }
 
 .field {
