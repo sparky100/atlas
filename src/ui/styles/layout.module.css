@@ -1,0 +1,67 @@
+/* Shared wide-screen layout rules (one set, used by every list, start form and detail page).
+   Cards spread across the width, up to 4 across; single text fields and prose never do. */
+
+/* A collection of cards: at most 4 across, never narrower than 17.5rem, one column on a phone. Each card is as tall as its own content. */
+.cardGrid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(max(17.5rem, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+/* One card in a card grid: content on top, the action beneath at its own width. */
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-3);
+}
+
+.card > * {
+  max-width: 100%;
+}
+
+/* A start form: the card itself is centred and capped, so there are no empty bands inside it. */
+.formCard {
+  max-width: 900px;
+  margin-inline: auto;
+}
+
+/* Prose and single text boxes stay at a readable width, left-aligned. */
+.readable {
+  max-width: 70ch;
+}
+
+/* Detail page: main column and a side column on wide screens, one column below 1100px. */
+.detailColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.detailColumns > * {
+  min-width: 0;
+}
+
+.detailStack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .detailColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

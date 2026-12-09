@@ -28,6 +28,7 @@ import { DraftWithAi } from './DraftWithAi';
 import { GuidedChange, type GuidedChangeStart } from './GuidedChange';
 import { StartChangeForm, type StartChangePrefill } from './StartChangeForm';
 import styles from './ChangesView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 export interface ChangesViewProps {
   modelId: UUID;
@@ -126,7 +127,7 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
   return (
     <div>
       {canCreate && (
-        <Panel>
+        <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">
             New change
           </Text>

@@ -38,10 +38,7 @@
 
 /* About this change (left) and what it affects (right); one column when there is no impact to show, and on narrow windows. */
 .layout {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
-  gap: var(--space-4);
-  align-items: start;
+  composes: detailColumns from '../styles/layout.module.css';
 }
 
 .layoutSingle {
@@ -57,11 +54,6 @@
   min-width: 0;
 }
 
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 
 .nextStep {
   border: 2px dashed var(--border-strong);

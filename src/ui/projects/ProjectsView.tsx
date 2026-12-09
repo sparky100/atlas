@@ -41,6 +41,7 @@ import { WorkKindHint } from '../start/WorkKindHint';
 import { useProjects } from './useProjects';
 import { useSupportedCapabilities } from './useSupportedCapabilities';
 import styles from './ProjectsView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 export interface ProjectsViewProps {
   modelId: UUID;
@@ -107,7 +108,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   return (
     <div>
       {canCreate && (
-        <Panel>
+        <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">
             {canStartActive ? 'Start a project' : 'Propose a project'}
           </Text>

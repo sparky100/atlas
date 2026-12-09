@@ -4,7 +4,7 @@ import styles from './Panel.module.css';
 export interface PanelProps {
   raised?: boolean;
   /** Appended after the panel's own classes — for a caller that needs panel chrome plus its own layout (e.g. ElementPage.module.css's `.toast`), never to override the panel surface itself. */
-  className?: string;
+  className?: string | undefined;
   /** A stable hook for tests only — never read by application code. */
   'data-testid'?: string;
   children: ReactNode;

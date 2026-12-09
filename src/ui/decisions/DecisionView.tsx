@@ -95,6 +95,7 @@ import { groupWhatChangesRows, type WhatChangesRow } from './whatChangesRows';
 import { optionEffectNote } from '../../engine/decisionDigest/optionEffectNote';
 import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../../contracts/optionApproach';
 import styles from './DecisionView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 import { useCompactDecisionLayout } from './useCompactDecisionLayout';
 import { WebResearchDialog } from './WebResearchDialog';
 import { useDecisionCapabilityConcerns } from './useDecisionCapabilityConcerns';
@@ -659,6 +660,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           </Text>
         </div>
       )}
+      <div className={layoutStyles.detailColumns}>
+        <div className={layoutStyles.detailStack}>
       <section className={styles.context} aria-label="Outcome we want" data-testid="decision-outcome">
         <Text as="h2" size="lg">Outcome we want</Text>
         <Text as="p" tone={decision.outcome.trim() !== '' ? 'default' : 'muted'}>
@@ -747,6 +750,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         />
       )}
 
+        </div>
+        <div className={layoutStyles.detailStack}>
       <Panel>
         <CollapsibleSection
           title="Scope"
@@ -814,6 +819,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         ownBranchIds={branchLinks.map((l) => l.linked_id)}
         goals={modelGoals}
       />
+        </div>
+      </div>
 
       {principlesFollowed + principlesDeparted > 0 && (
         <Text as="p" size="sm" tone="muted">
@@ -1442,6 +1449,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </Panel>
       )}
 
+      <div className={styles.twoUp}>
       <DecisionPacks decisionId={decision.id} canFreeze={canChooseDecisionOption(role)} freezeBlocked={decision.status === 'proposed' && decision.outcome.trim() === '' ? 'Say what outcome we want before freezing a pack: the pack leads with it. Use Edit decision above.' : null} canSign={canChooseDecisionOption(role)} userId={userId} nameOfUser={(id) => { const m = members.find((x) => x.member.user_id === id); return m ? profileLabel(m.profile) : 'a former member'; }} commitId={main?.head_commit_id ?? null} buildMarkdown={buildAdrMarkdown} />
 
       <Panel>
@@ -1450,6 +1458,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         </Text>
         <CommentsSection key={commentsKey} orgId={orgId} modelId={modelId} userId={userId} role={role} anchorType="decision" anchorId={decisionId} branchId={null} />
       </Panel>
+      </div>
 
       {researchTarget !== null && userId !== null && (
         <WebResearchDialog

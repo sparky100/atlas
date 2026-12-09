@@ -1,6 +1,9 @@
 .card {
-  display: flex;
-  flex-direction: column;
+  /* Two text boxes side by side, capped, so no single box stretches across a wide screen. */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  align-items: start;
+  max-width: 56rem;
   gap: var(--space-2, 0.5rem);
   padding: var(--space-3, 0.75rem);
   border: 1px dashed var(--color-border, #c9ccd1);
@@ -25,4 +28,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2, 0.5rem);
+}
+
+.card > h3,
+.card > p,
+.card > .actions {
+  grid-column: 1 / -1;
+  margin: 0;
 }

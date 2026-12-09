@@ -13,6 +13,7 @@ import { groupDecisionsList } from './decisionsListGroups';
 import { decisionStatusLabel, decisionStatusTone } from './decisionStatus';
 import { useDecisions } from './useDecisions';
 import styles from './DecisionsView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 export interface DecisionsViewProps {
   modelId: UUID;
@@ -43,7 +44,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   return (
     <div>
       {canCreate && userId !== null && (
-        <Panel>
+        <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">
             Start a decision
           </Text>
