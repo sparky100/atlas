@@ -589,7 +589,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   }
 
   return (
-    <div className={stage === 'add' ? `${styles.page} ${styles.pageAdd}` : styles.page}>
+    <div className={[styles.page, stage === 'add' ? styles.pageAdd : ''].filter(Boolean).join(' ')}>
       <div className={styles.topBar}>
       <div className={styles.meta}>
         <div className={styles.statusBar} data-testid="decision-status">
