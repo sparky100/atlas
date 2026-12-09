@@ -126,10 +126,10 @@ test('start a project from the director door\'s own weak-capability tile, then s
   await expect(page.getByRole('heading', { name: 'Replace Legacy Case System', level: 1 })).toBeVisible();
 
   const nextStep = page.getByTestId('start-project-decision');
-  await expect(nextStep.getByLabel('Decision title')).toHaveValue('Keep, replace or retire Legacy Case System?');
+  await expect(nextStep.getByLabel('Decision title')).toHaveValue('What should we do about Legacy Case System?');
   await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Adult Social Care');
   await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Legacy Case System');
   await nextStep.getByRole('button', { name: 'Start decision' }).click();
-  await expect(page.getByRole('heading', { name: 'Keep, replace or retire Legacy Case System?' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What should we do about Legacy Case System?' })).toBeVisible();
   await expect(page.getByText('Adult Social Care', { exact: true }).first()).toBeVisible();
 });

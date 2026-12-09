@@ -48,6 +48,7 @@ import { evidenceSummary } from './projectStepSummary';
 import type { ProjectData } from './useProject';
 import { moduleDisplayNameFromMap } from '../elements/moduleDisplayName';
 import styles from './ProjectView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface ProjectViewProps {
@@ -112,6 +113,8 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
 
   return (
     <div className={styles.page}>
+      <div className={layoutStyles.detailColumns}>
+        <div className={layoutStyles.detailStack}>
       <Panel>
         <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
         {!editingProject && <ProjectHeader project={project} ownerName={nameOfUser(project.owner_id)} managerName={project.project_manager_id ? nameOfUser(project.project_manager_id) : project.project_manager_name} proposalHistory={proposalHistoryLines(project, nameOfUser)} />}
@@ -248,7 +251,8 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             </details>
           )}
       </Panel>
-
+        </div>
+        <div className={layoutStyles.detailStack}>
       <Panel>
           <Text as="h2" size="lg">Decisions</Text>
           <Text as="p" tone="muted" size="sm">Explore options and choose on each decision. A draft is not a chosen design.</Text>
@@ -282,6 +286,8 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             <ul className={styles.list}>{standaloneChanges.map((c) => <ChangeLine key={c.id} change={c} href={`${base}/changes/${c.id}`} />)}</ul>
           </section>}
       </Panel>
+        </div>
+      </div>
 
       {(evidence.length > 0 || (canEdit && userId !== null)) && (
         <Panel>
