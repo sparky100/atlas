@@ -11,16 +11,12 @@
 }
 
 .linkList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  composes: cardGrid from '../styles/layout.module.css';
 }
 
 .linkRow {
-  display: flex;
+  composes: card from '../styles/layout.module.css';
+  flex-direction: row;
   align-items: center;
   gap: var(--space-2);
 }
@@ -167,7 +163,7 @@
   /* Up to four across, like every other set of cards. */
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, calc((100% - 3 * var(--space-3)) / 4))), 1fr));
   gap: var(--space-3);
-  align-items: start;
+  align-items: stretch;
 }
 
 /* A starting point is laid out like a Designer option column: tag, title, facts, then its action. */
@@ -258,16 +254,17 @@
   .mobileChangeCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }
   .changeRow > div { grid-template-columns: 5rem minmax(0, 1fr); }
 }
-.context { margin: var(--space-3) 0; }
+.context { margin: 0; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); min-width: 0; }
 .context h2 { margin: 0 0 var(--space-1); }
 .context p { margin: 0; max-width: 70ch; }
 .context { max-width: none; }
 
-/* Frozen packs, then comments, one under the other. */
+/* Frozen packs beside comments on a wide screen; stacked below 900px. */
 .twoUp {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
   gap: var(--space-4);
+  align-items: start;
   margin-top: var(--space-3);
 }
 
@@ -282,12 +279,23 @@
 }
 
 /* One column down the page at every width (Simon, 2026-12-09): the top bar, Outcome and details, Scope, Where things stand today, then the options and everything below. Cards inside a section spread across, up to four. */
-.mainTop,
 .rail {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+}
+
+/* Outcome and details are two cards side by side, each using half the width; anything else here (what we chose, benefit) takes the full row. */
+.mainTop {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.mainTop > :not(.context) {
+  grid-column: 1 / -1;
 }
 
 /* Paragraphs stay at a readable width even in a full-width section. */

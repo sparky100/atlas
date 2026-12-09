@@ -1,8 +1,8 @@
 /* A centred data-entry column on a wide card; text areas, pickers and the button take the full row. */
 .form {
   display: grid;
-  /* Two columns in the start-form card (architect beside project manager), one on a phone. */
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  /* The need beside the name and capability; architect, manager and both dates in one row of four; one column on a phone. */
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
   gap: var(--space-3);
   align-items: start;
   margin-top: var(--space-3);
@@ -189,4 +189,28 @@
 
 .rowFacts .overdue {
   color: var(--status-danger-text, var(--text));
+}
+
+/* The need on the left, the name and capability on the right (stacked on a phone). */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.needBox {
+  min-height: calc(var(--row-height) * 3);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* The two dates sit in the same row as architect and manager. */
+.datesRow {
+  display: contents;
 }

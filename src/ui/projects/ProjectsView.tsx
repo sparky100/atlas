@@ -106,7 +106,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   const hasCapability = scopeHasCapability(scope);
 
   return (
-    <div>
+    <div className={layoutStyles.page}>
       {canCreate && (
         <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">
@@ -132,8 +132,9 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
               });
             }}
           >
+            <div className={styles.pair}>
             <textarea
-              className={styles.textarea}
+              className={[styles.textarea, styles.needBox].join(' ')}
               aria-label="What is the problem or need?"
               placeholder="What is the problem or need? In your own words, e.g. Customers wait two days for a connection quote. The business wants quotes the same day."
               value={purpose}
@@ -141,6 +142,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                 setPurpose(e.target.value);
               }}
             />
+            <div className={styles.stack}>
             {main?.head_commit_id && (
               <DecisionLinkPicker
                 commitId={main.head_commit_id}
@@ -173,6 +175,8 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                 setTitle(e.target.value);
               }}
             />
+            </div>
+            </div>
             <div className={styles.formRow}>
               <label htmlFor="project-owner">
                 <Text as="span" size="sm" tone="muted">

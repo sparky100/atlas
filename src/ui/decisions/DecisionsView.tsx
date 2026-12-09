@@ -42,7 +42,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   const { status, decisions } = useDecisions(modelId);
 
   return (
-    <div>
+    <div className={layoutStyles.page}>
       {canCreate && userId !== null && (
         <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">

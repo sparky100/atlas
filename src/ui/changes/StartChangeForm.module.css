@@ -10,11 +10,7 @@
   margin-top: var(--space-3);
 }
 
-.form > .input {
-  /* The title takes the whole row, like the description. */
-  grid-column: 1 / -1;
-}
-
+/* The name and the description sit side by side when there is room (mockup 7). */
 .field {
   display: flex;
   flex-direction: column;
@@ -52,7 +48,6 @@
 }
 
 .textarea {
-  grid-column: 1 / -1;
   min-height: calc(var(--row-height) * 2);
   resize: vertical;
 }

@@ -54,12 +54,10 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await expect(page.getByTestId('work-card-decisions').getByRole('link', { name: 'Options for Housing Repairs' })).toHaveCount(0);
   await expect(page.getByTestId('work-card-changes').getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
 
-  // The Changes list nests the option under its decision, under the project: nothing stands alone.
+  // The Changes list shows only changes that belong to neither a project nor a decision: this option's change is on its decision and project, not here.
   await clickNavItem(page, 'Changes');
-  const inProjects = page.getByTestId('changes-in-projects');
-  await expect(inProjects.getByRole('link', { name: 'Find support for Housing Repairs', exact: true })).toBeVisible();
-  await expect(inProjects.getByRole('link', { name: 'Options for Housing Repairs' })).toBeVisible();
-  await expect(inProjects.getByText('Build Repairs Hub')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Changes not part of a project or decision' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Build Repairs Hub/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Propose/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Explore/ })).toHaveCount(0);
 

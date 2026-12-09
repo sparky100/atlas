@@ -46,6 +46,7 @@ import { useOpenMergeRequest } from './useOpenMergeRequest';
 import { useSubmitForReview } from './useSubmitForReview';
 import { ReviewerPicker } from './ReviewerPicker';
 import styles from './ChangeView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 import { isSystemLikeType } from '../../contracts/elementKinds';
 
 /** A stable identity for `useImportSummary`'s own `sourcesById` before `useChangeSummary` has loaded — a fresh `new Map()` literal every render would retrigger that hook's load effect every render for no reason. */
@@ -231,7 +232,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
       summaryState.summary.captureDraftOverlaps.length > 0);
 
   return (
-    <div>
+    <div className={layoutStyles.page}>
       {/* Actions: the title, where the change stands, and the one thing to do next. */}
       <div className={styles.header}>
         <div className={styles.headerTop}>

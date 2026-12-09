@@ -17,7 +17,7 @@ import type { BranchRow } from '../../db/types';
 import { branchStatusTone } from './branchStatus';
 import { dateFieldLabelForIntent, INTENT_LABEL } from './branchIntent';
 import { groupChangesList } from './changesListGroups';
-import { buildChangesHierarchy, type DecisionBlock } from './changesHierarchy';
+import { buildChangesHierarchy } from './changesHierarchy';
 import { useChangesHierarchyData } from './useChangesHierarchyData';
 import { OPEN_CHANGE_STATUSES } from '../../db/branches';
 import { useRouteTiming } from '../perf/useRouteTiming';
@@ -125,7 +125,7 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
   ];
 
   return (
-    <div>
+    <div className={layoutStyles.page}>
       {canCreate && (
         <Panel className={layoutStyles.formCard}>
           <Text as="h2" size="lg">
@@ -170,7 +170,10 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
       )}
 
       <Text as="h2" size="lg">
-        Changes
+        Changes not part of a project or decision
+      </Text>
+      <Text as="p" tone="muted" size="sm">
+        A change that belongs to a project or to a decision is shown on that project or decision, not here.
       </Text>
       {status === 'loading' && <Loading />}
       {/* Item 5: first-time explainer — the model has never had a change,
@@ -203,38 +206,6 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
       )}
       {branches.length === 0 && (hierarchyData?.options.length ?? 0) === 0 && status !== 'loading' && <EmptyState>No changes yet. {canCreate ? 'Create one above.' : 'Nobody has proposed one.'}</EmptyState>}
       {branches.length > 0 && !hasOpen && status !== 'loading' && <EmptyState>No open changes.{canCreate ? ' Create one above.' : ''}</EmptyState>}
-      {hierarchy !== null && hierarchy.projects.length > 0 && (
-        <CollapsibleSection title="In projects" meta={`(${String(hierarchy.projects.reduce((n, p) => n + p.changes.length + p.decisions.reduce((m, d) => m + d.options.length, 0), 0))})`}>
-          <div data-testid="changes-in-projects">
-            {hierarchy.projects.map(({ project, decisions: decisionBlocks, changes }) => (
-              <div key={project.id} className={styles.group}>
-                <Text as="h3" size="md">
-                  <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${project.id}`}>{project.title}</Link>
-                </Text>
-                {decisionBlocks.map((block) => (
-                  <DecisionGroup key={block.decision.id} block={block} orgSlug={orgSlug} modelSlug={modelSlug} threadCounts={threadCounts} summaries={summaries} />
-                ))}
-                {changes.length > 0 && (
-                  <ul className={styles.list}>
-                    {changes.map((branch) => (
-                      <ChangeRow key={branch.id} branch={branch} orgSlug={orgSlug} modelSlug={modelSlug} unresolvedCount={threadCounts?.get(branch.id)?.open} summary={summaries?.get(branch.id)} />
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </div>
-        </CollapsibleSection>
-      )}
-      {hierarchy !== null && hierarchy.decisions.length > 0 && (
-        <CollapsibleSection title="In decisions" meta={`(${String(hierarchy.decisions.reduce((n, d) => n + d.options.length, 0))})`}>
-          <div data-testid="changes-in-decisions">
-            {hierarchy.decisions.map((block) => (
-              <DecisionGroup key={block.decision.id} block={block} orgSlug={orgSlug} modelSlug={modelSlug} threadCounts={threadCounts} summaries={summaries} />
-            ))}
-          </div>
-        </CollapsibleSection>
-      )}
       {waitingForReview.length > 0 && (
         <CollapsibleSection title="Waiting for review" meta={`(${String(waitingForReview.length)})`}>
           <ul className={styles.list}>
@@ -290,46 +261,6 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
             </CollapsibleSection>
           ),
       )}
-    </div>
-  );
-}
-
-/** One decision with its option changes beneath it. */
-function DecisionGroup({
-  block,
-  orgSlug,
-  modelSlug,
-  threadCounts,
-  summaries,
-}: {
-  block: DecisionBlock;
-  orgSlug: string;
-  modelSlug: string;
-  threadCounts: ReadonlyMap<string, { open: number }> | undefined;
-  summaries: ReadonlyMap<string, ChangeListSummary> | undefined;
-}) {
-  return (
-    <div className={styles.group}>
-      <Text as="h4" size="sm" tone="muted">
-        Decision: <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${block.decision.id}`}>{block.decision.title}</Link>
-      </Text>
-      <ul className={styles.list}>
-        {block.options.map((item) => item.branch !== null ? (
-          <ChangeRow key={item.id} branch={item.branch} orgSlug={orgSlug} modelSlug={modelSlug} unresolvedCount={threadCounts?.get(item.branch.id)?.open} summary={summaries?.get(item.branch.id)} />
-        ) : (
-          <li key={item.id} className={styles.row}>
-            <div className={styles.rowText}>
-              <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${block.decision.id}`}>
-                <Text as="span" size="lg">{item.title}</Text>
-              </Link>
-              <div className={styles.rowMeta}>
-                <Chip tone="neutral">candidate</Chip>
-                <Text as="span" tone="faint" size="xs">No delivery change yet</Text>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

@@ -95,6 +95,7 @@ import { groupWhatChangesRows, type WhatChangesRow } from './whatChangesRows';
 import { optionEffectNote } from '../../engine/decisionDigest/optionEffectNote';
 import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../../contracts/optionApproach';
 import styles from './DecisionView.module.css';
+import layoutStyles from '../styles/layout.module.css';
 import { useCompactDecisionLayout } from './useCompactDecisionLayout';
 import { WebResearchDialog } from './WebResearchDialog';
 import { useDecisionCapabilityConcerns } from './useDecisionCapabilityConcerns';
@@ -589,7 +590,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   }
 
   return (
-    <div className={styles.page}>
+    <div className={[styles.page, layoutStyles.page].join(' ')}>
       <div className={styles.topBar}>
       <div className={styles.meta}>
         <div className={styles.statusBar} data-testid="decision-status">

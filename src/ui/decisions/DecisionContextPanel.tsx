@@ -45,7 +45,7 @@ function WorkList({ work, base, emptyText = 'None found' }: { work: WorkState; b
   if (work === 'failed') return <>Could not check just now.</>;
   if (work.length === 0) return <>{emptyText}</>;
   const segment = { project: 'projects', decision: 'decisions', change: 'changes' } as const;
-  return (
+  const list = (
     <>
       {work.map((w) => {
         const status = openWorkStatusLabel(w.kind, w.status);
@@ -59,6 +59,16 @@ function WorkList({ work, base, emptyText = 'None found' }: { work: WorkState; b
         );
       })}
     </>
+  );
+  // A long list is one line with the full list a press away, so it never pushes the options down the page.
+  if (work.length <= 3) return list;
+  const count = (kind: 'project' | 'decision' | 'change') => work.filter((w) => w.kind === kind).length;
+  const parts = ([['project', 'project', 'projects'], ['decision', 'decision', 'decisions'], ['change', 'change', 'changes']] as const).flatMap(([kind, one, many]) => count(kind) === 0 ? [] : [`${String(count(kind))} ${count(kind) === 1 ? one : many}`]);
+  return (
+    <details>
+      <summary><b>{work.length} items</b> touch this: {parts.join(', ')}</summary>
+      {list}
+    </details>
   );
 }
 
