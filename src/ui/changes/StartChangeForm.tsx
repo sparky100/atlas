@@ -100,10 +100,6 @@ export function StartChangeForm({ createChange, busy, error, onCreated, prefill 
           ))}
         </select>
       </div>
-      {/* `explore` isn't offered above: a candidate future is an option on a decision, not a free-standing change. */}
-      <Text as="p" tone="muted" size="xs" className={styles.hint}>
-        Exploring candidate futures? Start a decision and add options there.
-      </Text>
       {dateFieldLabel !== null && (
         <div className={styles.field}>
           <Text as="span" size="sm" tone="muted">
@@ -121,6 +117,10 @@ export function StartChangeForm({ createChange, busy, error, onCreated, prefill 
           />
         </div>
       )}
+      {/* `explore` isn't offered above: a candidate future is an option on a decision, not a free-standing change. */}
+      <Text as="p" tone="muted" size="xs" className={styles.hint}>
+        Exploring candidate futures? Start a decision and add options there.
+      </Text>
       <div className={styles.row}>
         <Button variant="primary" type="submit" disabled={busy || disabled || title.trim().length === 0}>
           {busy ? 'Creating…' : submitLabel}

@@ -277,12 +277,77 @@
   display: block;
 }
 
+/* Wide screens (1100px and up), two shapes:
+   - While options are still being added: one main column (Outcome, details, the starting points and everything below) with Scope and Where things stand today as a side column beside it, so the side facts never push the options down.
+   - Once options exist: Outcome and details sit beside Scope and Where things stand today, and every section below (options comparison, what each option changes, second opinion, packs, comments) uses the full width, so the comparison is never squeezed.
+   The top bar always spans the page. Below 1100px everything is one column in the same order. */
+@media (min-width: 1100px) {
+  .page {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
+    column-gap: var(--space-4);
+    align-items: start;
+  }
+
+  .page > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .page > .mainTop {
+    grid-column: 1;
+  }
+
+  .page > .rail {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .pageAdd > * {
+    grid-column: 1;
+  }
+
+  .pageAdd > .topBar {
+    grid-column: 1 / -1;
+  }
+
+  .pageAdd > .rail {
+    grid-row: 2 / span 40;
+  }
+}
+
+/* Paragraphs stay at a readable width even in a full-width section. */
+.page p {
+  max-width: 80ch;
+}
+
+/* Edit decision and Cancel decision side by side; an open edit or cancel form takes the whole row. */
+.decisionActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 var(--space-2);
+}
+
+.decisionActions > * {
+  flex: 0 1 auto;
+  max-width: 100%;
+}
+
+.decisionActions > :has(form, textarea) {
+  flex-basis: 100%;
+}
+
 .nextStep {
   display: block;
 }
 
 @media (max-width: 640px) {
-  .page {
+  .page,
+  .topBar {
     display: flex;
     flex-direction: column;
   }

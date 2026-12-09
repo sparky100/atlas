@@ -4,9 +4,15 @@
    narrow inline panel. */
 .form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  /* Two columns in a start-form card (Why beside the date), one in a narrow panel or on a phone. */
+  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
   gap: var(--space-3);
   margin-top: var(--space-3);
+}
+
+.form > .input {
+  /* The title takes the whole row, like the description. */
+  grid-column: 1 / -1;
 }
 
 .field {

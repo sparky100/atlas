@@ -95,7 +95,6 @@ import { groupWhatChangesRows, type WhatChangesRow } from './whatChangesRows';
 import { optionEffectNote } from '../../engine/decisionDigest/optionEffectNote';
 import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../../contracts/optionApproach';
 import styles from './DecisionView.module.css';
-import layoutStyles from '../styles/layout.module.css';
 import { useCompactDecisionLayout } from './useCompactDecisionLayout';
 import { WebResearchDialog } from './WebResearchDialog';
 import { useDecisionCapabilityConcerns } from './useDecisionCapabilityConcerns';
@@ -590,7 +589,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   }
 
   return (
-    <div className={styles.page}>
+    <div className={stage === 'add' ? `${styles.page} ${styles.pageAdd}` : styles.page}>
+      <div className={styles.topBar}>
       <div className={styles.meta}>
         <div className={styles.statusBar} data-testid="decision-status">
           <Chip tone={decisionStatusTone(decision.status)}>{decisionStatusLabel(decision.status)}</Chip>
@@ -633,6 +633,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         }}
       />
 
+      <div className={styles.decisionActions}>
       {canEditDecision(role, decision, userId) && (
         <DecisionEdit
           decision={decision}
@@ -652,6 +653,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           await refreshOptionsAndArguments();
         }}
       />
+      </div>
       {follows !== null && (
         <div data-testid="decision-follows">
           <Text as="p" size="sm" tone="muted">
@@ -660,8 +662,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           </Text>
         </div>
       )}
-      <div className={layoutStyles.detailColumns}>
-        <div className={layoutStyles.detailStack}>
+      </div>
+      <div className={styles.mainTop}>
       <section className={styles.context} aria-label="Outcome we want" data-testid="decision-outcome">
         <Text as="h2" size="lg">Outcome we want</Text>
         <Text as="p" tone={decision.outcome.trim() !== '' ? 'default' : 'muted'}>
@@ -750,8 +752,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         />
       )}
 
-        </div>
-        <div className={layoutStyles.detailStack}>
+      </div>
+      <div className={styles.rail}>
       <Panel>
         <CollapsibleSection
           title="Scope"
@@ -819,7 +821,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         ownBranchIds={branchLinks.map((l) => l.linked_id)}
         goals={modelGoals}
       />
-        </div>
       </div>
 
       {principlesFollowed + principlesDeparted > 0 && (
