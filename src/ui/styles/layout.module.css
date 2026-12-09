@@ -1,7 +1,7 @@
 /* Shared wide-screen layout rules (one set, used by every list, start form and detail page).
    Cards spread across the width, up to 4 across; single text fields and prose never do. */
 
-/* A collection of cards: at most 4 across, never narrower than 17.5rem, one column on a phone. Each card is as tall as its own content. */
+/* A collection of cards: at most 4 across, never narrower than 17.5rem, one column on a phone. Cards in the same row are the same height. */
 .cardGrid {
   list-style: none;
   margin: 0;
@@ -9,7 +9,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(max(17.5rem, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
   gap: var(--space-3);
-  align-items: start;
+  align-items: stretch;
 }
 
 /* One card in a card grid: content on top, the action beneath at its own width. */
@@ -30,10 +30,22 @@
   max-width: 100%;
 }
 
+/* The last line (counts, status) sits at the bottom of every card in a row. */
+.card > :last-child:not(:first-child) {
+  margin-top: auto;
+}
+
 /* A start form: the card itself is centred and capped, so there are no empty bands inside it. */
 .formCard {
-  max-width: 900px;
+  width: 100%;
+}
+
+/* Every list and detail page: centred, never wider than 1200px, so there is no blank band at one side (Simon, 2026-12-09). */
+.page {
+  max-width: 75rem;
   margin-inline: auto;
+  width: 100%;
+  min-width: 0;
 }
 
 /* Prose and single text boxes stay at a readable width, left-aligned. */
