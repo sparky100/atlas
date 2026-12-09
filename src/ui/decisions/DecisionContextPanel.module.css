@@ -61,3 +61,10 @@
     margin-left: var(--space-1);
   }
 }
+
+/* On a wide screen the facts run in two columns of label and value, so the page is not a long thin list. */
+@media (min-width: 900px) {
+  .facts {
+    grid-template-columns: minmax(8rem, 11rem) 1fr minmax(8rem, 11rem) 1fr;
+  }
+}

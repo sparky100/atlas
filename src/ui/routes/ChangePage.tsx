@@ -25,6 +25,7 @@ import { useModels } from '../models/useModels';
 import { canCreateChangeBranch, useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import styles from './ViewPage.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 /**
  * A single change's page (Sprint C1 step 3, UI-principles §2.4's
@@ -104,7 +105,7 @@ export function ChangePage() {
         <AppHeader orgId={organisation?.id ?? null} />
         <div className={navStyles.body}>
           <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-          <main className={styles.main}>
+          <main className={[styles.main, layoutStyles.page].join(' ')}>
             <Loading />
           </main>
         </div>
@@ -119,7 +120,7 @@ export function ChangePage() {
       <AppHeader orgId={organisation?.id ?? null} />
       <div className={navStyles.body}>
         <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-        <main className={styles.main}>
+        <main className={[styles.main, layoutStyles.page].join(' ')}>
           {/* Own page already has its own "Submit for review" (below, via ChangeView) — the banner's copy of that action exists for every *other* page; showing both here would be the literal duplicate this item's own comment warns against. */}
           {viewing ? (
             <ViewingBranchBanner activeRef={ref} />

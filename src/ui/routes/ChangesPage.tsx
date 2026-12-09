@@ -18,6 +18,7 @@ import { useModels } from '../models/useModels';
 import { canCreateChangeBranch, useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import styles from './ViewPage.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 /**
  * The changes list (Sprint C1 step 3, UI-principles §2.4's `/changes`
@@ -47,7 +48,7 @@ export function ChangesPage() {
         <AppHeader orgId={organisation?.id ?? null} />
         <div className={navStyles.body}>
           <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-          <main className={styles.main}>
+          <main className={[styles.main, layoutStyles.page].join(' ')}>
             <Loading />
           </main>
         </div>
@@ -60,7 +61,7 @@ export function ChangesPage() {
       <AppHeader orgId={organisation?.id ?? null} />
       <div className={navStyles.body}>
         <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-        <main className={styles.main}>
+        <main className={[styles.main, layoutStyles.page].join(' ')}>
           <EditingBranchBanner activeRef={ref} modelId={model.id} orgSlug={orgSlug ?? ''} modelSlug={model.slug} showModeShortcuts={false} />
           <Breadcrumb org={{ label: organisation?.name ?? '', href: `/o/${orgSlug ?? ''}` }} model={{ label: model.name, href: `/o/${orgSlug ?? ''}/m/${model.slug}` }} refLabel={refLabelOf(ref, branchLabel)} />
           <div className={styles.header}>

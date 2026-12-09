@@ -21,6 +21,7 @@ import { useDesignerTrial } from '../decisions/useDesignerTrial';
 import { canOfferDesigner, designerUnavailableReason } from '../decisions/designerRequest';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import styles from './ViewPage.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 /**
  * F10 step 3 (ADR-024 §6.2): one project's page, `/projects/{id}` —
@@ -52,7 +53,7 @@ export function ProjectPage() {
         <AppHeader orgId={organisation?.id ?? null} />
         <div className={navStyles.body}>
           <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-          <main className={styles.main}>
+          <main className={[styles.main, layoutStyles.page].join(' ')}>
             <Loading />
           </main>
         </div>
@@ -65,7 +66,7 @@ export function ProjectPage() {
       <AppHeader orgId={organisation?.id ?? null} />
       <div className={navStyles.body}>
         <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-        <main className={styles.main}>
+        <main className={[styles.main, layoutStyles.page].join(' ')}>
           <EditingBranchBanner activeRef={ref} modelId={model.id} orgSlug={orgSlug ?? ''} modelSlug={model.slug} showModeShortcuts={false} />
           <Breadcrumb org={{ label: organisation?.name ?? '', href: `/o/${orgSlug ?? ''}` }} model={{ label: model.name, href: `/o/${orgSlug ?? ''}/m/${model.slug}` }} refLabel={refLabelOf(ref, branchLabel)} />
           <div className={styles.headerRow}>

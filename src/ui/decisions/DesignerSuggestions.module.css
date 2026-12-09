@@ -12,7 +12,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, max(17.5rem, calc((100% - 3 * var(--space-3)) / 4))), 1fr));
   gap: var(--space-3);
   /* Each card is as tall as its own content: one option with catalogue products must not stretch the others. */
-  align-items: start;
+  align-items: stretch;
 }
 
 .card {
