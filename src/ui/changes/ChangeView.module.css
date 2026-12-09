@@ -36,11 +36,8 @@
   gap: var(--space-2);
 }
 
-/* About this change (left) and what it affects (right); one column when there is no impact to show, and on narrow windows. */
-.layout {
-  composes: detailColumns from '../styles/layout.module.css';
-}
-
+/* About this change, then what it affects: one column down the page at every width, like the project and decision pages. */
+.layout,
 .layoutSingle {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

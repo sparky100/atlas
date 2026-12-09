@@ -48,7 +48,6 @@ import { evidenceSummary } from './projectStepSummary';
 import type { ProjectData } from './useProject';
 import { moduleDisplayNameFromMap } from '../elements/moduleDisplayName';
 import styles from './ProjectView.module.css';
-import layoutStyles from '../styles/layout.module.css';
 import { ExternalLink } from '../components/ExternalLink/ExternalLink';
 
 export interface ProjectViewProps {
@@ -113,8 +112,6 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
 
   return (
     <div className={styles.page}>
-      <div className={layoutStyles.detailColumns}>
-        <div className={layoutStyles.detailStack}>
       <Panel>
         <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
         {!editingProject && <ProjectHeader project={project} ownerName={nameOfUser(project.owner_id)} managerName={project.project_manager_id ? nameOfUser(project.project_manager_id) : project.project_manager_name} proposalHistory={proposalHistoryLines(project, nameOfUser)} />}
@@ -164,11 +161,11 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             </div>
           )}
           {scopeIds.length > 0 && (
-            <ul className={styles.list}>
+            <ul className={styles.scopeGrid}>
               {scopeIds.map((id) => {
                 const capability = data.journeyCapabilities.find((cap) => cap.id === id);
                 return (
-                <li key={id} className={styles.row}>
+                <li key={id} className={styles.scopeCard}>
                   <div>
                     <Link to={`${base}/e/${id}`}>{elementName(id)}</Link>
                     {capability && (
@@ -251,8 +248,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             </details>
           )}
       </Panel>
-        </div>
-        <div className={layoutStyles.detailStack}>
+
       <Panel>
           <Text as="h2" size="lg">Decisions</Text>
           <Text as="p" tone="muted" size="sm">Explore options and choose on each decision. A draft is not a chosen design.</Text>
@@ -283,11 +279,9 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
           {standaloneChanges.length > 0 && <section className={styles.standalone} aria-label="Other project changes">
             <Text as="h3" size="md">Other project changes</Text>
             <Text as="p" size="sm" tone="muted">Changes recorded directly against this project, outside its decisions.</Text>
-            <ul className={styles.list}>{standaloneChanges.map((c) => <ChangeLine key={c.id} change={c} href={`${base}/changes/${c.id}`} />)}</ul>
+            <ul className={styles.scopeGrid}>{standaloneChanges.map((c) => <ChangeLine key={c.id} change={c} href={`${base}/changes/${c.id}`} />)}</ul>
           </section>}
       </Panel>
-        </div>
-      </div>
 
       {(evidence.length > 0 || (canEdit && userId !== null)) && (
         <Panel>
@@ -419,7 +413,7 @@ function ProjectHeader({ project, ownerName, managerName, proposalHistory }: { p
 
 function ChangeLine({ change, href }: { change: BranchRow; href: string }) {
   return (
-    <li className={styles.row}>
+    <li className={styles.scopeCard}>
       <div>
         <Link to={href}>{change.title ?? change.name}</Link>
         <div className={styles.meta}>

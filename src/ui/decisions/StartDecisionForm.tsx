@@ -159,6 +159,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           onDiscard={draft.discard}
         />
       )}
+      <div className={styles.pair}>
       <label>
         <Text as="span" size="sm">
           What is the problem or need?
@@ -174,6 +175,15 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           }}
         />
       </label>
+        <OutcomeField
+          className={styles.textarea}
+          value={outcome}
+          onChange={(v) => {
+            setOutcome(v);
+            draft.remember({ title, statement, outcome: v });
+          }}
+        />
+      </div>
       {prefill.projectId === undefined && linkPicker}
       {prefill.projectId === undefined ? (
         <ProblemCapabilitySuggestions
@@ -198,7 +208,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       {/* Inside a project the choice between a project and a decision has already been made. */}
       {prefill.projectId === undefined && <WorkKindHint current="decision" problem={statement} elements={links} base={`/o/${orgSlug}/m/${modelSlug}`} />}
       <input
-        className={styles.input}
+        className={[styles.input, styles.titleInput].join(' ')}
         type="text"
         aria-label="Decision title"
         placeholder="Title (e.g. What replaces SAP PM?)"
@@ -206,14 +216,6 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         onChange={(e) => {
           setTitle(e.target.value);
           draft.remember({ title: e.target.value, statement, outcome });
-        }}
-      />
-      <OutcomeField
-        className={styles.textarea}
-        value={outcome}
-        onChange={(v) => {
-          setOutcome(v);
-          draft.remember({ title, statement, outcome: v });
         }}
       />
       {shownStarting.length > 0 && (

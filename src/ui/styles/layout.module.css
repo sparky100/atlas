@@ -40,28 +40,3 @@
 .readable {
   max-width: 70ch;
 }
-
-/* Detail page: main column and a side column on wide screens, one column below 1100px. */
-.detailColumns {
-  display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
-  gap: var(--space-4);
-  align-items: start;
-}
-
-.detailColumns > * {
-  min-width: 0;
-}
-
-.detailStack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  .detailColumns {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
