@@ -8,7 +8,7 @@
   gap: var(--space-3);
   margin-top: var(--space-3);
   margin-inline: auto;
-  max-width: 840px;
+  max-width: 640px;
 }
 
 .field {
