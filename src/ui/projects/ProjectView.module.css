@@ -5,6 +5,7 @@
   min-width: 0;
 }
 
+
 .sectionHeading, .decisionTop {
   display: flex;
   align-items: flex-start;
@@ -19,7 +20,8 @@
 .projectActions { margin-top: var(--space-3); }
 .projectActions > .meta { gap: var(--space-2); }
 .editPanel { width: 100%; margin-top: var(--space-2); }
-.decisionList { display: grid; gap: var(--space-3); margin-top: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); align-items: start; }
+/* Decisions in a project are cards, up to four across, like options and changes everywhere else. */
+.decisionList { composes: cardGrid from '../styles/layout.module.css'; margin-top: var(--space-3); }
 .decisionCard { border: var(--border-width) solid var(--border); border-radius: var(--radius-md); padding: var(--space-3); min-width: 0; }
 .decisionTop > div { min-width: 0; overflow-wrap: anywhere; }
 .decisionTop > a { flex-shrink: 0; }
@@ -136,3 +138,7 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+/* Scope items are cards, up to four across; the Remove button sits under the text at its own width. */
+.scopeGrid { composes: cardGrid from '../styles/layout.module.css'; margin: var(--space-2) 0; }
+.scopeCard { composes: card from '../styles/layout.module.css'; justify-content: space-between; }

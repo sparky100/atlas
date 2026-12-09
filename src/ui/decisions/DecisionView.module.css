@@ -164,8 +164,10 @@
   margin: var(--space-2) 0 var(--space-3);
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  /* Up to four across, like every other set of cards. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(15rem, calc((100% - 3 * var(--space-3)) / 4))), 1fr));
   gap: var(--space-3);
+  align-items: start;
 }
 
 /* A starting point is laid out like a Designer option column: tag, title, facts, then its action. */
@@ -179,6 +181,15 @@
   align-items: flex-start;
   gap: var(--space-1);
   min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+/* The action sits at the bottom of the card, at its own width. */
+.suggestionCard > button:last-child {
+  margin-top: var(--space-1);
 }
 
 /* Once a starting point is an option the card says so, in place of the Add button. */
@@ -252,23 +263,16 @@
 .context p { margin: 0; max-width: 70ch; }
 .context { max-width: none; }
 
-/* Frozen packs and comments side by side on a wide screen; one column below 1100px. */
+/* Frozen packs, then comments, one under the other. */
 .twoUp {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
-  align-items: start;
   margin-top: var(--space-3);
 }
 
 .twoUp > * {
   min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  .twoUp {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 
@@ -277,46 +281,13 @@
   display: block;
 }
 
-/* Wide screens (1100px and up), two shapes:
-   - While options are still being added: one main column (Outcome, details, the starting points and everything below) with Scope and Where things stand today as a side column beside it, so the side facts never push the options down.
-   - Once options exist: Outcome and details sit beside Scope and Where things stand today, and every section below (options comparison, what each option changes, second opinion, packs, comments) uses the full width, so the comparison is never squeezed.
-   The top bar always spans the page. Below 1100px everything is one column in the same order. */
-@media (min-width: 1100px) {
-  .page {
-    display: grid;
-    grid-template-columns: minmax(0, 3fr) minmax(20rem, 2fr);
-    column-gap: var(--space-4);
-    align-items: start;
-  }
-
-  .page > * {
-    grid-column: 1 / -1;
-    min-width: 0;
-  }
-
-  .page > .mainTop {
-    grid-column: 1;
-  }
-
-  .page > .rail {
-    grid-column: 2;
-    grid-row: 2;
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .pageAdd > * {
-    grid-column: 1;
-  }
-
-  .pageAdd > .topBar {
-    grid-column: 1 / -1;
-  }
-
-  .pageAdd > .rail {
-    grid-row: 2 / span 40;
-  }
+/* One column down the page at every width (Simon, 2026-12-09): the top bar, Outcome and details, Scope, Where things stand today, then the options and everything below. Cards inside a section spread across, up to four. */
+.mainTop,
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 /* Paragraphs stay at a readable width even in a full-width section. */
