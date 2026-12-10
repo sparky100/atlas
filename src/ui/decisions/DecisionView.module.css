@@ -21,6 +21,17 @@
   gap: var(--space-2);
 }
 
+/* One option's effect: a card in the grid, text on top, the single action beneath at its own width. */
+.effectCard {
+  composes: card from '../styles/layout.module.css';
+}
+
+.effectCard > button {
+  margin-top: auto;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 /* A row of text plus one action (option effects, removed options). The text takes the spare width but yields it before the action does; on a narrow screen the action wraps beneath the text at its own width instead of being squeezed into a sliver. */
 .textActionRow {
   display: flex;

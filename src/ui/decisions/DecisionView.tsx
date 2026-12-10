@@ -1164,13 +1164,14 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   : 0;
                 const note = optionEffectNote({ approach: o.approach, hasChange: o.branch_id !== null, recordedRowCount });
                 return (
-                  <li key={o.id} className={styles.textActionRow} data-testid="option-effect-note" data-state={note.state}>
-                    <Text as="span" size="sm"><strong>{o.title}</strong>{o.approach !== null ? ` (${OPTION_APPROACH_LABELS[o.approach]})` : ` (${NOT_DECIDED_LABEL})`}: {note.text}</Text>
+                  <li key={o.id} className={styles.effectCard} data-testid="option-effect-note" data-state={note.state}>
+                    <Text as="p" size="sm"><strong>{o.title}</strong>{o.approach !== null ? ` (${OPTION_APPROACH_LABELS[o.approach]})` : ` (${NOT_DECIDED_LABEL})`}</Text>
+                    <Text as="p" size="sm">{note.text}</Text>
                     {note.action === 'start' && canCreateChangeBranch(role) && decision.status === 'proposed' && (
                       <Button variant="secondary" disabled={optionsState.status === 'working'} onClick={() => { workOnOption(o.id); }}>{note.actionLabel}</Button>
                     )}
                     {note.action === 'open' && o.branch_id !== null && (
-                      <Link to={`/o/${orgSlug}/m/${modelSlug}/changes/${o.branch_id}`}>{note.actionLabel}</Link>
+                      <Button variant="secondary" onClick={() => { void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${String(o.branch_id)}`); }}>{note.actionLabel}</Button>
                     )}
                   </li>
                 );
