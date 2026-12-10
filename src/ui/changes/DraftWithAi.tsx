@@ -104,7 +104,7 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
 
   return (
     <form
-      className={styles.form}
+      className={draftStyles.form}
       onSubmit={(event) => {
         event.preventDefault();
         if (submitting.current || !validTitle || brief.trim() === '' || brief.length > limit || missing.length > 0) return;
@@ -121,8 +121,12 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
         });
       }}
     >
-      <Text as="p" size="sm">Describe a future change. Atlas will suggest edits for you to review.</Text>
-      {elementName && <Text as="p" size="sm">System in scope: {elementName}</Text>}
+      {elementName && (
+        <Text as="p" size="sm">
+          <strong>Changing:</strong> {elementName}
+        </Text>
+      )}
+      <Text as="p" size="sm" tone="muted">Describe a future change. Atlas drafts the edits for you to review before anything is saved.</Text>
       {template && commitId !== null && (
         <>
           <Text as="p" size="sm">
@@ -166,7 +170,7 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           className={styles.textarea}
           value={brief}
           maxLength={limit}
-          rows={4}
+          rows={5}
           required
           disabled={busy}
           onChange={(event) => {

@@ -5,6 +5,21 @@
   margin-top: var(--space-2);
 }
 
+/* One column, top to bottom: scope, title, brief, then the buttons. Not the Changes page's auto-fit grid, which spread these across the row. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  max-width: 40rem;
+}
+
+.form label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
 .pills {
   display: flex;
   flex-wrap: wrap;
