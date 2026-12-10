@@ -1,6 +1,6 @@
 .main {
   padding: var(--space-8);
-  max-width: var(--page-max-medium);
+  max-width: 75rem;
   margin: 0 auto;
 }
 
