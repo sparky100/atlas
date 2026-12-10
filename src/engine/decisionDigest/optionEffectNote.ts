@@ -49,11 +49,11 @@ const UNDECIDED = 'The kind of option is not decided yet, so Atlas cannot say wh
 export function optionEffectNote({ approach, hasChange, recordedRowCount }: OptionEffectInput): OptionEffectNote {
   if (hasChange && recordedRowCount > 0) {
     const places = recordedRowCount === 1 ? '1 row differs' : `${String(recordedRowCount)} rows differ`;
-    return { state: 'recorded', text: `Change recorded: ${places} from today (see the table below).`, action: 'open', actionLabel: 'Work on this change' };
+    return { state: 'recorded', text: `Change recorded: ${places} from today (see the table below).`, action: 'open', actionLabel: 'Open this change' };
   }
   const expected = approach === null ? UNDECIDED : EXPECTED[approach];
   if (hasChange) {
-    return { state: 'change_started', text: `A change is started but nothing in it differs from today yet. ${expected}`, action: 'open', actionLabel: 'Work on this change' };
+    return { state: 'change_started', text: `A change is started but nothing in it differs from today yet. ${expected}`, action: 'open', actionLabel: 'Open this change' };
   }
   if (approach === 'no_change') return { state: 'nothing_recorded', text: EXPECTED.no_change, action: null, actionLabel: null };
   return { state: 'nothing_recorded', text: `No changes recorded yet. ${expected}`, action: 'start', actionLabel: 'Work on this option' };
