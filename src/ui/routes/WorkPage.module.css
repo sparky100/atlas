@@ -2,7 +2,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-bottom: var(--space-6);
+  margin: var(--space-3) 0 var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
 .startButtons {
@@ -12,52 +17,79 @@
 }
 
 .cards {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: var(--space-4);
+  composes: cardGrid from '../styles/layout.module.css';
 }
 
 .card {
-  border: var(--border-width) solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: var(--border-width) solid var(--border);
   border-radius: var(--radius-md);
+  background: var(--surface);
 }
 
-.cardLink {
+.cardHead {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-top: 3px solid var(--accent);
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.count {
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--selected-bg);
+  color: var(--selected-fg);
+  font-size: var(--text-xs-size);
+  font-weight: 600;
+}
+
+.cardBody {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding: var(--space-4);
-  color: inherit;
-  text-decoration: none;
-}
-
-.cardLink:hover,
-.cardLink:focus-visible {
-  text-decoration: underline;
-}
-
-.items {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-4);
-}
-
-.itemList {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
+  flex: 1;
+  padding: var(--space-3);
 }
 
 .item {
   display: flex;
   flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
   overflow-wrap: anywhere;
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+
+.itemMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.empty {
+  padding: var(--space-3);
+  border: var(--border-width) dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.cardFoot {
+  padding: 0 var(--space-3) var(--space-3);
 }

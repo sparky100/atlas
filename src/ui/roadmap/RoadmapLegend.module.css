@@ -1,0 +1,110 @@
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  font-size: var(--text-sm-size);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.swatch {
+  width: 26px;
+  height: 10px;
+  border-radius: var(--radius-sm);
+}
+
+.inService {
+  background: var(--status-neutral);
+}
+
+.retiring {
+  background: var(--status-warn);
+}
+
+.supportTick {
+  width: 4px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--status-danger);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.unsupported {
+  width: 26px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1px dashed var(--status-danger);
+  border-right: 0;
+}
+
+.openEnd {
+  width: 26px;
+  height: 0;
+  border-top: 1px dotted var(--border-strong);
+}
+
+.planned {
+  padding: 0 var(--space-1);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs-size);
+}
+
+.today {
+  width: 1px;
+  height: 16px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.added {
+  background: var(--status-ok);
+}
+
+.retired {
+  background: var(--status-warn);
+}
+
+.replace {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.project {
+  width: 26px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+/* A phone has no room for it, and Simon asked for it to be left off there. */
+@media (max-width: 599px) {
+  .legend {
+    display: none;
+  }
+}
