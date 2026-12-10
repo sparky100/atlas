@@ -31,9 +31,14 @@ interface DraftWithAiProps {
   commitId?: UUID | null;
   /** Lets the page hide its own manual form while this one is open. */
   onOpenChange?: (open: boolean) => void;
+  /**
+   * A decision option's change: the form opens from one button with the title and brief already written from the option,
+   * and the review that follows adds the edits to this same change (`intoBranchId`) instead of making a new one.
+   */
+  prefill?: { title: string; brief: string; truncated: boolean; intoBranchId: UUID; heading: string };
 }
 
-export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange }: DraftWithAiProps) {
+export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, prefill }: DraftWithAiProps) {
   const navigate = useNavigate();
   const { createJob, status, error } = useCaptureJobs(modelId, orgId, userId, false);
   const [open, setOpenState] = useState(false);
@@ -82,6 +87,24 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
   };
 
   if (!open) {
+    if (prefill) {
+      return (
+        <Button
+          variant="primary"
+          onClick={() => {
+            setTemplate(null);
+            setValues({});
+            setTitleEdited(false);
+            setBriefEdited(false);
+            setTitle(prefill.title);
+            setBrief(prefill.brief);
+            setOpen(true);
+          }}
+        >
+          Draft the edits with AI
+        </Button>
+      );
+    }
     if (commitId === null) return <Button onClick={() => { start(null); }}>Draft with AI</Button>;
     return (
       <section className={draftStyles.block} aria-label="Draft with AI">
@@ -117,13 +140,13 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           reimportOfJobId: null,
         }).then((job) => {
           submitting.current = false;
-          if (job) void navigate(`${basePath}/review/capture/${job.id}`);
+          if (job) void navigate(`${basePath}/review/capture/${job.id}${prefill ? `?into=${prefill.intoBranchId}` : ''}`);
         });
       }}
     >
-      {elementName && (
+      {(prefill?.heading ?? elementName) && (
         <Text as="p" size="sm">
-          <strong>Changing:</strong> {elementName}
+          <strong>Changing:</strong> {prefill?.heading ?? elementName}
         </Text>
       )}
       <Text as="p" size="sm" tone="muted">Describe a future change. Atlas drafts the edits for you to review before anything is saved.</Text>
@@ -179,6 +202,11 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           }}
         />
       </label>
+      {prefill?.truncated === true && brief === prefill.brief && (
+        <Text as="p" tone="muted" size="sm">
+          The option text was longer than the brief allows, so the end was cut. Check it before you generate.
+        </Text>
+      )}
       {missing.length > 0 && (
         <Text as="p" tone="muted" size="sm">
           Still to fill in: {missing.join(', ')}.

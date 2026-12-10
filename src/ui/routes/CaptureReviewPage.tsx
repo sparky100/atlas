@@ -1,5 +1,5 @@
 import { Loading } from '../components/Loading/Loading';
-import { useParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
@@ -16,6 +16,9 @@ import styles from './ViewPage.module.css';
 export function CaptureReviewPage() {
   const { orgSlug, modelSlug, jobId } = useParams<{ orgSlug: string; modelSlug: string; jobId: string }>();
   const { ref } = useSelectedRef();
+  const [searchParams] = useSearchParams();
+  const into = searchParams.get('into');
+  const intoBranchId = into !== null && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(into) ? into : null;
 
   const { organisation, loading: orgLoading } = useOrganisationBySlug(orgSlug ?? '');
   const { models, loading: modelsLoading } = useModels(organisation?.id ?? null);
@@ -53,7 +56,7 @@ export function CaptureReviewPage() {
               Capture review
             </Text>
           </div>
-          <CaptureReviewView key={jobId} modelId={model.id} orgId={organisation.id} jobId={jobId ?? ''} reviewQueueHref={`/o/${orgSlug ?? ''}/m/${model.slug}/review`} />
+          <CaptureReviewView key={jobId} modelId={model.id} orgId={organisation.id} jobId={jobId ?? ''} reviewQueueHref={`/o/${orgSlug ?? ''}/m/${model.slug}/review`} intoBranchId={intoBranchId} />
         </main>
       </div>
     </div>

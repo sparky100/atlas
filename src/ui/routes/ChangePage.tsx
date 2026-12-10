@@ -137,6 +137,7 @@ export function ChangePage() {
             modelSlug={model.slug}
             role={role}
             canEdit={canEdit}
+            aiEnabled={organisation?.ai_assistant_enabled === true}
             heading={branch ? intentHeaderLine(branch) : 'Change'}
             aboutExtras={
               branch ? (

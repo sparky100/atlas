@@ -121,6 +121,17 @@ export async function listCaptureJobs(supabase: Client, modelId: UUID): Promise<
   return ((data as CaptureJobRow[] | null) ?? []).map(rowToWire);
 }
 
+/**
+ * Whether an AI brief ("Draft with AI") has been applied to this change: a `change_brief` job whose review
+ * wrote its edits here (`apply_capture_decisions` sets `target_branch_id`). The change page uses it to keep
+ * the AI mark on a change that was not created by the capture review, such as a decision option's change (rule A1).
+ */
+export async function hasAppliedBriefJobForBranch(supabase: Client, branchId: UUID): Promise<boolean> {
+  const { data, error } = await supabase.from('capture_jobs').select('id').eq('target_branch_id', branchId).eq('input_kind', 'change_brief').limit(1);
+  if (error) throw new Error(`hasAppliedBriefJobForBranch: ${error.message}`);
+  return ((data as unknown[] | null) ?? []).length > 0;
+}
+
 /** F9 step 2: how many capture drafts are waiting for review — the review queue's own "Capture drafts" section (`ReviewQueueView.tsx`: jobs whose status is `parsed`), as a count only, for the Changes nav badge and the "Review queue" tab. */
 export async function countCaptureDraftsAwaitingReview(supabase: Client, modelId: UUID): Promise<number> {
   const { count, error } = await supabase.from('capture_jobs').select('id', { count: 'exact', head: true }).eq('model_id', modelId).eq('status', 'parsed');

@@ -117,7 +117,12 @@ function tallyDecisions(candidates: readonly CaptureCandidate[]): Record<string,
  * PR8's own client-side pre-check pipeline, called here for the first time
  * from a real UI rather than only from `applyCaptureDecisions.integration.test.ts`).
  */
-export function useCaptureReviewQueue(modelId: UUID, orgId: UUID, jobId: UUID, userId: UUID | null, role: MemberRole | null): UseCaptureReviewQueueResult {
+/**
+ * `intoBranchId`: the change the edits must land on, when the review was opened from a decision option's change ("Draft the edits with AI").
+ * That change is an `explore` change, which the AI-brief picker otherwise hides, so it is kept in the list and picked first.
+ * Nothing is trusted from the address: it only counts if it is one of this model's draft changes.
+ */
+export function useCaptureReviewQueue(modelId: UUID, orgId: UUID, jobId: UUID, userId: UUID | null, role: MemberRole | null, intoBranchId: UUID | null = null): UseCaptureReviewQueueResult {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<CaptureReviewStatus>('loading');
   const [error, setError] = useState<string | null>(null);
@@ -161,7 +166,7 @@ export function useCaptureReviewQueue(modelId: UUID, orgId: UUID, jobId: UUID, u
         if (scopedJob?.inputKind === 'change_brief') briefDecisionWrites.current = Promise.resolve(true);
         setJob(scopedJob);
         setCandidates(scopedJob ? candidateRows : []);
-        setChangeBranches(branches.filter((b) => b.status === 'draft' && (scopedJob?.inputKind !== 'change_brief' || b.intent === 'propose')));
+        setChangeBranches(branches.filter((b) => b.status === 'draft' && (scopedJob?.inputKind !== 'change_brief' || b.intent === 'propose' || (intoBranchId !== null && b.id === intoBranchId))));
         setMainHeadCommitId(loadedMainHeadCommitId);
         setMainElementById(mainNow.elements);
         setMainRelationshipById(mainNow.relationships);
@@ -171,7 +176,7 @@ export function useCaptureReviewQueue(modelId: UUID, orgId: UUID, jobId: UUID, u
         // never silently reset back to the job's stale default.
         if (!targetSeededRef.current) {
           targetSeededRef.current = true;
-          setTargetBranchId(scopedJob?.targetBranchId ?? null);
+          setTargetBranchId(scopedJob?.targetBranchId ?? (scopedJob?.inputKind === 'change_brief' && intoBranchId !== null && branches.some((b) => b.id === intoBranchId && b.status === 'draft') ? intoBranchId : null));
         }
         setStatus('idle');
       })
@@ -185,7 +190,7 @@ export function useCaptureReviewQueue(modelId: UUID, orgId: UUID, jobId: UUID, u
     return () => {
       cancelled = true;
     };
-  }, [modelId, orgId, jobId, reloadToken]);
+  }, [modelId, orgId, jobId, reloadToken, intoBranchId]);
 
   const reload = useCallback(() => {
     setReloadToken((t) => t + 1);

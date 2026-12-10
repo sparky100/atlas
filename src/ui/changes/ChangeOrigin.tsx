@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { BranchRow } from '../../db/types';
+import { hasAppliedBriefJobForBranch } from '../../db/captureJobs';
 import { getDecisionForOption } from '../../db/decisions';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
@@ -25,11 +26,33 @@ export function ChangeOrigin({ branch, orgSlug, modelSlug }: { branch: BranchRow
     },
     enabled: branch.kind === 'change',
   });
+  const { data: aiEdits } = useQuery({
+    queryKey: ['changes', 'aiEditsApplied', branch.id, branch.head_commit_id],
+    queryFn: async () => {
+      try {
+        return await hasAppliedBriefJobForBranch(supabase, branch.id);
+      } catch (e) {
+        reportError("Couldn't check whether AI drafted edits on this change.", e);
+        throw e;
+      }
+    },
+    enabled: branch.kind === 'change',
+  });
   if (decision) {
     return (
-      <Text as="p" size="sm" tone="muted">
-        From decision: <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decision.id}`}>{decision.title}</Link>
-      </Text>
+      <div>
+        <Text as="p" size="sm" tone="muted">
+          From decision: <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decision.id}`}>{decision.title}</Link>
+        </Text>
+        {aiEdits === true && (
+          <div data-testid="change-ai-edits-mark">
+            <Chip tone="info">Edits drafted by AI from the option's description</Chip>
+            <Text as="p" size="sm" tone="muted">
+              A person accepted each edit on the review screen. The change still needs reviewers before it goes live.
+            </Text>
+          </div>
+        )}
+      </div>
     );
   }
   if (isAiDraftChange(branch)) {
