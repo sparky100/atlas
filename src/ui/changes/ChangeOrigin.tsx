@@ -4,7 +4,9 @@ import type { BranchRow } from '../../db/types';
 import { getDecisionForOption } from '../../db/decisions';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
+import { isAiDraftChange } from './aiDraftChange';
 import { isImportChange } from './importChange';
+import { Chip } from '../components/Chip/Chip';
 import { Text } from '../components/Text/Text';
 
 /**
@@ -28,6 +30,16 @@ export function ChangeOrigin({ branch, orgSlug, modelSlug }: { branch: BranchRow
       <Text as="p" size="sm" tone="muted">
         From decision: <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decision.id}`}>{decision.title}</Link>
       </Text>
+    );
+  }
+  if (isAiDraftChange(branch)) {
+    return (
+      <div data-testid="change-ai-draft-origin">
+        <Chip tone="info">Drafted by AI from a written description</Chip>
+        <Text as="p" size="sm" tone="muted">
+          Not from a decision, so it has no options, evidence or outcome behind it. Each edit was accepted by a person on the review screen, and the change still needs reviewers before it goes live.
+        </Text>
+      </div>
     );
   }
   if (isImportChange(branch)) {
