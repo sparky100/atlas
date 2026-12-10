@@ -1,0 +1,56 @@
+.list {
+  composes: cardGrid from '../styles/layout.module.css';
+}
+
+/* One card per option: what it is and what it changes on top, its actions pinned along the bottom so they line up across a row. */
+.card {
+  composes: card from '../styles/layout.module.css';
+  gap: var(--space-2);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.title {
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-2);
+  border-top: var(--border-width) solid var(--border);
+  width: 100%;
+}
+
+.actions > button,
+.actions > a {
+  white-space: nowrap;
+}
+
+/* "Suggested by the Designer, edited by …" can be long: it wraps inside the card instead of widening the page. */
+.provenance {
+  max-width: 100%;
+}
+
+.provenance > * {
+  white-space: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}

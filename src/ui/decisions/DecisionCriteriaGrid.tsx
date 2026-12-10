@@ -1,19 +1,13 @@
 import { useState } from 'react';
-import type { OptionApproach } from '../../contracts/optionApproach';
-import { OptionApproachLabel } from './OptionApproach';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
+import type { OptionApproach } from '../../contracts/optionApproach';
 import { DECISION_CRITERIA, DECISION_RATING_LEVELS, decisionRatingLevelTone, type DecisionCriterionKey, type DecisionRatingLevel } from '../../contracts/decisionCriteria';
 import type { BranchStatus, DecisionOptionRatingRow } from '../../db/types';
 import type { OptionState } from '../../engine/decisionOptionState';
-import { ElementNamedText } from '../changes/ElementNamedText';
 import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
-import { ClampedText } from '../components/ClampedText/ClampedText';
 import { Text } from '../components/Text/Text';
-import { OptionSources } from './OptionSources';
-import type { ModelElementName } from './productInModel';
-import type { MakeProductOptionProps } from './MakeProductOption';
 import { stripIntentPrefix } from './optionLabel';
 import type { OptionSource } from '../../contracts/optionSource';
 import type { UseDecisionRatingsResult } from './useDecisionRatings';
@@ -50,10 +44,6 @@ export interface DecisionCriteriaOption {
 }
 
 export interface DecisionCriteriaGridProps {
-  /** Given when the person may add options: each saved catalogue product gets "Make it an option". */
-  makeProductOption?: MakeProductOptionProps | undefined;
-  /** Systems and modules already in the model, so a saved product that matches one says so. */
-  modelElements?: readonly ModelElementName[] | undefined;
   decisionId: UUID;
   options: DecisionCriteriaOption[];
   /** `canRateDecisionOption` at the call site — decision-status-and-role gated, same as `canAddOption`/`canChoose`. `false` renders every cell read-only, with no tap affordance at all (the grid at time-of-choosing still needs to render, just never editable). */
@@ -63,30 +53,16 @@ export interface DecisionCriteriaGridProps {
   neededBy: string | null;
   orgSlug: string;
   modelSlug: string;
-  /** The model's head commit, used to read the names of elements an older saved description still cites. */
-  commitId?: UUID | null;
   onChoose: (optionId: UUID, branchId: UUID | null) => void;
   /** Shown above the grid when this person cannot choose (not an owner or architect), so a missing Choose button is explained. `null` when they can, or the decision is no longer open. */
   chooseNote?: string | null;
   /** `canCreateChangeBranch(role)` at the call site, ungated by `decision.status` (unlike `canAddOption`/`canChoose`) - this action is only ever offered on the *chosen* option, which by definition means the decision has already moved past `proposed`. */
   canWorkOnChange: boolean;
-  /** The decision is still proposed and the viewer may create a branch for a candidate. */
-  canWorkOnCandidate: boolean;
-  /** The organisations's guarded web research is on, the decision is proposed and the caller may contribute. */
-  canResearch: boolean;
   /** Opens the Researcher for this option; the label is the person-facing option name shown in the dialog. */
-  /** Research any candidate, whether or not it has a change yet. */
-  onResearch: (optionId: UUID, branchId: UUID | null, label: string) => void;
   /** Selects this branch as the session's editing ref and navigates to its change page - the exact "Edit in this change" mechanism `ChangePage.tsx` already offers, reused rather than reinvented (item 5: "using the existing 'Work in this change' flow"). */
   onWorkOnThisChange: (branchId: UUID) => void;
   /** Creates the delivery branch for a candidate that has none yet, then opens it. */
   onWorkOnOption: (optionId: UUID) => void;
-  /** The viewer may change what kind of option each one is (proposed decision, contributor or above). */
-  canSetApproach: boolean;
-  /** Saves a new approach for one option. */
-  onSetApproach: (optionId: UUID, approach: OptionApproach | null) => void;
-  /** Asks to take one option out of the comparison; the page shows what is kept and confirms. */
-  onRemove?: (optionId: UUID) => void;
   /**
    * Lifted from `DecisionView.tsx` (decision-side-completion item 6) rather
    * than this component calling `useDecisionRatings` itself — the ADR
@@ -130,7 +106,7 @@ interface EditingCell {
  * only ever gets the person *into* the change workspace, never repeats
  * that flip.
  */
-export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, commitId, onChoose, chooseNote, canWorkOnChange, canWorkOnCandidate, onWorkOnThisChange, onWorkOnOption, canSetApproach, onSetApproach, onRemove, canResearch, onResearch, ratingsState }: DecisionCriteriaGridProps) {
+export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, onChoose, chooseNote, canWorkOnChange, onWorkOnThisChange, onWorkOnOption, ratingsState }: DecisionCriteriaGridProps) {
   const ratings = ratingsState.ratings;
   const compact = useCompactDecisionLayout();
   const [editing, setEditing] = useState<EditingCell | null>(null);
@@ -138,11 +114,6 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
   const [noteDraft, setNoteDraft] = useState('');
 
   if (options.length === 0) return null;
-
-  /** An option is backed by a change when it has a branch; while it is still a draft and the person may work on changes they can open it for editing, chosen or not. A candidate with no branch has nothing to open yet. The chosen option keeps its own "Start delivery" / "Open the delivery change" action. "Work on this option" makes the change; once it exists the same place says "Work on this change". */
-  function canEditOption(o: DecisionCriteriaOption): boolean {
-    return o.branchId !== null && canWorkOnChange && o.status === 'draft' && !o.isChosen;
-  }
 
   /** Read through the stable option id; fall back to the legacy branch key only for a row not yet backfilled. */
   function ratingFor(o: DecisionCriteriaOption, criterion: DecisionCriterionKey): DecisionOptionRatingRow | undefined {
@@ -247,7 +218,6 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
                     <div className={styles.optionHeaderTop}>
                       <span data-testid="option-state"><Chip tone={o.state.tone}>{o.state.label}</Chip></span>
                     </div>
-                    <OptionApproachLabel approach={o.approach} optionTitle={stripIntentPrefix(o.label)} canEdit={canSetApproach} onChange={(approach) => { onSetApproach(o.optionId, approach); }} />
                     {o.branchId !== null ? (
                       <Link to={`/o/${orgSlug}/m/${modelSlug}/changes/${o.branchId}`}>
                         <Text as="span" size="md" className={styles.optionTitle}>
@@ -259,61 +229,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
                         {stripIntentPrefix(o.label)}
                       </Text>
                     )}
-                    {o.provenance != null && <Chip tone="info">{o.provenance}</Chip>}
-                    {o.description != null && o.description.trim() !== '' && (
-                      <Text as="div" size="sm">
-                        <ClampedText text={o.description}>
-                          <ElementNamedText text={o.description} commitId={commitId ?? null} />
-                        </ClampedText>
-                      </Text>
-                    )}
-                    <Text as="p" size="sm" tone={o.summary === null ? 'muted' : 'default'}>
-                      {o.summary ?? 'No changes recorded yet'}
-                    </Text>
-                    <OptionSources sources={o.sources ?? []} makeOption={makeProductOption} modelElements={modelElements} />
-                    {o.summary === null && canEditOption(o) && (
-                      <Text as="p" size="sm" tone="muted">
-                        Use Work on this option to draft it.
-                      </Text>
-                    )}
-                    {branchId === null && canWorkOnCandidate && (
-                      <Text as="p" size="sm" tone="muted">
-                        Use Work on this option to draft it.
-                      </Text>
-                    )}
                     <div className={styles.optionHeaderActions}>
-                      {canResearch && (
-                        <Button variant="secondary" onClick={() => { onResearch(o.optionId, branchId, stripIntentPrefix(o.label)); }}>
-                          Research the web
-                        </Button>
-                      )}
-                      {branchId !== null && (
-                        <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decisionId}/options/${branchId}/landscape`}>
-                          <Text as="span" size="sm">
-                            Preview impact →
-                          </Text>
-                        </Link>
-                      )}
-                      {branchId === null && canWorkOnCandidate && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            onWorkOnOption(o.optionId);
-                          }}
-                        >
-                          Work on this option
-                        </Button>
-                      )}
-                      {canEditOption(o) && branchId !== null && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            onWorkOnThisChange(branchId);
-                          }}
-                        >
-                          Work on this change
-                        </Button>
-                      )}
                       {o.canChoose && (
                         <Button
                           variant="secondary"
@@ -342,11 +258,6 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
                           }}
                         >
                           Open the delivery change
-                        </Button>
-                      )}
-                      {o.canRemove === true && onRemove !== undefined && (
-                        <Button variant="ghost" onClick={() => { onRemove(o.optionId); }}>
-                          Remove option
                         </Button>
                       )}
                     </div>
@@ -408,23 +319,12 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
               <span data-testid="option-state"><Chip tone={o.state.tone}>{o.state.label}</Chip></span>
               <Text as="span" size="sm" tone="muted">{ratedCount(o)}/{DECISION_CRITERIA.length} rated</Text>
             </div>
-            <OptionApproachLabel approach={o.approach} optionTitle={stripIntentPrefix(o.label)} canEdit={canSetApproach} onChange={(approach) => { onSetApproach(o.optionId, approach); }} />
             {branchId !== null ? (
               <Link to={`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`}>
                 <Text as="span" size="md" className={styles.optionTitle}>{stripIntentPrefix(o.label)}</Text>
               </Link>
             ) : (
               <Text as="span" size="md" className={styles.optionTitle}>{stripIntentPrefix(o.label)}</Text>
-            )}
-            {o.provenance != null && <Text as="p" size="sm" tone="muted">{o.provenance}</Text>}
-            <Text as="p" size="sm" tone={o.summary === null ? 'muted' : 'default'}>{o.summary ?? 'No changes recorded yet'}</Text>
-            {branchId === null && canWorkOnCandidate && <Text as="p" size="sm" tone="muted">Use Work on this option to draft it.</Text>}
-            {((o.description?.trim() ?? '') !== '' || (o.sources?.length ?? 0) > 0) && (
-              <details className={styles.optionDetails}>
-                <summary>Details and evidence</summary>
-                {o.description?.trim() && <Text as="div" size="sm"><ClampedText text={o.description}><ElementNamedText text={o.description} commitId={commitId ?? null} /></ClampedText></Text>}
-                <OptionSources sources={o.sources ?? []} makeOption={makeProductOption} modelElements={modelElements} />
-              </details>
             )}
             <div className={styles.ratingList}>
               {DECISION_CRITERIA.map((criterion) => {
@@ -442,14 +342,9 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
               })}
             </div>
             <div className={styles.optionHeaderActions}>
-              {canResearch && <Button variant="secondary" onClick={() => { onResearch(o.optionId, branchId, stripIntentPrefix(o.label)); }}>Research the web</Button>}
-              {branchId !== null && <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decisionId}/options/${branchId}/landscape`}>Preview impact →</Link>}
-              {branchId === null && canWorkOnCandidate && <Button variant="secondary" onClick={() => { onWorkOnOption(o.optionId); }}>Work on this option</Button>}
-              {canEditOption(o) && branchId !== null && <Button variant="secondary" onClick={() => { onWorkOnThisChange(branchId); }}>Work on this change</Button>}
               {o.canChoose && <Button variant="secondary" onClick={() => { onChoose(o.optionId, branchId); }}>Choose</Button>}
               {o.isChosen && canWorkOnChange && branchId === null && <Button variant="primary" onClick={() => { onWorkOnOption(o.optionId); }}>Start delivery</Button>}
               {o.isChosen && canWorkOnChange && o.status === 'draft' && branchId !== null && <Button variant="primary" onClick={() => { onWorkOnThisChange(branchId); }}>Open the delivery change</Button>}
-              {o.canRemove === true && onRemove !== undefined && <Button variant="ghost" onClick={() => { onRemove(o.optionId); }}>Remove option</Button>}
             </div>
           </article>
           );

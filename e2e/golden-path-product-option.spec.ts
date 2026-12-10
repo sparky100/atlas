@@ -13,7 +13,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { addContainerFromHome, addSystemFromHome, goToModelHome, seedStarterCapabilityMap, signUpCreateOrgAndModel } from './fixtures/goldenPath';
-import { optionSurface } from './fixtures/decisionLayout';
+import { optionSurface, optionCard, optionCards } from './fixtures/decisionLayout';
 import { randomUUID } from 'node:crypto';
 import { createServiceRoleClient } from '../src/db/client';
 import { loadEnv } from '../src/db/env';
@@ -68,12 +68,11 @@ test('a listed product becomes an option in one click, with the product saved as
   await page.reload();
   await expect(grid.getByText('Use Salesforce Energy and Utilities Cloud').first()).toBeVisible();
   // A candidate: no change was made for either option.
-  await expect(grid.getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
+  await expect(optionCards(page).getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
   await expect(page.getByTestId('capability-products').getByRole('listitem').filter({ hasText: 'Salesforce Energy and Utilities Cloud' }).first()
     .getByRole('button', { name: 'Already an option' })).toBeDisabled();
-  if ((page.viewportSize()?.width ?? 1280) < 700) await grid.getByText('Details and evidence').last().click();
-  await grid.getByRole('button', { name: 'Sources (1)' }).first().click();
-  await expect(grid.getByText('Salesforce Energy and Utilities Cloud — Salesforce').first()).toBeVisible();
+  await optionCards(page).getByRole('button', { name: 'Sources (1)' }).first().click();
+  await expect(optionCards(page).getByText('Salesforce Energy and Utilities Cloud — Salesforce').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 });
 
@@ -159,7 +158,7 @@ test('working on a Use <product> option offers to retire the current system and 
   const product = page.getByTestId('capability-products').getByRole('listitem').filter({ hasText: 'Salesforce Energy and Utilities Cloud' }).first();
   await product.getByRole('button', { name: 'Make it an option' }).click();
   await expect(product.getByText('Added a new option: Use Salesforce Energy and Utilities Cloud.')).toBeVisible();
-  await optionSurface(page, 'Use Salesforce Energy and Utilities Cloud').getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, 'Use Salesforce Energy and Utilities Cloud').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
   if (await draftLink.count() > 0) await draftLink.click();
@@ -196,7 +195,7 @@ test('a different product can be typed on the change and the Retire panel opens 
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
   await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Replace with a product');
   await page.getByRole('button', { name: 'Add option' }).click();
-  await optionSurface(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
   if (await draftLink.count() > 0) await draftLink.click();
@@ -250,14 +249,12 @@ test('a product that is already a module of a platform is found and chosen as th
 
   // The saved product on an option says so too.
   await dynamics.getByRole('button', { name: 'Make it an option' }).click();
-  const grid = page.getByTestId('decision-criteria-grid');
-  if ((page.viewportSize()?.width ?? 1280) < 700) await grid.getByText('Details and evidence').last().click();
-  await grid.getByRole('button', { name: 'Sources (1)' }).first().click();
-  await expect(grid.getByTestId('option-sources').getByTestId('product-in-model').first()).toContainText('a module of Microsoft Platform');
+  await optionCards(page).getByRole('button', { name: 'Sources (1)' }).first().click();
+  await expect(optionCards(page).getByTestId('option-sources').getByTestId('product-in-model').first()).toContainText('a module of Microsoft Platform');
   // A product already in the model is a Use option, not a Buy; the person can still change it.
-  await expect(grid.getByRole('combobox', { name: /Dynamics 365 Customer Service/ })).toHaveValue('use');
+  await expect(optionCards(page).getByRole('combobox', { name: /Dynamics 365 Customer Service/ })).toHaveValue('use');
 
-  await optionSurface(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
   if (await draftLink.count() > 0) await draftLink.click();
@@ -333,9 +330,8 @@ test('a product published on its own is listed and becomes an option citing its 
     await page.reload();
     const grid = page.getByTestId('decision-criteria-grid');
     await expect(grid.getByText(`Use ${productName}`).first()).toBeVisible();
-    if ((page.viewportSize()?.width ?? 1280) < 700) await grid.getByText('Details and evidence').last().click();
-    await grid.getByRole('button', { name: 'Sources (1)' }).first().click();
-    await expect(grid.getByTestId('option-sources').first()).toContainText('revision 1');
+    await optionCards(page).getByRole('button', { name: 'Sources (1)' }).first().click();
+    await expect(optionCards(page).getByTestId('option-sources').first()).toContainText('revision 1');
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
   } finally {
     await service.from('catalogue_product_revisions').update({

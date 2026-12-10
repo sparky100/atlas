@@ -17,6 +17,7 @@
  * Same "needs a real Supabase" limitation as every other spec here.
  */
 import { randomUUID } from 'node:crypto';
+import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { getMainBranch } from '../src/db/branches';
@@ -75,9 +76,8 @@ test('two like-for-like options with no commits of their own show the empty-stat
 
   // 3. Both criteria-grid headers read "No changes recorded yet" — the
   // own-delta summary is null for a zero-delta option (`optionChangeSummary.ts`).
-  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
-  const optionAHeader = criteriaGridTable.locator('th', { hasText: 'Option 1' });
-  const optionBHeader = criteriaGridTable.locator('th', { hasText: 'Option 2' });
+  const optionAHeader = optionCard(page, 'Option 1');
+  const optionBHeader = optionCard(page, 'Option 2');
   await expect(optionAHeader).toContainText('No changes recorded yet');
   await expect(optionBHeader).toContainText('No changes recorded yet');
 

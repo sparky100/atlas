@@ -6,6 +6,7 @@
  * Restore, and Undo works straight after removing. "Stay as we are" never
  * offers Remove.
  */
+import { optionCard } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -40,7 +41,7 @@ test('remove an option: it leaves the comparison, is listed with who and why, an
   const comparison = page.getByTestId('decision-criteria-grid');
 
   // Remove the second option, with a reason.
-  const dropCard = comparison.locator('article, th').filter({ hasText: DROP }).first();
+  const dropCard = optionCard(page, DROP);
   await dropCard.getByRole('button', { name: 'Remove option' }).click();
   const panel = page.getByTestId('remove-option-panel');
   await expect(panel).toContainText(`Remove “${DROP}” from the comparison?`);
@@ -58,7 +59,7 @@ test('remove an option: it leaves the comparison, is listed with who and why, an
   await expect(page.getByTestId('removed-options')).toHaveCount(0);
 
   // Remove again, then find it under "Removed options" and restore it.
-  await comparison.locator('article, th').filter({ hasText: DROP }).first().getByRole('button', { name: 'Remove option' }).click();
+  await optionCard(page, DROP).getByRole('button', { name: 'Remove option' }).click();
   await page.getByTestId('remove-option-panel').getByLabel('Why (optional)').fill('Already ruled out');
   await page.getByTestId('remove-option-panel').getByRole('button', { name: 'Remove option' }).click();
   await page.getByTestId('option-removed-notice').getByRole('button', { name: 'Dismiss' }).click();

@@ -14,6 +14,7 @@
  * Same "needs a real Supabase" limitation as every other spec here.
  */
 import { randomUUID } from 'node:crypto';
+import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { getBranch, getMainBranch } from '../src/db/branches';
@@ -86,7 +87,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   if (!decisionUrlMatch?.[1]) throw new Error(`could not read the decision id out of ${page.url()}`);
   // Adding an option creates no branch now. Work on B is what creates its
   // delivery branch, and it is the only option that gets an extra commit.
-  const optionBHeaderForWork = page.locator('th', { hasText: 'Option 2' });
+  const optionBHeaderForWork = optionCard(page, 'Option 2');
   await optionBHeaderForWork.getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const optionBBranchIdMatch = /\/changes\/([^/?]+)/.exec(page.url());

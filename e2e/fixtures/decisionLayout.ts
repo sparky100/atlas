@@ -29,3 +29,13 @@ export async function ratingControl(page: Page, title: string, criterion: string
 export function changesSurface(page: Page): Locator {
   return compactDecision(page) ? page.getByTestId('what-changes-cards') : page.locator('table').filter({ has: page.locator('th', { hasText: 'Row' }) });
 }
+
+/** Step 2 of the options: the card for one option (what it changes, and Work on this option, Research the web, Preview impact, Remove option). Same on a wide screen and a phone. */
+export function optionCard(page: Page, title: string): Locator {
+  return page.getByTestId('option-effect-note').filter({ hasText: title });
+}
+
+/** All the option cards. */
+export function optionCards(page: Page): Locator {
+  return page.getByTestId('option-effect-notes');
+}
