@@ -37,4 +37,4 @@ Before reporting a page done, render it from real data at 1950, 1280, 900 and 39
 
 ## Where the rules apply today
 
-Standard and done: Projects, Project, Decisions, Decision, Changes, Change. Standard, still to do: the single element page, Ask Atlas, Goals, Principles, Import. Canvas: as listed above. All other pages have not been reviewed against these rules.
+Standard and done: Projects, Project, Decisions, Decision, Changes, Change, the single element page, Ask Atlas, Goals, Principles, Import. Canvas: as listed above. All other pages have not been reviewed against these rules.
