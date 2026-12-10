@@ -321,7 +321,11 @@
 }
 
 .nextStep {
-  display: block;
+  display: flex;
+}
+/* The sentence takes its own row so the buttons sit beneath it, never on top of it. */
+.nextStep > span {
+  flex-basis: 100%;
 }
 
 @media (max-width: 640px) {
