@@ -11,6 +11,7 @@ import { useModels } from '../models/useModels';
 import { useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import styles from './ViewPage.module.css';
+import layoutStyles from '../styles/layout.module.css';
 
 /** ADR-028 §8 (F15 step 4): `/ask`, under Analyse. Same chrome as the other model pages. */
 export function AskAtlasPage() {
@@ -26,7 +27,7 @@ export function AskAtlasPage() {
       <AppHeader orgId={organisation?.id ?? null} />
       <div className={navStyles.body}>
         <ModelNav orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />
-        <main className={styles.main}>
+        <main className={[styles.main, layoutStyles.page].join(' ')}>
           {model && <Breadcrumb org={{ label: organisation?.name ?? '', href: `/o/${orgSlug ?? ''}` }} model={{ label: model.name, href: `/o/${orgSlug ?? ''}/m/${model.slug}` }} refLabel="Ask Atlas" />}
           <div className={styles.header}>
             <Text as="h1" size="2xl">

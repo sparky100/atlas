@@ -57,22 +57,24 @@ export function AskAtlasView({ modelId, basePath, orgSlug, enabled, isOwner }: A
 
   return (
     <div className={styles.layout}>
-      <Text as="p" tone="muted">
+      <Text as="p" tone="muted" className={styles.intro}>
         Ask about this model. Answers come only from what is looked up, and every element named links to its page. Read-only: Ask Atlas cannot change anything. Questions and results are sent to our AI provider; nothing is saved when you leave this page.
       </Text>
 
       {turns.length === 0 && (
         <div className={styles.starters}>
           {STARTERS.map((starter) => (
-            <Button
+            <button
               key={starter}
-              variant="secondary"
+              type="button"
+              className={styles.starter}
               onClick={() => {
                 submit(starter);
               }}
             >
-              {starter}
-            </Button>
+              <b>{starter}</b>
+              <span className={styles.starterAction}>Ask this</span>
+            </button>
           ))}
         </div>
       )}
