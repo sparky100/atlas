@@ -39,10 +39,17 @@ describe('decisionSectionDefault', () => {
   });
 });
 
+describe('compare section', () => {
+  it('is open while comparing and once chosen, so the ratings stay visible', () => {
+    for (const stage of ['add', 'compare', 'choosing', 'settled'] as const) expect(decisionSectionDefault('compare', stage, { concernCount: 0 })).toBe(true);
+  });
+});
+
 describe('nextStepSection', () => {
-  it('points choosing and comparing at Options, not at the effects', () => {
-    expect(nextStepSection('choose')).toBe('options');
-    expect(nextStepSection('compare')).toBe('options');
+  it('points adding at Options and comparing or choosing at How the options compare, not at the effects', () => {
+    expect(nextStepSection('add-option')).toBe('options');
+    expect(nextStepSection('choose')).toBe('compare');
+    expect(nextStepSection('compare')).toBe('compare');
     expect(nextStepSection('add-outcome')).toBeNull();
   });
 });

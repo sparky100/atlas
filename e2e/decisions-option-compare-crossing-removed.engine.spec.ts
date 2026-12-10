@@ -134,7 +134,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
 
   // 5. The option's own summary line reads the re-point, off the option's
   // own deltas.
-  const criteriaGridTable = page.locator('table').first();
+  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
   await expect(criteriaGridTable.locator('th', { hasText: 'Option 1' })).toContainText('Re-points 1 connection');
 
   // 6. Expand the collapsed group (Finance's own unchanged rows), then

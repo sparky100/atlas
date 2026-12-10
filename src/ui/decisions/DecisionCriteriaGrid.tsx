@@ -236,7 +236,7 @@ export function DecisionCriteriaGrid({ makeProductOption, modelElements, decisio
             <tr>
               <th className={styles.criterionHeaderCell}>
                 <Text as="span" size="sm" tone="muted">
-                  How the options compare
+                  Criteria
                 </Text>
               </th>
               {options.map((o) => {

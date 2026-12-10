@@ -75,7 +75,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
 
   // 3. Both criteria-grid headers read "No changes recorded yet" — the
   // own-delta summary is null for a zero-delta option (`optionChangeSummary.ts`).
-  const criteriaGridTable = page.locator('table').first();
+  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
   const optionAHeader = criteriaGridTable.locator('th', { hasText: 'Option 1' });
   const optionBHeader = criteriaGridTable.locator('th', { hasText: 'Option 2' });
   await expect(optionAHeader).toContainText('No changes recorded yet');

@@ -93,6 +93,6 @@ test('a decision concerning a system directly, with an option that retires it an
   await expect(outcomeRow).toContainText('unchanged'); // main's own column
   await expect(outcomeRow).toContainText('replaced by Hana equivalent'); // the option's own column
 
-  const criteriaGridTable = page.locator('table').first();
+  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
   await expect(criteriaGridTable.locator('th', { hasText: 'Option 1' })).toContainText('Retires PM, adds Hana equivalent');
 });
