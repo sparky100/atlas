@@ -40,6 +40,7 @@ export interface DecisionsViewProps {
  */
 export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canCreate, prefill, designerAvailable = false, designerUnavailable = null }: DecisionsViewProps) {
   const { status, decisions } = useDecisions(modelId);
+  const standalone = decisions.filter((d) => d.project_id === null);
 
   return (
     <div className={layoutStyles.page}>
@@ -68,11 +69,14 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
       )}
 
       <Text as="h2" size="lg">
-        Decisions
+        Decisions not part of a project
+      </Text>
+      <Text as="p" tone="muted" size="sm">
+        A decision that belongs to a project is shown on that project, not here.
       </Text>
       {status === 'loading' && <Loading />}
-      {decisions.length === 0 && status !== 'loading' && <EmptyState>No decisions yet. {canCreate ? 'Start one above.' : 'Nobody has started one.'}</EmptyState>}
-      {groupDecisionsList(decisions).map((section) => (
+      {standalone.length === 0 && status !== 'loading' && <EmptyState>No decisions yet. {canCreate ? 'Start one above.' : 'Nobody has started one.'}</EmptyState>}
+      {groupDecisionsList(standalone).map((section) => (
         <CollapsibleSection key={section.key} title={section.title} meta={`(${String(section.decisions.length)})`} defaultOpen={section.defaultOpen}>
           <ul className={styles.list}>
             {section.decisions.map((decision) => (

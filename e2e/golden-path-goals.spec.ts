@@ -16,8 +16,7 @@ test('goals: add, edit, retire and bring back, and Principles lives beside them'
   await expect(page.getByRole('heading', { name: 'Goals', level: 1 })).toBeVisible();
   await expectNavCurrent(page, 'Goals');
 
-  await page.getByRole('button', { name: 'Add goal' }).click();
-  const addDialog = page.getByRole('dialog', { name: 'Add a goal' });
+  const addDialog = page.getByRole('region', { name: 'New goal' });
   await addDialog.getByLabel('Title').fill('Cut the time to connect a new customer');
   await addDialog.getByLabel('What success looks like').fill('New customers are connected within ten days.');
   await addDialog.getByRole('button', { name: 'Add goal' }).click();

@@ -6,7 +6,6 @@ import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { Loading } from '../components/Loading/Loading';
-import { SidePanel } from '../components/SidePanel/SidePanel';
 import { Text } from '../components/Text/Text';
 import { countText, orderPrinciples, summarisePrinciples, type PrincipleSummary } from './principleModel';
 import { PrincipleSetsPanel } from './PrincipleSetsPanel';
@@ -32,7 +31,6 @@ const EMPTY: PrincipleInput = { title: '', statement: '', why: '' };
  */
 export function PrinciplesView({ modelId, orgId, userId, orgSlug, modelSlug, canEdit }: PrinciplesViewProps) {
   const { loading, principles, links, decisions, error, saving, create, edit, setStatus, reload } = usePrinciples(modelId, orgId, userId);
-  const [adding, setAdding] = useState(false);
   const [showRetired, setShowRetired] = useState(false);
   const [draft, setDraft] = useState<PrincipleInput>(EMPTY);
   const [editingId, setEditingId] = useState<UUID | null>(null);
@@ -46,61 +44,38 @@ export function PrinciplesView({ modelId, orgId, userId, orgSlug, modelSlug, can
   return (
     <div>
       <div className={styles.toolbar}>
-        {canEdit && (
-          <Button
-            variant="primary"
-            type="button"
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            Add principle
-          </Button>
-        )}
         <PrincipleSetsPanel modelId={modelId} orgId={orgId} userId={userId} canEdit={canEdit} onChanged={reload} />
       </div>
 
-      {canEdit && adding && (
-        <SidePanel
-          title="Add a principle"
-          onClose={() => {
-            setAdding(false);
-          }}
-        >
+      {canEdit && (
+        <section className={styles.newCard} aria-label="New principle">
+          <Text as="h2" size="lg">
+            New principle
+          </Text>
           <form
-            className={styles.form}
+            className={styles.newForm}
             onSubmit={(e) => {
               e.preventDefault();
               void create(draft).then((ok) => {
                 if (ok) {
                   setDraft(EMPTY);
-                  setAdding(false);
                 }
               });
             }}
           >
             <PrincipleFields value={draft} onChange={setDraft} idPrefix="new-principle" />
-            <div className={styles.actions}>
+            <div className={styles.newActions}>
               <Button variant="primary" type="submit" disabled={saving}>
                 {saving ? 'Saving…' : 'Add principle'}
-              </Button>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => {
-                  setAdding(false);
-                }}
-              >
-                Cancel
               </Button>
             </div>
             {error !== null && editingId === null && <Text as="p">{error}</Text>}
           </form>
-        </SidePanel>
+        </section>
       )}
 
       {loading && <Loading />}
-      {!loading && principles.length === 0 && <EmptyState>No principles yet. {canEdit ? 'Choose Add principle above to write the first one.' : 'An owner or architect can add them.'}</EmptyState>}
+      {!loading && principles.length === 0 && <EmptyState>No principles yet. {canEdit ? 'Fill in New principle above to write the first one.' : 'An owner or architect can add them.'}</EmptyState>}
 
       {active.length > 0 && (
         <section className={styles.group} aria-label="Active principles">

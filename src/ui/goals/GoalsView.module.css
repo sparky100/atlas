@@ -109,3 +109,37 @@
   align-items: baseline;
   gap: var(--space-2);
 }
+
+/* "New …" card above the list, the same shape as the start forms on Projects and Changes. */
+.newCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-6);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.newForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.newActions {
+  align-self: end;
+  justify-self: start;
+}
+
+.newForm > :last-child:not(.newActions) {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 899px) {
+  .newForm {
+    grid-template-columns: 1fr;
+  }
+}

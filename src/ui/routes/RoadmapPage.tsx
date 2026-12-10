@@ -18,6 +18,7 @@ import { useModels } from '../models/useModels';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import { refLabelOf } from '../../db/ref';
 import { RoadmapFilterBar } from '../roadmap/RoadmapFilterBar';
+import { RoadmapLegend } from '../roadmap/RoadmapLegend';
 import { RoadmapView } from '../roadmap/RoadmapView';
 import { useRoadmap } from '../roadmap/useRoadmap';
 import { useRoadmapExport } from '../roadmap/useRoadmapExport';
@@ -170,6 +171,7 @@ export function RoadmapPage() {
           {state.status === 'ready' && (
             <>
               <RoadmapFilterBar filters={filters} onFiltersChange={setFilters} mode={mode} onModeChange={setMode} groupBy={groupBy} onGroupByChange={setGroupBy} granularity={granularity} onGranularityChange={setGranularity} horizon={horizon} onHorizonChange={setHorizon} onNudge={nudge} showPast={showPast} onShowPastChange={setShowPast} earlierDisabled={(windowStart ?? earliestStart).getTime() <= earliestStart.getTime()} onResetToday={resetToday} capabilitiesById={state.data.capabilitiesById} ownerActorsById={state.data.ownerActorsById} />
+              <RoadmapLegend showProjects={groupBy === 'project' || groupBy === 'capability'} />
               <RoadmapView groupsLabel={groupBy === 'valueStream' ? 'Value streams' : groupBy === 'project' ? 'Projects' : 'Capability domains'} groups={groups} branchEvents={state.data.branchEvents} mode={mode} filters={filters} granularity={granularity} horizon={horizon} windowStart={windowStart} showPast={showPast} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} unplacedProjects={groupBy === 'capability' ? (roadmapData?.unplacedProjects ?? []) : []} />
             </>
           )}

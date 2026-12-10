@@ -6,7 +6,6 @@ import { Button } from '../components/Button/Button';
 import { Chip } from '../components/Chip/Chip';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { Loading } from '../components/Loading/Loading';
-import { SidePanel } from '../components/SidePanel/SidePanel';
 import { Text } from '../components/Text/Text';
 import { countText, linkableCapabilities, orderGoals, summariseGoals, type GoalSummary } from './goalModel';
 import { useGoals } from './useGoals';
@@ -31,7 +30,6 @@ const EMPTY: GoalInput = { title: '', statement: '', whyNow: '' };
  */
 export function GoalsView({ modelId, orgId, userId, orgSlug, modelSlug, canEdit }: GoalsViewProps) {
   const { loading, goals, links, capabilities, supportsEdges, error, saving, create, edit, setStatus, link, unlink } = useGoals(modelId, orgId, userId);
-  const [adding, setAdding] = useState(false);
   const [showRetired, setShowRetired] = useState(false);
   const [draft, setDraft] = useState<GoalInput>(EMPTY);
   const [editingId, setEditingId] = useState<UUID | null>(null);
@@ -81,60 +79,34 @@ export function GoalsView({ modelId, orgId, userId, orgSlug, modelSlug, canEdit 
   return (
     <div>
       {canEdit && (
-        <div className={styles.toolbar}>
-          <Button
-            variant="primary"
-            type="button"
-            onClick={() => {
-              setAdding(true);
-            }}
-          >
-            Add goal
-          </Button>
-        </div>
-      )}
-
-      {canEdit && adding && (
-        <SidePanel
-          title="Add a goal"
-          onClose={() => {
-            setAdding(false);
-          }}
-        >
+        <section className={styles.newCard} aria-label="New goal">
+          <Text as="h2" size="lg">
+            New goal
+          </Text>
           <form
-            className={styles.form}
+            className={styles.newForm}
             onSubmit={(e) => {
               e.preventDefault();
               void create(draft).then((ok) => {
                 if (ok) {
                   setDraft(EMPTY);
-                  setAdding(false);
                 }
               });
             }}
           >
             <GoalFields value={draft} onChange={setDraft} idPrefix="new-goal" />
-            <div className={styles.actions}>
+            <div className={styles.newActions}>
               <Button variant="primary" type="submit" disabled={saving}>
                 {saving ? 'Saving…' : 'Add goal'}
-              </Button>
-              <Button
-                variant="ghost"
-                type="button"
-                onClick={() => {
-                  setAdding(false);
-                }}
-              >
-                Cancel
               </Button>
             </div>
             {error !== null && editingId === null && <Text as="p">{error}</Text>}
           </form>
-        </SidePanel>
+        </section>
       )}
 
       {loading && <Loading />}
-      {!loading && goals.length === 0 && <EmptyState>No goals yet. {canEdit ? 'Choose Add goal above to write the first one.' : 'An owner or architect can add them.'}</EmptyState>}
+      {!loading && goals.length === 0 && <EmptyState>No goals yet. {canEdit ? 'Fill in New goal above to write the first one.' : 'An owner or architect can add them.'}</EmptyState>}
 
       {active.length > 0 && (
         <section className={styles.group} aria-label="Active goals">
