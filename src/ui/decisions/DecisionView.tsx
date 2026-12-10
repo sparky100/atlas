@@ -32,7 +32,7 @@ import { profileLabel } from '../comments/profileLabel';
 import { chooseNote } from './chooseNote';
 import { askToChooseComment, decisionNextStep } from './decisionNextStep';
 import { DecisionNextStepCard } from './DecisionNextStepCard';
-import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection, optionsSummary } from './decisionSections';
+import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection, optionsSummary, type DecisionSectionId } from './decisionSections';
 import { useDecisionSectionsState } from './useDecisionSectionsState';
 import { createComment } from '../../db/comments';
 import { canAddDecisionConcern, canCancelDecision, canChooseDecisionOption, canCreateChangeBranch, canEditDecision, canRateDecisionOption } from '../orgs/useMembership';
@@ -455,9 +455,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
 
   const stage = decisionStage({ status: decision.status, hasOutcome: decision.outcome.trim() !== '', optionCount: scoredOptions.length, choosing: choosing !== null });
   const concernCount = elementLinks.length;
-  const sectionOpen = (id: 'concerns' | 'context' | 'options' | 'products' | 'effects', forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
+  const sectionOpen = (id: DecisionSectionId, forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
   const nextSection = nextStep !== null ? nextStepSection(nextStep.action) : null;
-  const nextTag = (id: 'options'): ReactNode => (nextSection === id ? <span className={styles.nextHint} title="This is the step the box at the top, What to do next, is pointing you to.">Your next step is here</span> : null);
+  const nextTag = (id: 'options' | 'compare'): ReactNode => (nextSection === id ? <span className={styles.nextHint} title="This is the step the box at the top, What to do next, is pointing you to.">Your next step is here</span> : null);
 
   function onNextStepAction() {
     if (!nextStep) return;
@@ -482,9 +482,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
       return;
     }
     if (nextStep.action === 'compare' || nextStep.action === 'choose') {
-      // The choices come first: open Options if it was closed, then go there (not to the effects below it).
-      sections.setOpen('options', true);
-      requestAnimationFrame(() => document.getElementById('decision-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      // The choices come first: open How the options compare if it was closed, then go there.
+      sections.setOpen('compare', true);
+      requestAnimationFrame(() => document.getElementById('decision-compare-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       return;
     }
     if (nextStep.action === 'ask-to-choose' && userId !== null) {
@@ -894,108 +894,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               </Button>
             </div>
           )}
-          {scoredOptions.length === 0 ? null : (
-            (() => {
-              const nameOf = (id: UUID) => profileLabel(members.find((m) => m.member.user_id === id)?.profile);
-              const criteriaOptions: DecisionCriteriaOption[] = scoredOptions.map((o) => {
-                const b = o.branch_id !== null ? linkedBranchesById.get(o.branch_id) : undefined;
-                return {
-                  optionId: o.id,
-                  branchId: b?.id ?? null,
-                  label: o.title,
-                  status: b?.status ?? 'draft',
-                  state: decisionOptionState(decision, o.id, b ?? null),
-                  isChosen: o.id === chosenOption?.id,
-                  summary: b !== undefined && comparison.status === 'ready' ? (comparison.optionSummaries.get(b.id) ?? null) : null,
-                  canChoose: canChoose && (b === undefined || b.status === 'draft'),
-                  description: o.summary.trim() !== '' ? o.summary : (b?.description ?? null),
-                  provenance: optionRowProvenance(o, nameOf) ?? optionProvenance(b ? pendingOptions.marks.get(b.id) : undefined, nameOf),
-                  sources: sourcesByOption.get(o.id) ?? (b ? sourcesByBranch.get(b.id) : undefined) ?? [],
-                  approach: o.approach,
-                  canRemove: mayRemove(o),
-                };
-              });
-              return (
-                <div id="decision-compare">
-                <DecisionCriteriaGrid
-                  makeProductOption={makeProductOption}
-                  modelElements={modelElements}
-                  decisionId={decisionId}
-                  options={criteriaOptions}
-                  canRate={canRate}
-                  userId={userId}
-                  neededBy={decision.needed_by}
-                  orgSlug={orgSlug}
-                  modelSlug={modelSlug}
-                  commitId={main?.head_commit_id ?? null}
-                  onChoose={(optionId, branchId) => {
-                    setChoosing({ optionId, branchId });
-                    setReasons('');
-                  }}
-                  chooseNote={decision.status === 'proposed' && !canChooseDecisionOption(role) ? chooseNote(members.filter((m) => m.member.role === 'owner' || m.member.role === 'architect').map((m) => profileLabel(m.profile))) : null}
-                  canWorkOnChange={canCreateChangeBranch(role)}
-                  canWorkOnCandidate={canCreateChangeBranch(role) && decision.status === 'proposed'}
-                  onWorkOnThisChange={(branchId) => {
-                    setRef({ kind: 'branch', branchId });
-                    void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`);
-                  }}
-                  onWorkOnOption={workOnOption}
-                  canSetApproach={canAddOption}
-                  onSetApproach={(optionId, approach) => { if (userId) void optionsState.setOptionApproach(optionId, approach, userId); }}
-                  onRemove={(optionId) => { setJustRemoved(null); setRemoving(optionId); requestAnimationFrame(() => document.getElementById('decision-remove-option')?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }}
-                  canResearch={canResearch}
-                  onResearch={(optionId, branchId, label) => { setResearchTarget({ optionId, branchId, label }); }}
-                  ratingsState={ratingsState}
-                />
-                </div>
-              );
-            })()
-          )}
-          {removingOption !== undefined && userId !== null && (
-            <RemoveOptionPanel
-              title={removingOption.title}
-              kept={keptWithOption(removeImpact(removingOption))}
-              busy={optionsState.status === 'removing'}
-              error={optionsState.error}
-              onCancel={() => { setRemoving(null); }}
-              onRemove={(reason) => {
-                void optionsState.removeOption(removingOption.id, userId, reason).then((done) => {
-                  if (done) {
-                    setJustRemoved({ optionId: removingOption.id, title: removingOption.title });
-                    setRemoving(null);
-                  }
-                });
-              }}
-            />
-          )}
-          {justRemoved !== null && userId !== null && (
-            <div role="status" className={styles.addOptionForm} data-testid="option-removed-notice">
-              <Text as="span" size="sm">Removed “{justRemoved.title}” from the comparison.</Text>
-              <Button
-                variant="secondary"
-                disabled={optionsState.status === 'removing'}
-                onClick={() => {
-                  void optionsState.restoreOption(justRemoved.optionId, userId).then((done) => { if (done) setJustRemoved(null); });
-                }}
-              >
-                Undo
-              </Button>
-              <Button variant="ghost" onClick={() => { setJustRemoved(null); }}>Dismiss</Button>
-            </div>
-          )}
-          <RemovedOptionsList
-            options={removedOptions}
-            nameOf={memberName}
-            canRestore={(o) => canRemoveDecisionOption(role, decision, { createdBy: o.created_by }, userId, false)}
-            busy={optionsState.status === 'removing'}
-            onRestore={(optionId) => { if (userId !== null) void optionsState.restoreOption(optionId, userId).then((done) => { if (done && justRemoved?.optionId === optionId) setJustRemoved(null); }); }}
-          />
-          {branchLinks.some((link) => !linkedBranchesById.get(link.linked_id)) && (
-            <Text as="p" tone="muted" size="sm">
-              A linked option that no longer resolves.
-            </Text>
-          )}
-
           {/* The same choices as on the start form, whether or not the decision has options yet. One press adds the option, taking its kind and name from the starting point; the card then says so (Simon, 2026-12-06). Once options exist the block folds to its count, so identifying options gives way to comparing them. */}
           {justAddedStartingPoint !== null && liveCandidates.some((option) => option.id === justAddedStartingPoint.optionId) && (
             <div role="status" className={styles.addOptionForm} data-testid="starting-point-added-notice">
@@ -1135,6 +1033,19 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
             </div>
           )}
           {optionsState.error !== null && <Text as="p">{optionsState.error}</Text>}
+          <RemovedOptionsList
+            options={removedOptions}
+            nameOf={memberName}
+            canRestore={(o) => canRemoveDecisionOption(role, decision, { createdBy: o.created_by }, userId, false)}
+            busy={optionsState.status === 'removing'}
+            onRestore={(optionId) => { if (userId !== null) void optionsState.restoreOption(optionId, userId).then((done) => { if (done && justRemoved?.optionId === optionId) setJustRemoved(null); }); }}
+          />
+          {branchLinks.some((link) => !linkedBranchesById.get(link.linked_id)) && (
+            <Text as="p" tone="muted" size="sm">
+              A linked option that no longer resolves.
+            </Text>
+          )}
+
           </CollapsibleSection>
         </Panel></div>
       )}
@@ -1312,6 +1223,107 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           </CollapsibleSection>
         </Panel>
         </div>
+      )}
+
+      {scoredOptions.length > 0 && (
+        <div id="decision-compare-section"><Panel>
+          <CollapsibleSection
+            title="How the options compare"
+            meta={<>{optionsSummary({ total: options.length, compared: scoredOptions.length, rated: scoredOptions.filter((o) => ratedOptionIds.has(o.id)).length })} {nextTag('compare')}</>}
+            open={sectionOpen('compare')}
+            onOpenChange={(open) => { sections.setOpen('compare', open); }}
+          >
+          {scoredOptions.length === 0 ? null : (
+            (() => {
+              const nameOf = (id: UUID) => profileLabel(members.find((m) => m.member.user_id === id)?.profile);
+              const criteriaOptions: DecisionCriteriaOption[] = scoredOptions.map((o) => {
+                const b = o.branch_id !== null ? linkedBranchesById.get(o.branch_id) : undefined;
+                return {
+                  optionId: o.id,
+                  branchId: b?.id ?? null,
+                  label: o.title,
+                  status: b?.status ?? 'draft',
+                  state: decisionOptionState(decision, o.id, b ?? null),
+                  isChosen: o.id === chosenOption?.id,
+                  summary: b !== undefined && comparison.status === 'ready' ? (comparison.optionSummaries.get(b.id) ?? null) : null,
+                  canChoose: canChoose && (b === undefined || b.status === 'draft'),
+                  description: o.summary.trim() !== '' ? o.summary : (b?.description ?? null),
+                  provenance: optionRowProvenance(o, nameOf) ?? optionProvenance(b ? pendingOptions.marks.get(b.id) : undefined, nameOf),
+                  sources: sourcesByOption.get(o.id) ?? (b ? sourcesByBranch.get(b.id) : undefined) ?? [],
+                  approach: o.approach,
+                  canRemove: mayRemove(o),
+                };
+              });
+              return (
+                <div id="decision-compare">
+                <DecisionCriteriaGrid
+                  makeProductOption={makeProductOption}
+                  modelElements={modelElements}
+                  decisionId={decisionId}
+                  options={criteriaOptions}
+                  canRate={canRate}
+                  userId={userId}
+                  neededBy={decision.needed_by}
+                  orgSlug={orgSlug}
+                  modelSlug={modelSlug}
+                  commitId={main?.head_commit_id ?? null}
+                  onChoose={(optionId, branchId) => {
+                    setChoosing({ optionId, branchId });
+                    setReasons('');
+                  }}
+                  chooseNote={decision.status === 'proposed' && !canChooseDecisionOption(role) ? chooseNote(members.filter((m) => m.member.role === 'owner' || m.member.role === 'architect').map((m) => profileLabel(m.profile))) : null}
+                  canWorkOnChange={canCreateChangeBranch(role)}
+                  canWorkOnCandidate={canCreateChangeBranch(role) && decision.status === 'proposed'}
+                  onWorkOnThisChange={(branchId) => {
+                    setRef({ kind: 'branch', branchId });
+                    void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`);
+                  }}
+                  onWorkOnOption={workOnOption}
+                  canSetApproach={canAddOption}
+                  onSetApproach={(optionId, approach) => { if (userId) void optionsState.setOptionApproach(optionId, approach, userId); }}
+                  onRemove={(optionId) => { setJustRemoved(null); setRemoving(optionId); requestAnimationFrame(() => document.getElementById('decision-remove-option')?.scrollIntoView({ behavior: 'smooth', block: 'center' })); }}
+                  canResearch={canResearch}
+                  onResearch={(optionId, branchId, label) => { setResearchTarget({ optionId, branchId, label }); }}
+                  ratingsState={ratingsState}
+                />
+                </div>
+              );
+            })()
+          )}
+          {removingOption !== undefined && userId !== null && (
+            <RemoveOptionPanel
+              title={removingOption.title}
+              kept={keptWithOption(removeImpact(removingOption))}
+              busy={optionsState.status === 'removing'}
+              error={optionsState.error}
+              onCancel={() => { setRemoving(null); }}
+              onRemove={(reason) => {
+                void optionsState.removeOption(removingOption.id, userId, reason).then((done) => {
+                  if (done) {
+                    setJustRemoved({ optionId: removingOption.id, title: removingOption.title });
+                    setRemoving(null);
+                  }
+                });
+              }}
+            />
+          )}
+          {justRemoved !== null && userId !== null && (
+            <div role="status" className={styles.addOptionForm} data-testid="option-removed-notice">
+              <Text as="span" size="sm">Removed “{justRemoved.title}” from the comparison.</Text>
+              <Button
+                variant="secondary"
+                disabled={optionsState.status === 'removing'}
+                onClick={() => {
+                  void optionsState.restoreOption(justRemoved.optionId, userId).then((done) => { if (done) setJustRemoved(null); });
+                }}
+              >
+                Undo
+              </Button>
+              <Button variant="ghost" onClick={() => { setJustRemoved(null); }}>Dismiss</Button>
+            </div>
+          )}
+          </CollapsibleSection>
+        </Panel></div>
       )}
 
       {choosing !== null && (

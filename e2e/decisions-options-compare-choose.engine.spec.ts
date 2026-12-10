@@ -135,7 +135,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   // that table legitimately unmounts. The criteria grid stays open once
   // chosen, so it is the node that proves nothing was torn down.
   const mountMarker = 'stayed-mounted';
-  const criteriaGridTable = page.locator('table').first();
+  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
   await criteriaGridTable.evaluate((el, marker) => {
     el.setAttribute('data-e2e-marker', marker);
   }, mountMarker);

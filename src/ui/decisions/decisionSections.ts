@@ -1,7 +1,7 @@
 import type { DecisionNextAction } from './decisionNextStep';
 
 /** The sections of the decision page that open and close. Principles, Packs, Comments and Second opinion keep their own defaults. */
-export type DecisionSectionId = 'concerns' | 'context' | 'options' | 'products' | 'effects';
+export type DecisionSectionId = 'concerns' | 'context' | 'options' | 'products' | 'effects' | 'compare';
 
 /** Where the decision is, for deciding which sections start open. */
 export type DecisionStage = 'add' | 'compare' | 'choosing' | 'settled';
@@ -39,6 +39,9 @@ export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionSta
     case 'products':
       // Only shown for a Buy or Replace option, where it is the way to pick the product, so it stays open until the decision is settled.
       return stage !== 'settled';
+    case 'compare':
+      // Like Options, it stays open once chosen: the ratings are the record of why.
+      return true;
     case 'effects':
       return stage === 'compare' || stage === 'choosing';
   }
@@ -46,7 +49,8 @@ export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionSta
 
 /** The section the "What to do next" card points at, or null when it points at no section. */
 export function nextStepSection(action: DecisionNextAction): DecisionSectionId | null {
-  return action === 'add-option' || action === 'compare' || action === 'choose' || action === 'ask-to-choose' ? 'options' : null;
+  if (action === 'add-option') return 'options';
+  return action === 'compare' || action === 'choose' || action === 'ask-to-choose' ? 'compare' : null;
 }
 
 /** One line of facts for a closed Options header: "(7) 2 rated". */
