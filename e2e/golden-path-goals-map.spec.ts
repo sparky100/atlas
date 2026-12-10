@@ -13,8 +13,7 @@ test('goals: Home count and Show goal on the capability map', async ({ page }) =
   await addCapability(page, 'Connect Customers');
   await goToModelHome(page);
   await clickNavItem(page, 'Goals');
-  await page.getByRole('button', { name: 'Add goal' }).click();
-  const addDialog = page.getByRole('dialog', { name: 'Add a goal' });
+  const addDialog = page.getByRole('region', { name: 'New goal' });
   await addDialog.getByLabel('Title').fill('Cut the time to connect a new customer');
   await addDialog.getByLabel('What success looks like').fill('New customers are connected within ten days.');
   await addDialog.getByRole('button', { name: 'Add goal' }).click();

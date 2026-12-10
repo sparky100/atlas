@@ -15,8 +15,7 @@ test('principles: add, edit, retire and bring back', async ({ page }) => {
   await clickNavItem(page, 'Principles');
   await expect(page.getByRole('heading', { name: 'Principles', level: 1 })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Add principle' }).click();
-  const addDialog = page.getByRole('dialog', { name: 'Add a principle' });
+  const addDialog = page.getByRole('region', { name: 'New principle' });
   await addDialog.getByLabel('Title').fill('Reuse before buying');
   await addDialog.getByLabel('The rule').fill('Look at what we already run before we buy something new.');
   await addDialog.getByRole('button', { name: 'Add principle' }).click();
