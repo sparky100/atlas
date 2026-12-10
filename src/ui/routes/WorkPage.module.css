@@ -18,6 +18,8 @@
 
 .cards {
   composes: cardGrid from '../styles/layout.module.css';
+  /* Four columns across down to about 1000px wide (Simon, 2026-12-10); a narrower minimum than the other card grids because these are lists, not tiles. */
+  grid-template-columns: repeat(auto-fill, minmax(max(15rem, calc((100% - 3 * var(--space-3)) / 4)), 1fr));
 }
 
 .card {
