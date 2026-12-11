@@ -52,9 +52,14 @@ describe('buildOptionBrief', () => {
 });
 
 describe('option approach helpers', () => {
-  it('only Use, Configure, Buy and Build have edits to draft', () => {
-    expect(['use', 'configure', 'buy', 'build'].every((a) => optionHasDraftableEdits(a as never))).toBe(true);
-    expect([null, 'keep', 'no_change'].some((a) => optionHasDraftableEdits(a as never))).toBe(false);
+  it('Keep and No change have no edits to draft; every other option, including one with no kind yet, may', () => {
+    expect(['use', 'configure', 'buy', 'build', null].every((a) => optionHasDraftableEdits(a as never))).toBe(true);
+    expect(['keep', 'no_change'].some((a) => optionHasDraftableEdits(a as never))).toBe(false);
+  });
+  it('an option with no kind yet starts from its own text and asks the person to say what changes', () => {
+    const r = buildOptionBrief({ ...base, approach: null, newName: '' });
+    expect(r.brief.startsWith('Option: ')).toBe(true);
+    expect(r.hint).toContain('Say which system should support which capability');
   });
   it('Buy and Use ask which product; Build asks for a name; Configure asks nothing', () => {
     expect(optionNameLabel('buy')).toBe('Which product?');
