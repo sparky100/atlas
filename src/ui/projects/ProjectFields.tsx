@@ -25,6 +25,8 @@ export interface ProjectFieldsProps {
   /** Shown under the outcome, above the title (the start form's one-line "this reads as a decision" hint). */
   afterOutcome?: ReactNode;
   needPlaceholder?: string;
+  /** The start form offers "Choose an architect…" first, as it always has; the edit form only lists people. */
+  chooseArchitect?: boolean;
 }
 
 export const NEED_LABEL = 'What is the problem or need?';
@@ -33,7 +35,7 @@ export const NEED_LABEL = 'What is the problem or need?';
  * The one set of project fields, used by "Start a project" and by "Edit project" so the two cannot drift: the need,
  * the outcome, the title (same labels and order as the decision form), then who and when. Every field has a visible name.
  */
-export function ProjectFields({ values, onChange, members, idPrefix, afterOutcome, needPlaceholder }: ProjectFieldsProps) {
+export function ProjectFields({ values, onChange, members, idPrefix, afterOutcome, needPlaceholder, chooseArchitect = false }: ProjectFieldsProps) {
   return (
     <div className={styles.fields}>
       <label className={styles.field}>
@@ -82,7 +84,7 @@ export function ProjectFields({ values, onChange, members, idPrefix, afterOutcom
               onChange({ ownerId: e.target.value });
             }}
           >
-            {values.ownerId === '' && <option value="">Choose an architect…</option>}
+            {(chooseArchitect || values.ownerId === '') && <option value="">Choose an architect…</option>}
             {members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.label}

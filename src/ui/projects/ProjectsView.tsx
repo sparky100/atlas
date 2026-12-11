@@ -162,6 +162,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
             <div className={styles.startColumns}>
               <ProjectFields
                 idPrefix="project"
+                chooseArchitect
                 values={fields}
                 members={memberOptions}
                 needPlaceholder="In your own words, e.g. Customers wait two days for a connection quote. The business wants quotes the same day."
