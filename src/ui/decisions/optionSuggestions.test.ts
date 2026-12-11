@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findExistingOption, sameIdeaAsExisting, suggestDecisionTitle, suggestOptions, withoutExistingOptions } from './optionSuggestions';
+import { findExistingOption, sameIdeaAsExisting, suggestDecisionTitle, suggestOptions, withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
 import type { EstateSupporter } from './estateUncertainty';
 
 const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null, ...over });
@@ -128,5 +128,26 @@ describe('sameIdeaAsExisting', () => {
   });
   it('keeps two different systems\' Configure options distinct', () => {
     expect(sameIdeaAsExisting({ title: 'Configure ERP', approach: 'configure' }, [{ title: 'Extend CRM to cover this', approach: 'configure' }])).toBe(false);
+  });
+});
+
+describe('Keep and tidy up is the same idea as Configure one of the systems', () => {
+  const keep = { title: 'Keep and tidy up', approach: 'keep' as const };
+  it('treats a Configure starting point as covered by a Keep option, and the reverse', () => {
+    expect(sameIdeaAsExisting({ title: 'Configure Wayleave Register', approach: 'configure' }, [keep])).toBe(true);
+    expect(sameIdeaAsExisting(keep, [{ title: 'Configure Wayleave Register', approach: 'configure' }])).toBe(true);
+  });
+  it('does not let Keep cover Buy or Build', () => {
+    expect(sameIdeaAsExisting({ title: 'Buy a product', approach: 'buy' }, [keep])).toBe(false);
+    expect(sameIdeaAsExisting({ title: 'Build ourselves', approach: 'build' }, [keep])).toBe(false);
+  });
+  it('hides the Configure starting points once the Designer has drafted a Keep option', () => {
+    const points = suggestOptions(['Land, Wayleaves & Consents'], [sys('Wayleave Register')]);
+    const left = withoutCoveredStartingPoints(points, [{ approach: 'keep' }]).map((p) => p.approach);
+    expect(left).toEqual(['buy', 'build']);
+  });
+  it('hides the Configure starting points once the Designer has drafted a Configure option, as before', () => {
+    const points = suggestOptions(['Land, Wayleaves & Consents'], [sys('Wayleave Register')]);
+    expect(withoutCoveredStartingPoints(points, [{ approach: 'configure' }]).map((p) => p.approach)).toEqual(['buy', 'build']);
   });
 });

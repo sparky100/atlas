@@ -71,7 +71,9 @@ describe('one list of suggestions', () => {
     const left = withoutCoveredStartingPoints(suggestions, [{ approach: 'buy' }, { approach: 'keep' }]).map((s) => s.approach);
     expect(left).not.toContain('buy');
     expect(left).toContain('build');
-    expect(left).toContain('configure');
+    // Keep and tidy up is the same idea as Configure one of the systems, so a drafted Keep covers it too.
+    expect(left).not.toContain('configure');
+    expect(withoutCoveredStartingPoints(suggestions, [{ approach: 'buy' }]).map((s) => s.approach)).toContain('configure');
     expect(withoutCoveredStartingPoints(suggestions, [{ approach: 'use' }]).map((s) => s.approach)).not.toContain('buy');
     expect(withoutCoveredStartingPoints(suggestions, [])).toHaveLength(suggestions.length);
   });

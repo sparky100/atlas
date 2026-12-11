@@ -56,6 +56,8 @@ export function withoutCoveredStartingPoints(startingPoints: readonly OptionSugg
     if (card.approach === null) continue;
     covered.add(card.approach);
     if (card.approach === 'use') covered.add('buy');
+    if (card.approach === 'keep') covered.add('configure');
+    if (card.approach === 'configure') covered.add('keep');
   }
   return startingPoints.filter((sp) => !covered.has(sp.approach));
 }
@@ -75,6 +77,10 @@ const GENERIC_TITLES: Readonly<Record<string, readonly string[]>> = {
   build: ['build ourselves', 'build it ourselves'],
   no_change: ['stay as we are'],
 };
+
+/** Keep and tidy up and Configure one of the systems are one idea (Simon, 2026-12-11): the other kinds stand alone. */
+const kindOf = (approach: OptionApproach): OptionApproach => (approach === 'keep' ? 'configure' : approach);
+const sameKind = (a: OptionApproach, b: OptionApproach): boolean => kindOf(a) === kindOf(b);
 
 const normalizeTitle = (title: string): string => title.trim().toLowerCase().replace(/\s+/g, ' ').replace(/[.!?]+$/, '');
 
@@ -109,7 +115,7 @@ function indexOfExistingIdea(idea: { title: string; approach?: OptionApproach | 
     if (option === undefined) continue;
     if (normalizeTitle(option.title) === title) return i;
     if (idea.approach === null || idea.approach === undefined || option.approach === null) continue;
-    const sameApproach = idea.approach === option.approach;
+    const sameApproach = sameKind(idea.approach, option.approach);
     const buyCoversUse = idea.approach === 'buy' && option.approach === 'use';
     if (!sameApproach && !buyCoversUse) continue;
     if (isGenericIdea(idea) || (sameApproach && isGenericIdea(option))) return i;
