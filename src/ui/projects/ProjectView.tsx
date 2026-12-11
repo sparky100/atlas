@@ -625,7 +625,7 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
     );
   }
   return (
-    <div className={styles.editPanel}>
+    <div className={styles.editPanel} data-testid="project-edit-panel">
       <form
         className={[styles.inlineForm, styles.inlineFormWide].join(' ')}
         onSubmit={(e) => {

@@ -64,10 +64,12 @@ test('the start form names its fields, shows what it covers, and lands on the pr
 
   // Edit uses the same named fields, outcome included.
   await page.getByRole('button', { name: '✎ Edit project' }).click();
-  await expect(page.getByLabel(/^Outcome: what will be better/)).toHaveValue('Quotes the same day, by March 2027.');
-  await expect(page.getByText('What is the problem or need?').first()).toBeVisible();
-  await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by June 2027.');
-  await page.getByRole('button', { name: 'Save' }).click();
+  // The page's Start a decision box has an outcome field too, so look inside the edit panel.
+  const edit = page.getByTestId('project-edit-panel');
+  await expect(edit.getByLabel(/^Outcome: what will be better/)).toHaveValue('Quotes the same day, by March 2027.');
+  await expect(edit.getByText('What is the problem or need?')).toBeVisible();
+  await edit.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by June 2027.');
+  await edit.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByTestId('project-outcome')).toContainText('by June 2027');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
