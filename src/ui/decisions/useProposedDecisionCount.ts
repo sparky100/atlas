@@ -9,8 +9,9 @@ import { queryKeys } from '../query/keys';
 import { supabase } from '../supabaseClient';
 
 /**
- * How many decisions on this model are still proposed — the Decisions nav
- * item's badge. `null` until known, so the badge shows nothing rather than a
+ * How many proposed decisions the Decisions page lists on its own — the Decisions nav
+ * item's badge. A decision inside a project is shown on that project, not on the
+ * Decisions page, so it is not counted here. `null` until known, so the badge shows nothing rather than a
  * guessed zero. Re-read on every navigation, the same way the Changes badge
  * (`useOpenChangeCount`) is; the decision page also invalidates it when a
  * decision is chosen or cancelled in place.

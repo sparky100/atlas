@@ -341,9 +341,9 @@ export async function updateDecision(supabase: Client, decisionId: UUID, input: 
   return row;
 }
 
-/** How many decisions on a model are still proposed — the Decisions nav item's badge. A count only (`head: true`), no id list (rule 8). */
+/** How many proposed decisions the Decisions page lists on its own (those in no project) — the Decisions nav item's badge. A decision in a project is shown on that project, so it is not counted. A count only (`head: true`), no id list (rule 8). */
 export async function countProposedDecisions(supabase: Client, modelId: UUID): Promise<number> {
-  const { count, error } = await supabase.from('decisions').select('id', { count: 'exact', head: true }).eq('model_id', modelId).eq('status', 'proposed');
+  const { count, error } = await supabase.from('decisions').select('id', { count: 'exact', head: true }).eq('model_id', modelId).eq('status', 'proposed').is('project_id', null);
   if (error) throw new Error(`countProposedDecisions: ${error.message}`);
   return count ?? 0;
 }
