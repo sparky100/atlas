@@ -37,6 +37,8 @@ export interface StartingPointAction {
   savedWhenAdded: boolean;
   /** Disables the buttons while a save is under way. */
   busy?: boolean;
+  /** `tick`: each card is a tick box and the group has Select all / Clear, nothing is saved by ticking. Default `button`: one press adds. */
+  pick?: 'button' | 'tick';
 }
 
 /**
@@ -49,6 +51,55 @@ export interface StartingPointAction {
 export function StartingPointCards({ suggestions, action, children }: { suggestions: readonly OptionSuggestion[]; action: StartingPointAction; children?: ReactNode }) {
   const available = suggestions.filter((s) => action.stateOf(s) === 'available');
   const undoable = suggestions.filter((s) => action.stateOf(s) === 'added' && action.onUndo !== undefined && (action.canUndo?.(s) ?? true));
+  if (action.pick === 'tick') {
+    const ticked = suggestions.filter((s) => action.stateOf(s) === 'added');
+    return (
+      <div data-testid="option-suggestions">
+        <Text as="p" size="sm" tone="muted">
+          {action.savedWhenAdded ? 'Tick the ones to compare, then add them. Adding saves at once.' : 'Tick the ones worth comparing. Nothing is saved until you start the decision.'}
+        </Text>
+        <div className={styles.suggestionAll}>
+          {available.length > 0 && (
+            <Button variant="ghost" data-testid="select-all-starting-points" onClick={() => { action.onAddAll?.(available); }}>
+              {`Select all ${String(available.length)}`}
+            </Button>
+          )}
+          {ticked.length > 0 && (
+            <Button variant="ghost" data-testid="clear-starting-points" onClick={() => { action.onUndoAll?.(ticked); }}>
+              Clear
+            </Button>
+          )}
+        </div>
+        <ul className={styles.suggestionList}>
+          {suggestions.map((suggestion) => {
+            const state = action.stateOf(suggestion);
+            return (
+              <li key={suggestion.title} className={styles.suggestionCard}>
+                <Chip tone="neutral">Starting point</Chip>
+                {state === 'covered' ? (
+                  <Text as="span" size="md" className={styles.suggestionTitle}>{suggestion.title}</Text>
+                ) : (
+                  <label className={styles.suggestionTick}>
+                    <input
+                      type="checkbox"
+                      checked={state === 'added'}
+                      disabled={action.busy === true}
+                      onChange={(e) => { if (e.target.checked) action.onAdd(suggestion); else action.onUndo?.(suggestion); }}
+                    />
+                    <Text as="span" size="md" className={styles.suggestionTitle}>{suggestion.title}</Text>
+                  </label>
+                )}
+                <Text as="span" size="sm">{suggestion.reason}</Text>
+                <EstateReading reading={suggestion.reading} standingLine={false} />
+                {state === 'covered' && <Chip tone="neutral">In the comparison</Chip>}
+              </li>
+            );
+          })}
+        </ul>
+        {children}
+      </div>
+    );
+  }
   return (
     <div data-testid="option-suggestions">
       <Text as="p" size="sm" tone="muted">

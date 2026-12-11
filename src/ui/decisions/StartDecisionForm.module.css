@@ -101,3 +101,9 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+.ownList {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+}

@@ -56,21 +56,27 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(nextStep.getByText('Which capabilities does this concern?')).toHaveCount(0);
   // Item 3: the outcome the business wants goes with the need.
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
-  // The starting points are offered on the start form too, as Add to comparison buttons; none is pressed, so none is added.
-  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until then');
-  await expect(nextStep.getByRole('button', { name: 'Add to comparison' })).toHaveCount(2);
-  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(0);
-  // One press picks it, the card says it will be added when the decision starts, and Undo takes the pick back.
-  const firstStarting = nextStep.getByTestId('option-suggestions').getByRole('listitem').first();
-  await firstStarting.getByRole('button', { name: 'Add to comparison' }).click();
-  await expect(firstStarting.getByTestId('starting-point-included')).toContainText('Added when you start the decision.');
-  await firstStarting.getByRole('button', { name: 'Undo' }).click();
-  await expect(firstStarting.getByRole('button', { name: 'Add to comparison' })).toBeVisible();
-  // One press can pick them all, and Undo all takes them all back.
-  await nextStep.getByTestId('add-all-starting-points').click();
-  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(2);
-  await nextStep.getByTestId('undo-all-starting-points').click();
-  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(0);
+  // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
+  await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until you start the decision');
+  const startTicks = nextStep.getByTestId('option-suggestions').getByRole('checkbox');
+  await expect(startTicks).toHaveCount(2);
+  await expect(nextStep.getByTestId('option-suggestions').locator('input:checked')).toHaveCount(0);
+  // One tick picks it; unticking takes the pick back.
+  await startTicks.first().check();
+  await expect(startTicks.first()).toBeChecked();
+  await startTicks.first().uncheck();
+  await expect(startTicks.first()).not.toBeChecked();
+  // Select all ticks them all, and Clear takes them all back.
+  await nextStep.getByTestId('select-all-starting-points').click();
+  await expect(nextStep.getByTestId('option-suggestions').locator('input:checked')).toHaveCount(2);
+  await nextStep.getByTestId('clear-starting-points').click();
+  await expect(nextStep.getByTestId('option-suggestions').locator('input:checked')).toHaveCount(0);
+  // Add your own: a typed option is listed, and removable, before the decision starts.
+  await nextStep.getByLabel('Add your own option').fill('Share a platform with a neighbour');
+  await nextStep.getByTestId('add-your-own-option').getByRole('button', { name: 'Add' }).click();
+  await expect(nextStep.getByTestId('start-own-options')).toContainText('Share a platform with a neighbour');
+  await nextStep.getByTestId('start-own-options').getByRole('button', { name: 'Remove' }).click();
+  await expect(nextStep.getByTestId('start-own-options')).not.toContainText('Share a platform with a neighbour');
   await page.getByRole('button', { name: 'Start decision', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();
