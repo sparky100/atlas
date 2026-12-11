@@ -10,6 +10,7 @@ import { findingLabel } from './findingLabels';
 import { aiMarkLine } from './aiMarks';
 import { useStartingPointsFor } from './useStartingPointsFor';
 import { StartingPointCards, type StartingPointState } from './StartingPointCards';
+import { AddYourOwnOption } from './AddYourOwnOption';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { addSuggestedOption } from './addSuggestedOption';
 import { clockNow, pendingKey, savePending } from './pendingOptions';
@@ -47,8 +48,6 @@ import { recordDecisionGap } from '../../db/decisionGaps';
 import { addProductOption } from './addProductOption';
 import type { MakeProductOptionProps } from './MakeProductOption';
 import { CapabilityProducts } from '../elements/CapabilityProducts';
-import type { OptionApproach } from '../../contracts/optionApproach';
-import { OptionApproachPicker } from './OptionApproach';
 import { attributesRecord } from '../elements/attributesRecord';
 import type { AlsoAffectedElement } from './alsoAffected';
 import { DecisionContextPanel } from './DecisionContextPanel';
@@ -161,8 +160,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   const trialStatus = useDesignerTrial(orgId);
   // "Suggest options" on a started decision: the Designer's drafts wait here until the person adds them.
   const [savedDesigner, setSavedDesigner] = useState<SuggestionSelection>({ options: [], draftedAt: null, anyEdited: false });
-  const [addingDesigner, setAddingDesigner] = useState(false);
-  const [designerAdded, setDesignerAdded] = useState<number | null>(null);
   const { setRef } = useSelectedRef();
   // Lifted up from `DecisionCriteriaGrid.tsx` (decision-side-completion
   // item 6) — the ADR export below needs every option's own ratings too,
@@ -191,20 +188,16 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
     sourcesByOption.set(source.optionId, optionList);
   }
 
-  const [addingOption, setAddingOption] = useState(false);
   const [researchTarget, setResearchTarget] = useState<{ optionId: UUID; branchId: UUID | null; label: string } | null>(null);
-  const [optionTitle, setOptionTitle] = useState('');
-  /** Set only when a starting point was added: what the model records and does not record. Cleared when the person types their own title. */
-  const [optionSummary, setOptionSummary] = useState<string | undefined>(undefined);
-  const [optionApproach, setOptionApproach] = useState<OptionApproach | null>(null);
   const [choosing, setChoosing] = useState<{ optionId: UUID | null; branchId: UUID | null } | null>(null);
   const [removing, setRemoving] = useState<UUID | null>(null);
   /** The option just removed, so Undo stays on the page until the person carries on. */
   const [justRemoved, setJustRemoved] = useState<{ optionId: UUID; title: string } | null>(null);
-  /** Starting points pressed this visit, by title: only these can be "undone" — an option made earlier is removed on its own card, not here. */
-  const [undoableStartingPoints, setUndoableStartingPoints] = useState<ReadonlySet<string>>(new Set());
-  /** The option just added from a starting point, so the confirmation and Undo stay visible after the block folds. */
-  const [justAddedStartingPoint, setJustAddedStartingPoint] = useState<{ optionId: UUID; title: string } | null>(null);
+  /** Starting points ticked but not yet added: ticking saves nothing, "Add N to comparison" does. */
+  const [tickedStarting, setTickedStarting] = useState<ReadonlySet<string>>(new Set());
+  const [addingTicked, setAddingTicked] = useState(false);
+  /** What the last add did, so the page says it after the block updates. */
+  const [addedNotice, setAddedNotice] = useState<string | null>(null);
   const [reasons, setReasons] = useState('');
   const [reconsiderIf, setReconsiderIf] = useState('');
   const [reviewBy, setReviewBy] = useState('');
@@ -397,26 +390,13 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
   // Suggestions that repeat an option already in the comparison are shown as
   // "Already an option" (with their evidence) but never counted or added again.
   const addableDesignerOptions = savedDesigner.options.filter((option) => !sameIdeaAsExisting(option, liveCandidates));
-  /** The option a starting point's own title stands for. Only an exact title match can be undone: a hand-added Buy option is never removed by the Buy card. */
-  const optionForStartingPoint = (suggestion: OptionSuggestion) => liveCandidates.find((o) => o.title.trim().toLowerCase() === suggestion.title.trim().toLowerCase());
   const startingPointState = (suggestion: OptionSuggestion): StartingPointState => {
-    if (optionForStartingPoint(suggestion) !== undefined) return 'added';
-    return findExistingOption(suggestion, liveCandidates) !== undefined ? 'covered' : 'available';
+    if (findExistingOption(suggestion, liveCandidates) !== undefined) return 'covered';
+    return tickedStarting.has(suggestion.title) ? 'added' : 'available';
   };
-  const availableStartingPoints = shownStartingPoints.filter((suggestion) => startingPointState(suggestion) === 'available');
-  /** Takes back one add made from a starting point; the option stays under Removed options, with why. */
-  const undoStartingPointOption = (optionId: UUID, title: string) => {
-    if (userId === null) return;
-    void optionsState.removeOption(optionId, userId, 'Undone after adding it from a starting point').then((removed) => {
-      if (!removed) return;
-      setUndoableStartingPoints((previous) => {
-        const next = new Set(previous);
-        next.delete(title);
-        return next;
-      });
-      setJustAddedStartingPoint((current) => (current?.optionId === optionId ? null : current));
-    });
-  };
+  const availableStartingPoints = shownStartingPoints.filter((suggestion) => startingPointState(suggestion) !== 'covered');
+  const tickedStartingPoints = availableStartingPoints.filter((suggestion) => tickedStarting.has(suggestion.title));
+  const pickedCount = tickedStartingPoints.length + addableDesignerOptions.length;
   const secondOpinion = reviewerAvailability({ role, status: decision.status, optionCount: scoredOptions.length, assistantEnabled, agentsEnabled, keySet, trial: trialStatus, ownerNames: ownerNames(members) });
   const designerArgs = { role, assistantEnabled, agentsEnabled, keySet, ...(trialStatus ? { trial: trialStatus } : {}) };
   const designerOffered = canOfferDesigner(designerArgs);
@@ -916,170 +896,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               </Button>
             </div>
           )}
-          {/* The same choices as on the start form, whether or not the decision has options yet. One press adds the option, taking its kind and name from the starting point; the card then says so (Simon, 2026-12-06). Once options exist the block folds to its count, so identifying options gives way to comparing them. */}
-          {justAddedStartingPoint !== null && liveCandidates.some((option) => option.id === justAddedStartingPoint.optionId) && (
-            <div role="status" className={styles.addOptionForm} data-testid="starting-point-added-notice">
-              <Text as="span" size="sm">Added “{justAddedStartingPoint.title}” to the comparison.</Text>
-              <Button
-                variant="secondary"
-                disabled={optionsState.status === 'removing'}
-                onClick={() => {
-                  undoStartingPointOption(justAddedStartingPoint.optionId, justAddedStartingPoint.title);
-                }}
-              >
-                Undo
-              </Button>
-              <Button variant="ghost" onClick={() => { setJustAddedStartingPoint(null); }}>Dismiss</Button>
-            </div>
-          )}
-          {canAddOption && availableStartingPoints.length > 0 && (
-            <StartingPointCards
-              suggestions={availableStartingPoints}
-              action={{
-                savedWhenAdded: true,
-                busy: optionsState.status === 'adding' || optionsState.status === 'removing',
-                stateOf: startingPointState,
-                onAdd: (suggestion) => {
-                  if (userId === null) return;
-                  void optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId }).then((added) => {
-                    if (added === null) return;
-                    setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
-                    setJustAddedStartingPoint({ optionId: added.id, title: suggestion.title });
-                  });
-                },
-                onAddAll: (all) => {
-                  if (userId === null) return;
-                  void (async () => {
-                    for (const suggestion of all) {
-                      const added = await optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId });
-                      if (added === null) continue;
-                      setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
-                    }
-                  })();
-                },
-                onUndoAll: (all) => {
-                  if (userId === null) return;
-                  void (async () => {
-                    for (const suggestion of all) {
-                      const added = optionForStartingPoint(suggestion);
-                      if (added === undefined || !mayRemove(added)) continue;
-                      const removed = await optionsState.removeOption(added.id, userId, 'Undone after adding it from a starting point');
-                      if (!removed) continue;
-                      setUndoableStartingPoints((previous) => {
-                        const next = new Set(previous);
-                        next.delete(suggestion.title);
-                        return next;
-                      });
-                    }
-                  })();
-                },
-                onUndo: (suggestion) => {
-                  const added = optionForStartingPoint(suggestion);
-                  if (added === undefined || !mayRemove(added)) return;
-                  undoStartingPointOption(added.id, suggestion.title);
-                },
-                canUndo: (suggestion) => undoableStartingPoints.has(suggestion.title),
-              }}
-            />
-          )}
-          {canAddOption && userId !== null && firstConcernElementId !== undefined && (
-            designerOffered ? (
-              <div data-testid="saved-designer">
-                <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} mode="add" existing={liveCandidates} onChange={(selection) => { setSavedDesigner(selection); setDesignerAdded(null); }} />
-                {designerAdded !== null && (
-                  <div role="status" className={styles.addOptionForm} data-testid="designer-added-notice">
-                    <Text as="span" size="sm">Added {String(designerAdded)} {designerAdded === 1 ? 'suggestion' : 'suggestions'} to the comparison.</Text>
-                    <Button variant="ghost" onClick={() => { setDesignerAdded(null); }}>Dismiss</Button>
-                  </div>
-                )}
-                {addableDesignerOptions.length > 0 && (
-                  <Button
-                    variant="primary"
-                    disabled={addingDesigner}
-                    onClick={() => {
-                      setAddingDesigner(true);
-                      setDesignerAdded(null);
-                      void (async () => {
-                        let added = 0;
-                        for (const option of addableDesignerOptions) {
-                          try {
-                            applyCreatedOption(await addSuggestedOption({ decisionId, userId, option }));
-                            added += 1;
-                          } catch (e) {
-                            reportError(`Could not add "${option.title}" to the comparison.`, e);
-                          }
-                        }
-                        // What was added is now in the comparison; the held copies are done with.
-                        savePending(localStorage, pendingKey(orgId, userId, `designer-decision-${decisionId}`), [], clockNow());
-                        setAddingDesigner(false);
-                        if (added > 0) setDesignerAdded(added);
-                      })();
-                    }}
-                  >
-                    {addingDesigner ? 'Adding…' : `Add ${String(addableDesignerOptions.length)} to comparison`}
-                  </Button>
-                )}
-              </div>
-            ) : designerWhyNot !== null && (
-              <Text as="p" size="sm" tone="muted" data-testid="saved-designer-unavailable">
-                {designerWhyNot.text}{' '}
-                {designerWhyNot.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
-              </Text>
-            )
-          )}
-          {canAddOption && firstConcernElementId === undefined && (
-            <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
-              To get suggested options, add what this decision is about (a capability or a system) under Scope. You can also add an option by hand.
-            </Text>
-          )}
-          {canAddOption && !addingOption && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setAddingOption(true);
-                setOptionTitle('');
-                setOptionApproach(null);
-                setOptionSummary(undefined);
-              }}
-            >
-              + Add an option
-            </Button>
-          )}
-          {canAddOption && addingOption && (
-            <div className={styles.addOptionForm}>
-              <OptionApproachPicker value={optionApproach} onChange={setOptionApproach} />
-              <input
-                className={styles.input}
-                type="text"
-                aria-label="What's this option?"
-                placeholder="What's this option? (e.g. Replace with Workday)"
-                value={optionTitle}
-                onChange={(e) => {
-                  setOptionTitle(e.target.value);
-                }}
-              />
-              <Button
-                variant="primary"
-                disabled={optionsState.status === 'adding' || optionTitle.trim().length === 0}
-                onClick={() => {
-                  if (!userId) return;
-                  void optionsState.addOption({ decisionId, title: optionTitle, approach: optionApproach, ...(optionSummary !== undefined ? { summary: optionSummary } : {}), userId }).then((added) => {
-                    if (added) setAddingOption(false);
-                  });
-                }}
-              >
-                {optionsState.status === 'adding' ? 'Adding…' : 'Add option'}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setAddingOption(false);
-                }}
-              >
-                Cancel
-              </Button>
-            </div>
-          )}
           {optionsState.error !== null && <Text as="p">{optionsState.error}</Text>}
           <RemovedOptionsList
             options={removedOptions}
@@ -1104,7 +920,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
         return <CapabilityProducts key={capability.element_id} templateRef={templateRef} title={`Products that can support ${capability.name}`} makeOption={makeProductOption} modelId={modelId} section={{ open: sections.isOpen('products', decisionSectionDefault('products', stage, { concernCount })), onOpenChange: (open) => { sections.setOpen('products', open); } }} />;
       })}
 
-      {(comparisonOptions.length > 0 || scoredOptions.length > 0 || justRemoved !== null) && (
+      {(comparisonOptions.length > 0 || scoredOptions.length > 0 || justRemoved !== null || canAddOption) && (
         <div id="decision-effects">
         <Panel>
           <CollapsibleSection
@@ -1176,6 +992,92 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                 void navigate(`/o/${orgSlug}/m/${modelSlug}/changes/${branchId}`);
               }}
             />
+          )}
+          {canAddOption && userId !== null && (
+            <div data-testid="add-options-block">
+              <Text as="h3" size="md">Add more options</Text>
+              {addedNotice !== null && (
+                <div role="status" className={styles.addOptionForm} data-testid="options-added-notice">
+                  <Text as="span" size="sm">{addedNotice}</Text>
+                  <Button variant="ghost" onClick={() => { setAddedNotice(null); }}>Dismiss</Button>
+                </div>
+              )}
+              {availableStartingPoints.length > 0 && (
+                <StartingPointCards
+                  suggestions={availableStartingPoints}
+                  action={{
+                    pick: 'tick',
+                    savedWhenAdded: true,
+                    busy: addingTicked || optionsState.status === 'adding',
+                    stateOf: startingPointState,
+                    onAdd: (suggestion) => { setTickedStarting((prev) => new Set(prev).add(suggestion.title)); },
+                    onUndo: (suggestion) => { setTickedStarting((prev) => { const next = new Set(prev); next.delete(suggestion.title); return next; }); },
+                    onAddAll: (all) => { setTickedStarting((prev) => new Set([...prev, ...all.map((s) => s.title)])); },
+                    onUndoAll: (all) => { setTickedStarting((prev) => { const next = new Set(prev); for (const s of all) next.delete(s.title); return next; }); },
+                  }}
+                />
+              )}
+              <AddYourOwnOption
+                busy={optionsState.status === 'adding'}
+                onAdd={(title) => {
+                  void optionsState.addOption({ decisionId, title, approach: null, userId }).then((added) => {
+                    if (added !== null) setAddedNotice(`Added “${title}” to the comparison.`);
+                  });
+                }}
+              />
+              {firstConcernElementId !== undefined && (
+                designerOffered ? (
+                  <div data-testid="saved-designer">
+                    <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={firstConcernElementId} brief={designerBriefText(decision.statement, decision.outcome, decision.title)} scope={`decision-${decisionId}`} mode="add" existing={liveCandidates} onChange={(selection) => { setSavedDesigner(selection); setAddedNotice(null); }} />
+                  </div>
+                ) : designerWhyNot !== null && (
+                  <Text as="p" size="sm" tone="muted" data-testid="saved-designer-unavailable">
+                    {designerWhyNot.text}{' '}
+                    {designerWhyNot.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
+                  </Text>
+                )
+              )}
+              {firstConcernElementId === undefined && (
+                <Text as="p" size="sm" tone="muted" data-testid="saved-options-need-link">
+                  To get suggested options, add what this decision is about (a capability or a system) under Scope. You can also add an option by hand.
+                </Text>
+              )}
+              {pickedCount > 0 && (
+                <div data-testid="add-picked-options">
+                  <Text as="p" size="sm" tone="muted">Saved at once. Each one appears as a card above, and you can remove it from its card.</Text>
+                  <Button
+                    variant="primary"
+                    disabled={addingTicked}
+                    onClick={() => {
+                      setAddingTicked(true);
+                      setAddedNotice(null);
+                      void (async () => {
+                        let added = 0;
+                        for (const suggestion of tickedStartingPoints) {
+                          const row = await optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId });
+                          if (row !== null) added += 1;
+                        }
+                        setTickedStarting(new Set());
+                        for (const option of addableDesignerOptions) {
+                          try {
+                            applyCreatedOption(await addSuggestedOption({ decisionId, userId, option }));
+                            added += 1;
+                          } catch (e) {
+                            reportError(`Could not add "${option.title}" to the comparison.`, e);
+                          }
+                        }
+                        // What was added is now in the comparison; the held copies are done with.
+                        if (addableDesignerOptions.length > 0) savePending(localStorage, pendingKey(orgId, userId, `designer-decision-${decisionId}`), [], clockNow());
+                        setAddingTicked(false);
+                        if (added > 0) setAddedNotice(`Added ${String(added)} ${added === 1 ? 'option' : 'options'} to the comparison.`);
+                      })();
+                    }}
+                  >
+                    {addingTicked ? 'Adding…' : `Add ${String(pickedCount)} to comparison`}
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
           {comparison.status === 'loading' && (
             <Text as="p" tone="muted" size="sm">

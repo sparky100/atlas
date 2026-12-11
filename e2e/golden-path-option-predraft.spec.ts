@@ -21,11 +21,10 @@ async function startDecisionOnQuoteTool(page: Page, handle: string) {
 }
 
 async function openOptionDraft(page: Page, title: string, kind: 'Keep and tidy up' | 'Buy a product' | 'Build ourselves') {
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   // The starter actions follow the stored approach, never the title.
   await page.getByRole('radio', { name: kind, exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill(title);
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText(title).first()).toBeVisible();
   // A candidate has no branch until Work on this option creates one.
   await page.getByRole('button', { name: 'Work on this option' }).first().click();

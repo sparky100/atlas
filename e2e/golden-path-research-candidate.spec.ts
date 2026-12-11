@@ -73,10 +73,9 @@ test('research a candidate option, save a checked page, and it stays on the opti
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'Keep, link or retire Quote Tool?' })).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Move quoting to a SaaS quoting tool');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Move quoting to a SaaS quoting tool');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   const grid = page.getByTestId('decision-criteria-grid');
   await expect(grid.getByText('Move quoting to a SaaS quoting tool').first()).toBeVisible();
 

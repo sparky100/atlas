@@ -19,15 +19,13 @@ test('say what kind of option it is when adding it, change it later, and it surv
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
 
-  // Adding by hand asks what kind of option it is; "Not decided yet" is the default.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  const kind = page.getByRole('group', { name: 'What kind of option is this?' });
-  await expect(kind.getByRole('radio', { name: 'Not decided yet' })).toBeChecked();
-  await kind.getByRole('radio', { name: 'Build ourselves' }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Quote engine on our own platform');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  // Adding by hand takes a name only; the kind is "Not decided yet" until the card's menu says otherwise.
+  await page.getByLabel('Add your own option').fill('Quote engine on our own platform');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
 
   const label = page.getByRole('combobox', { name: 'What kind of option is “Quote engine on our own platform”?' }).first();
+  await expect(label).toHaveValue('');
+  await label.selectOption('build');
   await expect(label).toHaveValue('build');
 
   // Changing it keeps the option and its name.

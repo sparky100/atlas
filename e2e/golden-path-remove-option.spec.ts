@@ -15,9 +15,8 @@ const KEEP = 'Move to Datasphere';
 const DROP = 'Buy Salesforce Energy';
 
 async function addOption(page: Page, title: string): Promise<void> {
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill(title);
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText(title).first()).toBeVisible();
 }
 

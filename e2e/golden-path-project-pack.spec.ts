@@ -50,9 +50,8 @@ test('project pack: decide and design inside a project, attach evidence, downloa
     ['repairs-hub', 'Build Repairs Hub'],
     ['extend-crm', 'Extend the CRM'],
   ] as const) {
-    await page.getByRole('button', { name: '+ Add an option' }).click();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill(title);
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(title).first()).toBeVisible();
   }
   await (await ratingControl(page, 'Build Repairs Hub', 'Cost')).click();

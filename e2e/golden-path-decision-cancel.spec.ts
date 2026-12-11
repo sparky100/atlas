@@ -51,9 +51,8 @@ test('cancel a decision: it stays in the log as cancelled with its reason, its d
   await page.getByLabel('Decision title').fill(DECISION);
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: DECISION })).toBeVisible();
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Move to Datasphere');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Move to Datasphere');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Move to Datasphere').first()).toBeVisible();
 
   // The open decision blocks closing the project. The Decisions item counts only proposed decisions in no project (#874), and this one
@@ -75,7 +74,7 @@ test('cancel a decision: it stays in the log as cancelled with its reason, its d
   await expect(page.getByText('cancelled', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(/Cancelled by .+ on \d{4}-\d{2}-\d{2} — BW stays until the 2028 platform review\./)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel decision…' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: '+ Add an option' })).toHaveCount(0);
+  await expect(page.getByTestId('add-options-block')).toHaveCount(0);
 
   // Cancelled: no longer counted. The project now lists nothing open and can close; its option is closed without merging.
   await expectProposedDecisions(page, 0);

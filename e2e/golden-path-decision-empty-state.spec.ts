@@ -38,9 +38,8 @@ test('two like-for-like options with no commits of their own show the empty-stat
     ['vendor-b', 'Vendor B'],
   ];
   for (const [, title] of optionSpecs) {
-    await page.getByRole('button', { name: '+ Add an option' }).click();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill(title);
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(title).first()).toBeVisible();
   }
 

@@ -50,10 +50,9 @@ test('a listed product becomes an option in one click, with the product saved as
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
 
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Buy a quoting product');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Buy a quoting product');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   const grid = page.getByTestId('decision-criteria-grid');
   await expect(grid.getByText('Buy a quoting product').first()).toBeVisible();
 
@@ -100,10 +99,9 @@ test('choosing Buy starts a product decision with the need, outcome and products
   await expect(page.getByTestId('decision-outcome')).toContainText('Issue a quote in two days, not ten, by March 2027');
 
   // The approach: a Buy option, chosen before any product is picked.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Buy a quoting product');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Buy a quoting product');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   const buy = optionSurface(page, 'Buy a quoting product');
   await expect(buy).toBeVisible();
   await (await chooseButton(page, 'Buy a quoting product')).click();
@@ -150,10 +148,9 @@ test('working on a Use <product> option offers to retire the current system and 
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
 
   // The products list appears once the decision has a Buy option.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Buy a quoting product');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Buy a quoting product');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(optionSurface(page, 'Buy a quoting product')).toBeVisible();
   const product = page.getByTestId('capability-products').getByRole('listitem').filter({ hasText: 'Salesforce Energy and Utilities Cloud' }).first();
   await product.getByRole('button', { name: 'Make it an option' }).click();
@@ -191,10 +188,9 @@ test('a different product can be typed on the change and the Retire panel opens 
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
   // A Buy option with no listed product behind it: the product is entered by hand on the change.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Replace with a product');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Replace with a product');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await optionCard(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
@@ -234,10 +230,9 @@ test('a product that is already a module of a platform is found and chosen as th
   await page.getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
-  await page.getByRole('button', { name: '+ Add an option' }).click();
   await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Replace with a product');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Replace with a product');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
 
   // The products list says which listed product is already in the model, and links to it.
   const dynamics = page.getByTestId('capability-products').getByRole('listitem').filter({ hasText: 'Microsoft Dynamics 365 Customer Service' }).first();
@@ -315,10 +310,9 @@ test('a product published on its own is listed and becomes an option citing its 
     await page.getByRole('link', { name: 'Start a decision…' }).click();
     await page.getByRole('button', { name: 'Start decision' }).click();
     await expect(page.getByTestId('decision-outcome')).toBeVisible();
-    await page.getByRole('button', { name: '+ Add an option' }).click();
     await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Buy a quoting product');
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill('Buy a quoting product');
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
 
     // Listed beside the sector catalogue's products.
     const listed = page.getByTestId('capability-products').getByRole('listitem').filter({ hasText: productName }).first();

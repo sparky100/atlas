@@ -19,9 +19,8 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Build Repairs Hub');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Build Repairs Hub');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Build Repairs Hub').first()).toBeVisible();
   // A candidate becomes a change only when someone works on it; this test is
   // about the project → decision → change hierarchy.

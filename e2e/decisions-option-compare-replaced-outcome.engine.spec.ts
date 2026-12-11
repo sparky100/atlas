@@ -47,9 +47,8 @@ test('a decision concerning a system directly, with an option that retires it an
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
   // 2. Add one option.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Option 1');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Option 1');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Option 1').first()).toBeVisible();
 
   // 3. On the option's own branch: create Hana equivalent, a `replaces`
