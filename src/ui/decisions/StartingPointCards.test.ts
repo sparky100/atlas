@@ -87,4 +87,19 @@ describe('one list of suggestions', () => {
     expect(allAdded).not.toContain('Add all');
     expect(render(action())).not.toContain('Add all');
   });
+
+  it('in tick mode each card is a tick box, with Select all and no Add buttons', () => {
+    const html = render(action({ pick: 'tick', savedWhenAdded: false, onAddAll: () => undefined }));
+    expect(count(html, 'type="checkbox"')).toBe(suggestions.length);
+    expect(html).toContain('Nothing is saved until you start the decision');
+    expect(html).toContain('select-all-starting-points');
+    expect(html).not.toContain('>Add to comparison<');
+    expect(html).not.toContain('clear-starting-points');
+  });
+
+  it('in tick mode a ticked card is checked and Clear is offered', () => {
+    const html = render(action({ pick: 'tick', stateOf: (s) => (s.title === 'Build ourselves' ? 'added' : 'available'), onUndoAll: () => undefined }));
+    expect(count(html, 'checked=""')).toBe(1);
+    expect(html).toContain('clear-starting-points');
+  });
 });

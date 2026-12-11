@@ -5,8 +5,7 @@ import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
 import { addBaseline } from './addBaseline';
 import { addProductOption, type ProductForOption } from './addProductOption';
-import { addStartingPoints } from './addStartingPoints';
-import type { OptionSuggestion } from './optionSuggestions';
+import { addStartingPoints, type OptionToSave } from './addStartingPoints';
 import { clockNow, pendingKey, savePending, type PendingOption, type StorageLike } from './pendingOptions';
 
 export interface StartDecisionInput {
@@ -32,7 +31,7 @@ export interface StartDecisionInput {
   /** What the decision is about. */
   links: readonly { linkedType: DecisionLinkedType; linkedId: UUID }[];
   /** Starting points the person ticked: saved as ordinary options added by them, not marked as the Designer's. */
-  startingPoints?: readonly OptionSuggestion[];
+  startingPoints?: readonly OptionToSave[];
   /** Products carried into a product decision: each becomes a "Use <product>" candidate with its catalogue source. */
   products?: readonly ProductForOption[];
   /** Designer options the person kept: held and saved one by one as the decision page opens, so a failure there can be retried. */

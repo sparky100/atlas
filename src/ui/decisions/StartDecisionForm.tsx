@@ -14,6 +14,7 @@ import { DecisionDraftBanner } from './DecisionDraftBanner';
 import { DecisionLinkPicker } from './DecisionLinkPicker';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { OutcomeField } from './OutcomeField';
+import { AddYourOwnOption } from './AddYourOwnOption';
 import { StartingPointCards } from './StartingPointCards';
 import { designerBriefText } from './designerRequest';
 import { sameIdeaAsExisting, withoutCoveredStartingPoints } from './optionSuggestions';
@@ -97,7 +98,10 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
   // A Designer suggestion that repeats one the person ticked is shown as "Already an option" and not added twice.
   const tickedAsOptions = chosenStarting.map((p) => ({ title: p.title, approach: p.approach }));
   const designerOptions = suggested.options.filter((o) => !sameIdeaAsExisting({ title: o.title, approach: o.approach ?? null }, tickedAsOptions));
-  const optionCount = designerOptions.length + chosenStarting.length;
+  // Options the person typed: theirs, ticked, saved as ordinary options when the decision starts (no AI mark).
+  const [ownOptions, setOwnOptions] = useState<readonly string[]>([]);
+  const ownToSave = ownOptions.map((t) => ({ title: t, approach: null, text: '' }));
+  const optionCount = designerOptions.length + chosenStarting.length + ownOptions.length;
 
   // Inside a project the decision is about the project's scope; only a standalone decision looks for capabilities in the words.
   const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, prefill.projectId === undefined ? statement : '');
@@ -121,7 +125,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       ...(prefill.projectId ? { projectId: prefill.projectId } : {}),
       ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
       links: links.map((l) => ({ linkedType: 'element' as const, linkedId: l.elementId })),
-      startingPoints: chosenStarting,
+      startingPoints: [...chosenStarting, ...ownToSave],
       designerOptions,
     })
       .then(({ decision }) => {
@@ -236,6 +240,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         <StartingPointCards
           suggestions={shownStarting}
           action={{
+            pick: 'tick',
             savedWhenAdded: false,
             stateOf: (suggestion) => (pickedStarting.has(suggestion.title) ? 'added' : 'available'),
             onAdd: (suggestion) => {
@@ -268,6 +273,19 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           </Text>
         </div>
       )}
+      <div data-testid="start-own-options">
+        {ownOptions.length > 0 && (
+          <ul className={styles.ownList}>
+            {ownOptions.map((t) => (
+              <li key={t}>
+                <Text as="span" size="sm">{t} (your own, added when you start)</Text>{' '}
+                <Button variant="ghost" onClick={() => { setOwnOptions((prev) => prev.filter((x) => x !== t)); }}>Remove</Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <AddYourOwnOption onAdd={(t) => { setOwnOptions((prev) => (prev.some((x) => x.toLowerCase() === t.toLowerCase()) ? prev : [...prev, t])); }} />
+      </div>
       {!designerAvailable && designerUnavailable !== null && (
         <div data-testid="designer-unavailable">
           <Text as="p" tone="muted" size="sm">
