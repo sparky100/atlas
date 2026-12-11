@@ -146,12 +146,13 @@ test('an option card previews its impact in place, and says so when nothing is d
   await expect(page).toHaveURL(/\/decisions\//);
 
   // The preview opens under the card, on the same page: no jump to another screen.
-  const url = page.url();
+  // The page's own ref parameter may settle after load, so compare the path, not the whole address.
+  const path = new URL(page.url()).pathname;
   await page.getByTestId('option-effect-note').filter({ hasText: 'Replace with a product' }).getByRole('button', { name: 'Preview impact' }).click();
   const preview = page.getByTestId('option-impact-preview');
   await expect(preview.getByText('Nothing has been drafted in this option yet')).toBeVisible();
   await expect(preview.getByRole('link', { name: 'Draft the edits →' })).toBeVisible();
-  expect(page.url()).toBe(url);
+  expect(new URL(page.url()).pathname).toBe(path);
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);
 
