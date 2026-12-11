@@ -177,7 +177,7 @@ describe('buildProjectPackMarkdown (F13 step 2)', () => {
     expect(md).toContain('**Stage:** Chosen design · **Status:** draft · **Target date:** 2027-01-31');
     expect(md).toContain('Created New CRM');
     expect(md).toContain('- Customer management (New CRM edited)');
-    expect(md).toContain('- **New CRM** — Created — "New CRM"');
+    expect(md).toContain('- New CRM is added as a new system.');
   });
 
   it("says so when a change has no edits, or its history couldn't be read", () => {
