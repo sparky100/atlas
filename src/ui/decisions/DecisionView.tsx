@@ -947,6 +947,32 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                     setJustAddedStartingPoint({ optionId: added.id, title: suggestion.title });
                   });
                 },
+                onAddAll: (all) => {
+                  if (userId === null) return;
+                  void (async () => {
+                    for (const suggestion of all) {
+                      const added = await optionsState.addOption({ decisionId, title: suggestion.title, approach: suggestion.approach, summary: suggestion.text, userId });
+                      if (added === null) continue;
+                      setUndoableStartingPoints((previous) => new Set(previous).add(suggestion.title));
+                    }
+                  })();
+                },
+                onUndoAll: (all) => {
+                  if (userId === null) return;
+                  void (async () => {
+                    for (const suggestion of all) {
+                      const added = optionForStartingPoint(suggestion);
+                      if (added === undefined || !mayRemove(added)) continue;
+                      const removed = await optionsState.removeOption(added.id, userId, 'Undone after adding it from a starting point');
+                      if (!removed) continue;
+                      setUndoableStartingPoints((previous) => {
+                        const next = new Set(previous);
+                        next.delete(suggestion.title);
+                        return next;
+                      });
+                    }
+                  })();
+                },
                 onUndo: (suggestion) => {
                   const added = optionForStartingPoint(suggestion);
                   if (added === undefined || !mayRemove(added)) return;

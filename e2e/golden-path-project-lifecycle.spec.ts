@@ -65,6 +65,11 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(firstStarting.getByTestId('starting-point-included')).toContainText('Added when you start the decision.');
   await firstStarting.getByRole('button', { name: 'Undo' }).click();
   await expect(firstStarting.getByRole('button', { name: 'Add to comparison' })).toBeVisible();
+  // One press can pick them all, and Undo all takes them all back.
+  await nextStep.getByTestId('add-all-starting-points').click();
+  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(2);
+  await nextStep.getByTestId('undo-all-starting-points').click();
+  await expect(nextStep.getByTestId('starting-point-included')).toHaveCount(0);
   await page.getByRole('button', { name: 'Start decision', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Which system supports repairs?' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();
