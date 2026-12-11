@@ -22,7 +22,7 @@ import { isSystemLike } from '../../contracts/elementKinds';
 const MAX_IDS = 50;
 
 /**
- * On an option change with no edits yet: offers the obvious first edits, read from what its decision
+ * On an option's change with no edits yet (before or after it is chosen: choosing turns the change from "explore" into "propose", so the intent is not checked; a change that is not an option of a decision reads as nothing here): offers the obvious first edits, read from what its decision
  * concerns. Nothing is saved here; each button opens the existing Retire panel (which asks what replaces
  * the system), the system's edit form, or the add-a-system box on Home, all on this change. Which ones follow
  * which option this is (see `optionDraftActions`). No AI.
@@ -33,7 +33,7 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
   const [typedProduct, setTypedProduct] = useState<string | null>(null);
   const { data } = useQuery({
     queryKey: ['changes', 'optionDraft', branch.id, mainHeadCommitId],
-    enabled: mainHeadCommitId !== null && branch.intent === 'explore',
+    enabled: mainHeadCommitId !== null && branch.kind === 'change',
     queryFn: async () => {
       try {
         const commitId = mainHeadCommitId;
