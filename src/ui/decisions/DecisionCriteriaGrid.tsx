@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import type { OptionApproach } from '../../contracts/optionApproach';
@@ -43,7 +43,17 @@ export interface DecisionCriteriaOption {
   canRemove?: boolean;
 }
 
+/** "Stay as we are" in the compare step: not scored, but chosen in the same row as every other option. */
+export interface DecisionCriteriaBaseline {
+  isChosen: boolean;
+  /** `true` when it can be chosen right now (proposed, owner or architect). */
+  canChoose: boolean;
+  onChoose: () => void;
+}
+
 export interface DecisionCriteriaGridProps {
+  /** The always-present baseline, shown first. Absent when the decision has none yet. */
+  baseline?: DecisionCriteriaBaseline | undefined;
   decisionId: UUID;
   options: DecisionCriteriaOption[];
   /** `canRateDecisionOption` at the call site — decision-status-and-role gated, same as `canAddOption`/`canChoose`. `false` renders every cell read-only, with no tap affordance at all (the grid at time-of-choosing still needs to render, just never editable). */
@@ -106,7 +116,7 @@ interface EditingCell {
  * only ever gets the person *into* the change workspace, never repeats
  * that flip.
  */
-export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, onChoose, chooseNote, canWorkOnChange, onWorkOnThisChange, onWorkOnOption, ratingsState }: DecisionCriteriaGridProps) {
+export function DecisionCriteriaGrid({ baseline, decisionId, options, canRate, userId, neededBy, orgSlug, modelSlug, onChoose, chooseNote, canWorkOnChange, onWorkOnThisChange, onWorkOnOption, ratingsState }: DecisionCriteriaGridProps) {
   const ratings = ratingsState.ratings;
   const compact = useCompactDecisionLayout();
   const [editing, setEditing] = useState<EditingCell | null>(null);
@@ -202,7 +212,7 @@ export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, nee
         </Text>
       )}
       {!compact && <div className={styles.tableWrap}>
-        <table className={styles.grid}>
+        <table className={styles.grid} style={{ '--option-columns': options.length + (baseline === undefined ? 0 : 1) } as CSSProperties}>
           <thead>
             <tr>
               <th className={styles.criterionHeaderCell}>
@@ -210,10 +220,18 @@ export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, nee
                   Criteria
                 </Text>
               </th>
-              {options.map((o) => {
-                const branchId = o.branchId;
-                return (
-                <th key={o.optionId} className={o.summary === null ? styles.mutedHeaderCell : undefined}>
+              {baseline !== undefined && (
+                <th>
+                  <div className={styles.optionHeader}>
+                    <div className={styles.optionHeaderTop}>
+                      <span data-testid="option-state"><Chip tone={baseline.isChosen ? 'ok' : 'neutral'}>{baseline.isChosen ? 'Chosen' : 'Baseline'}</Chip></span>
+                    </div>
+                    <Text as="span" size="md" className={styles.optionTitle}>Stay as we are</Text>
+                  </div>
+                </th>
+              )}
+              {options.map((o) => (
+                <th key={o.optionId}>
                   <div className={styles.optionHeader}>
                     <div className={styles.optionHeaderTop}>
                       <span data-testid="option-state"><Chip tone={o.state.tone}>{o.state.label}</Chip></span>
@@ -229,45 +247,9 @@ export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, nee
                         {stripIntentPrefix(o.label)}
                       </Text>
                     )}
-                    <div className={styles.optionHeaderActions}>
-                      {o.canChoose && (
-                        <Button
-                          variant="secondary"
-                          onClick={() => {
-                            onChoose(o.optionId, branchId);
-                          }}
-                        >
-                          Choose
-                        </Button>
-                      )}
-                      {o.isChosen && canWorkOnChange && branchId === null && (
-                        <Button
-                          variant="primary"
-                          onClick={() => {
-                            onWorkOnOption(o.optionId);
-                          }}
-                        >
-                          Start delivery
-                        </Button>
-                      )}
-                      {o.isChosen && canWorkOnChange && o.status === 'draft' && branchId !== null && (
-                        <Button
-                          variant="primary"
-                          onClick={() => {
-                            onWorkOnThisChange(branchId);
-                          }}
-                        >
-                          Open the delivery change
-                        </Button>
-                      )}
-                    </div>
-                    <Text as="span" size="sm" tone="muted">
-                      {ratedCount(o)}/{DECISION_CRITERIA.length}
-                    </Text>
                   </div>
                 </th>
-                );
-              })}
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -282,6 +264,9 @@ export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, nee
                     </Text>
                   )}
                 </td>
+                {baseline !== undefined && (
+                  <td><Text as="span" size="sm" tone="muted">Not scored</Text></td>
+                )}
                 {options.map((o) => {
                   const rating = ratingFor(o, criterion.key);
                   return (
@@ -306,11 +291,54 @@ export function DecisionCriteriaGrid({ decisionId, options, canRate, userId, nee
                 })}
               </tr>
             ))}
+            <tr data-testid="rated-row">
+              <td className={styles.criterionLabel}><Text as="span" size="sm" tone="muted">Rated</Text></td>
+              {baseline !== undefined && <td />}
+              {options.map((o) => (
+                <td key={o.optionId}><Text as="span" size="sm" tone="muted">{ratedCount(o)}/{DECISION_CRITERIA.length}</Text></td>
+              ))}
+            </tr>
+            <tr data-testid="choose-row">
+              <td className={styles.criterionLabel} />
+              {baseline !== undefined && (
+                <td>
+                  <div className={styles.optionHeaderActions}>
+                    {baseline.canChoose && <Button variant="secondary" onClick={baseline.onChoose}>Choose</Button>}
+                  </div>
+                </td>
+              )}
+              {options.map((o) => {
+                const branchId = o.branchId;
+                return (
+                  <td key={o.optionId}>
+                    <div className={styles.optionHeaderActions}>
+                      {o.canChoose && <Button variant="secondary" onClick={() => { onChoose(o.optionId, branchId); }}>Choose</Button>}
+                      {o.isChosen && canWorkOnChange && branchId === null && <Button variant="primary" onClick={() => { onWorkOnOption(o.optionId); }}>Start delivery</Button>}
+                      {o.isChosen && canWorkOnChange && o.status === 'draft' && branchId !== null && <Button variant="primary" onClick={() => { onWorkOnThisChange(branchId); }}>Open the delivery change</Button>}
+                    </div>
+                  </td>
+                );
+              })}
+            </tr>
           </tbody>
         </table>
       </div>}
 
       {compact && <div className={styles.mobileCards} data-testid="decision-option-cards">
+        {baseline !== undefined && (
+          <article className={styles.optionCard} data-testid="decision-option-card" aria-label="Stay as we are">
+            <div className={styles.optionHeaderTop}>
+              <span data-testid="option-state"><Chip tone={baseline.isChosen ? 'ok' : 'neutral'}>{baseline.isChosen ? 'Chosen' : 'Baseline'}</Chip></span>
+            </div>
+            <Text as="span" size="md" className={styles.optionTitle}>Stay as we are</Text>
+            <Text as="p" size="sm" tone="muted">Not scored: the other options are compared against it.</Text>
+            {baseline.canChoose && (
+              <div className={styles.optionHeaderActions}>
+                <Button variant="secondary" onClick={baseline.onChoose}>Choose</Button>
+              </div>
+            )}
+          </article>
+        )}
         {options.map((o) => {
           const branchId = o.branchId;
           return (

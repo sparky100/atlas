@@ -10,6 +10,7 @@
  * Same "needs a real Supabase" limitation as every other spec here.
  */
 import { randomUUID } from 'node:crypto';
+import { chooseButton } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { commitToBranch } from '../src/db/commits';
@@ -70,7 +71,7 @@ test('start a decision from a critical-support-end health finding, choose the on
   await page.getByRole('button', { name: 'Add option' }).click();
   await expect(page.getByText('Replace with Workday').first()).toBeVisible();
 
-  await page.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Replace with Workday')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Workday is the only realistic replacement in budget.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
   await expect(page.getByText('accepted', { exact: true })).toBeVisible();

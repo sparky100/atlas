@@ -7,7 +7,7 @@
  * change's target state, the evidence link.
  */
 import { readFile } from 'node:fs/promises';
-import { optionSurface, ratingControl } from './fixtures/decisionLayout';
+import { ratingControl, chooseButton, optionAction } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -60,14 +60,13 @@ test('project pack: decide and design inside a project, attach evidence, downloa
   await editor.getByRole('button', { name: 'Low' }).click();
   await editor.getByRole('button', { name: 'Save rating' }).click();
   await expect(editor).toHaveCount(0);
-  const hubHeader = optionSurface(page, 'Build Repairs Hub');
-  await hubHeader.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Build Repairs Hub')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('A dedicated hub is cheaper to run.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
   await expect(page.getByText('accepted', { exact: true }).first()).toBeVisible();
 
   // Start delivery on the chosen option: its change is made now, then the system is added in it.
-  await hubHeader.getByRole('button', { name: 'Start delivery' }).click();
+  await (await optionAction(page, 'Build Repairs Hub', 'Start delivery')).click();
   await expect(page.getByRole('button', { name: 'Editing in this change' })).toBeVisible();
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Repairs Hub', description: 'Schedules and tracks housing repairs.', capabilityName: 'Housing Repairs' });

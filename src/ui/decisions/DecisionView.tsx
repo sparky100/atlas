@@ -473,6 +473,8 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
     };
   });
 
+  // "Stay as we are" is chosen in the compare row beside the other options; with no other option yet its own card carries the button.
+  const canChooseBaseline = baselineOption !== undefined && canChoose && (baselineBranch === undefined || baselineBranch.status === 'draft');
   const stage = decisionStage({ status: decision.status, hasOutcome: decision.outcome.trim() !== '', optionCount: scoredOptions.length, choosing: choosing !== null });
   const concernCount = elementLinks.length;
   const sectionOpen = (id: DecisionSectionId, forceOpen = false): boolean => sections.isOpen(id, decisionSectionDefault(id, stage, { concernCount }), forceOpen);
@@ -886,7 +888,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
               stayRisk={decision.stay_risk}
               stayReason={decision.stay_reason}
               canEdit={canEditBaseline}
-              canChoose={canChoose && (baselineBranch === undefined || baselineBranch.status === 'draft')}
+              canChoose={canChooseBaseline && scoredOptions.length === 0}
               isChosen={chosenOption?.id === baselineOption.id}
               busy={optionsState.status === 'baseline'}
               onSave={(risk, reason) => {
@@ -1294,6 +1296,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           {scoredOptions.length === 0 ? null : (
                 <div id="decision-compare">
                 <DecisionCriteriaGrid
+                  baseline={baselineOption === undefined ? undefined : { isChosen: chosenOption?.id === baselineOption.id, canChoose: canChooseBaseline, onChoose: () => { setChoosing({ optionId: baselineOption.id, branchId: baselineOption.branch_id }); setReasons(''); } }}
                   decisionId={decisionId}
                   options={criteriaOptions}
                   canRate={canRate}

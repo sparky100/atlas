@@ -23,7 +23,9 @@ export async function ratingControl(page: Page, title: string, criterion: string
   const headers = await table.locator('th').allTextContents();
   const column = headers.findIndex((text) => text.includes(title));
   if (column < 1) throw new Error(`Unknown option ${title}`);
-  return table.locator('tr', { hasText: criterion }).locator('button').nth(column - 1);
+  // The Stay as we are column is not scored, so it has no rating buttons.
+  const baselineColumns = headers.filter((text) => text.includes('Stay as we are')).length;
+  return table.locator('tr', { hasText: criterion }).locator('button').nth(column - 1 - baselineColumns);
 }
 
 export function changesSurface(page: Page): Locator {
@@ -38,4 +40,29 @@ export function optionCard(page: Page, title: string): Locator {
 /** All the option cards. */
 export function optionCards(page: Page): Locator {
   return page.getByTestId('option-effect-notes');
+}
+
+/** One option's cell in a row of How the options compare (the Rated row, the Choose row): the cell in that row on a wide screen, the option's card on a phone. */
+async function compareRowCell(page: Page, title: string, rowTestId: string): Promise<Locator> {
+  if (compactDecision(page)) return optionSurface(page, title);
+  const grid = page.getByTestId('decision-criteria-grid');
+  const headers = await grid.locator('thead th').allTextContents();
+  const column = headers.findIndex((text) => text.includes(title));
+  if (column < 1) throw new Error(`Unknown option ${title}`);
+  return grid.getByTestId(rowTestId).locator('td').nth(column);
+}
+
+/** A button for one option in the aligned Choose row (Choose, Start delivery, Open the delivery change). */
+export async function optionAction(page: Page, title: string, name: string): Promise<Locator> {
+  return (await compareRowCell(page, title, 'choose-row')).getByRole('button', { name });
+}
+
+/** The Choose button for one option. */
+export async function chooseButton(page: Page, title: string): Promise<Locator> {
+  return optionAction(page, title, 'Choose');
+}
+
+/** Where one option's "n/6" rated count shows. */
+export async function ratedCount(page: Page, title: string): Promise<Locator> {
+  return compareRowCell(page, title, 'rated-row');
 }

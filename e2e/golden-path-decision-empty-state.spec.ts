@@ -50,7 +50,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
 
   // Each option says it is an option and offers the way in to edit it.
   const grid = page.getByTestId('decision-criteria-grid');
-  if (compactDecision(page)) await expect(grid.getByTestId('decision-option-card')).toHaveCount(2);
+  if (compactDecision(page)) await expect(grid.getByTestId('decision-option-card')).toHaveCount(3); // Stay as we are, then the two options
   else await expect(optionCards(page).getByTestId('option-approach')).toHaveCount(2); // each column header says what kind of option it is (Not decided yet here)
   await expect(optionCards(page).getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
 

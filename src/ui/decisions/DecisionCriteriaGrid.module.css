@@ -7,8 +7,11 @@
 }
 
 .grid {
-  /* Left-aligned: the table is as wide as its columns, so spare width stays on the right rather than stretching each option to half the page. */
-  width: auto;
+  /* Left-aligned: a comfortable width per option, so spare width stays on the right rather than stretching two options to half the page each. Past the page width the columns narrow (never below 9rem) and only then does the table scroll inside its own wrapper. */
+  table-layout: fixed;
+  width: calc(9rem + var(--option-columns, 3) * 14rem);
+  max-width: 100%;
+  min-width: calc(9rem + var(--option-columns, 3) * 9rem);
   border-collapse: collapse;
 }
 
@@ -35,11 +38,6 @@
   max-width: 9rem;
 }
 
-.grid th:not(.criterionHeaderCell) {
-  width: 320px;
-  min-width: 220px;
-  max-width: 360px;
-}
 
 .optionHeader {
   display: flex;
@@ -65,15 +63,6 @@
   align-items: center;
   gap: var(--space-2);
   flex-wrap: wrap;
-}
-
-/* Decision 3 (the sprint's own go-ahead): an empty-delta option's header
-   column is muted so it never reads as an assessed-and-neutral option —
-   the summary text itself already picks up `tone="muted"` inline; this
-   dims the header cell as a whole so the whole column reads as "nothing
-   recorded yet" at a glance. */
-.mutedHeaderCell {
-  opacity: 0.7;
 }
 
 .cell {
@@ -218,4 +207,5 @@
   .tableWrap, .desktopEditor { display: none; }
   .mobileCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: var(--space-3); }
   .optionHeaderActions { margin-top: var(--space-2); }
+  .optionCard .optionHeaderActions > button { flex: 1 1 100%; }
 }
