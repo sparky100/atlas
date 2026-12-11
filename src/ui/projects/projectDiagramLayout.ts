@@ -42,6 +42,10 @@ export interface DiagramNode {
   lines: string[];
   /** `New`, `Ends` or `External` as words, or `null`. */
   caption: string | null;
+  /** Further plain-words lines under the caption: "Replaced by B on 28 March 2028", "Replaces A". Wrapped, never cut off. */
+  details: string[];
+  /** True for a system that still runs today but is on its way out under this option: drawn dashed, with the words in `details`. */
+  retiring: boolean;
   mark: BeforeAfterMark;
   x: number;
   y: number;
@@ -62,6 +66,20 @@ export interface DiagramEdge {
   y2: number;
   labelX: number;
   labelY: number;
+  /** Set when an ending line of another system hands this one over. */
+  moved?: boolean;
+}
+
+/** A system that replaces another, drawn as an arrow from the new one to the old one. */
+export interface DiagramReplaceEdge {
+  key: string;
+  title: string;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** x of the bracket's spine, left of the system column. */
+  spineX: number;
 }
 
 export interface ProjectDiagramLayout {
@@ -69,6 +87,7 @@ export interface ProjectDiagramLayout {
   height: number;
   nodes: DiagramNode[];
   edges: DiagramEdge[];
+  replaceEdges: DiagramReplaceEdge[];
 }
 
 function captionOf(mark: BeforeAfterMark, isExternal: boolean, note?: string): string | null {
@@ -95,8 +114,14 @@ export function wrapName(name: string, limit: number = NAME_LINE_CHARS): string[
   return rest.length <= limit ? [first, rest] : [first, `${rest.slice(0, limit - 1).trimEnd()}…`];
 }
 
-function boxHeight(lines: readonly string[], caption: string | null, minimum: number): number {
-  return Math.max(minimum, 14 + lines.length * 16 + (caption ? 16 : 0) + 8);
+function boxHeight(lines: readonly string[], caption: string | null, minimum: number, details: readonly string[] = []): number {
+  return Math.max(minimum, 14 + lines.length * 16 + (caption ? 16 : 0) + details.length * 14 + 8);
+}
+
+/** Wrapped so the words stay inside the box. */
+const DETAIL_LINE_CHARS = 34;
+function detailsOf(system: { retiring?: string; replaces?: string }): string[] {
+  return [system.replaces, system.retiring].flatMap((t) => (t === undefined ? [] : wrapName(t, DETAIL_LINE_CHARS)));
 }
 
 /** Tops of a column of boxes of the given heights, centred on a column of the given total height. */
@@ -149,13 +174,14 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
   appOrder.sort((a, b) => centre(a.id) - centre(b.id) || a.name.localeCompare(b.name));
   appOrder.forEach((a, i) => appIndex.set(a.id, i));
 
-  const longestLabel = Math.min(DIAGRAM_LABEL_MAX_CHARS, Math.max(0, ...column.systems.flatMap((s) => s.connections.map((c) => c.label.length + (c.mark === 'same' ? 0 : 7)))));
+  const longestLabel = Math.min(DIAGRAM_LABEL_MAX_CHARS, Math.max(0, ...column.systems.flatMap((s) => s.connections.map((c) => c.label.length + (c.mark === 'same' ? 0 : 8)))));
   const appGap = Math.min(MAX_APP_GAP, Math.max(MIN_APP_GAP, Math.ceil(longestLabel * LABEL_CHAR_WIDTH) + 36));
 
   const linesOf = (name: string) => wrapName(name);
   const sysCaptions = column.systems.map((s) => captionOf(s.mark, false, s.note));
   const appCaptions = appOrder.map((a) => captionOf(a.mark, a.isExternal));
-  const sysHeights = column.systems.map((s, i) => Math.max(boxHeight(linesOf(s.name), sysCaptions[i] ?? null, DIAGRAM_NODE_HEIGHT), s.connections.length * LINE_PITCH + 14));
+  const sysDetails = column.systems.map((s) => detailsOf(s));
+  const sysHeights = column.systems.map((s, i) => Math.max(boxHeight(linesOf(s.name), sysCaptions[i] ?? null, DIAGRAM_NODE_HEIGHT, sysDetails[i]), s.connections.length * LINE_PITCH + 14));
   const appHeights = appOrder.map((a, i) => boxHeight(linesOf(a.name), appCaptions[i] ?? null, DIAGRAM_NODE_HEIGHT));
   const capHeight = boxHeight(linesOf(capability.name), null, DIAGRAM_NODE_HEIGHT);
   const height = Math.max(capHeight, columnHeight(sysHeights), columnHeight(appHeights));
@@ -167,14 +193,14 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
   const nodes: DiagramNode[] = [];
   const capTop = (height - capHeight) / 2;
   const capKey = `capability:${capability.id}`;
-  nodes.push({ key: capKey, elementId: capability.id, kind: 'capability', name: capability.name, lines: linesOf(capability.name), caption: null, mark: 'same', x: capX, y: capTop, width: DIAGRAM_NODE_WIDTH, height: capHeight });
+  nodes.push({ key: capKey, elementId: capability.id, kind: 'capability', name: capability.name, lines: linesOf(capability.name), caption: null, details: [], retiring: false, mark: 'same', x: capX, y: capTop, width: DIAGRAM_NODE_WIDTH, height: capHeight });
 
   const sysTops = stackTops(sysHeights, height);
   const sysKeyOf = new Map<UUID, string>();
   column.systems.forEach((s, i) => {
     const key = `system:${s.id}`;
     sysKeyOf.set(s.id, key);
-    nodes.push({ key, elementId: s.id, kind: 'system', name: s.name, lines: linesOf(s.name), caption: captionOf(s.mark, false, s.note), mark: s.mark, x: sysX, y: sysTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: sysHeights[i] ?? DIAGRAM_NODE_HEIGHT });
+    nodes.push({ key, elementId: s.id, kind: 'system', name: s.name, lines: linesOf(s.name), caption: captionOf(s.mark, false, s.note), details: sysDetails[i] ?? [], retiring: s.retiring !== undefined, mark: s.mark, x: sysX, y: sysTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: sysHeights[i] ?? DIAGRAM_NODE_HEIGHT });
   });
 
   const appTops = stackTops(appHeights, height);
@@ -182,7 +208,7 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
   appOrder.forEach((a, i) => {
     const key = `app:${a.id}`;
     appKeyOf.set(a.id, key);
-    nodes.push({ key, elementId: a.id, kind: 'app', name: a.name, lines: linesOf(a.name), caption: captionOf(a.mark, a.isExternal), mark: a.mark, x: appX, y: appTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: appHeights[i] ?? DIAGRAM_NODE_HEIGHT });
+    nodes.push({ key, elementId: a.id, kind: 'app', name: a.name, lines: linesOf(a.name), caption: captionOf(a.mark, a.isExternal), details: [], retiring: false, mark: a.mark, x: appX, y: appTops[i] ?? 0, width: DIAGRAM_NODE_WIDTH, height: appHeights[i] ?? DIAGRAM_NODE_HEIGHT });
   });
 
   const byKey = new Map(nodes.map((n) => [n.key, n]));
@@ -223,9 +249,19 @@ export function layoutProjectDiagram(capability: { id: UUID; name: string }, col
         // The label sits on the line just after it leaves the system, on its own row.
         labelX: from.x + from.width + 12,
         labelY: y1,
+        ...(c.movedFrom !== undefined ? { moved: true } : {}),
       });
     });
   }
 
-  return { width, height, nodes, edges };
+  const replaceEdges: DiagramReplaceEdge[] = [];
+  for (const s of column.systems) {
+    if (s.replacedById === undefined) continue;
+    const from = byKey.get(sysKeyOf.get(s.replacedById) ?? '');
+    const to = byKey.get(sysKeyOf.get(s.id) ?? '');
+    if (!from || !to) continue;
+    replaceEdges.push({ key: `${from.key}>replaces>${to.key}`, title: `${from.name} replaces ${to.name}`, x1: from.x, y1: from.y + 12, x2: to.x, y2: to.y + 12, spineX: sysX - 16 });
+  }
+
+  return { width, height, nodes, edges, replaceEdges };
 }

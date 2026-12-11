@@ -129,3 +129,25 @@ describe('layoutProjectDiagram', () => {
     expect(must(apps[0]).y).toBeLessThan(must(apps[1]).y);
   });
 });
+
+describe('layoutProjectDiagram: replacement and moved lines', () => {
+  it('draws a replaces line from the new system to the old one and keeps the wording inside the box', () => {
+    const col: BeforeAfterColumn = {
+      changeId: id(99),
+      title: 'After: Buy',
+      systems: [
+        { id: id(10), name: 'Old Spreadsheet', mark: 'same', retiring: 'Replaced by Safety Reporting App on 28 March 2028', replacedById: id(11), connections: [] },
+        { id: id(11), name: 'Safety Reporting App', mark: 'new', replaces: 'Replaces Old Spreadsheet', connections: [{ key: 'a|sends ⇢', appId: id(20), appName: 'Register', isExternal: false, label: 'sends ⇢', mark: 'new', movedFrom: 'Old Spreadsheet' }] },
+      ],
+    };
+    const layout = layoutProjectDiagram(CAP, col);
+    expect(layout.replaceEdges).toHaveLength(1);
+    expect(layout.replaceEdges[0]?.title).toBe('Safety Reporting App replaces Old Spreadsheet');
+    const old = must(layout.nodes.find((n) => n.name === 'Old Spreadsheet'));
+    expect(old.details.length).toBeGreaterThanOrEqual(2);
+    expect(old.details.every((line) => line.length <= 34)).toBe(true);
+    expect(old.height).toBeGreaterThan(DIAGRAM_NODE_HEIGHT);
+    expect(layout.edges.find((e) => e.label !== null)?.moved).toBe(true);
+  });
+});
+
