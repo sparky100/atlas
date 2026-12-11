@@ -35,6 +35,14 @@ test('a capability page leads with its problem and starts a project from it', as
   await expect(band).toContainText('Quotes are keyed by hand and take two days.');
   await expect(band).not.toContainText(/replace|retire/i);
 
+  // The ⋯ menu always offers Start a project…, even while a Fix this button is showing: it is the general route, with only the scope preset.
+  await page.getByRole('button', { name: 'Element actions' }).click();
+  await page.getByRole('link', { name: 'Start a project…' }).click();
+  await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
+  await expect(page.getByLabel('What is the problem or need?')).toHaveValue('');
+  await page.goBack();
+
   // One visible button, not only in the ⋯ menu; the capability is already the scope.
   await band.getByRole('link', { name: 'Fix this', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
