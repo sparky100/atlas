@@ -107,3 +107,12 @@ export function splitImpactTiers(affectedCapabilities: readonly AffectedCapabili
   }
   return { direct, alsoAffected };
 }
+
+/** One plain line for an option card: how far its edits reach. Zero groups are left out; nothing at all returns null (no reassurance row). */
+export function describeReach(directCount: number, alsoAffectedCount: number, possibleSystemCount: number): string | null {
+  const parts: string[] = [];
+  if (directCount > 0) parts.push(`${String(directCount)} directly affected`);
+  if (alsoAffectedCount > 0) parts.push(`${String(alsoAffectedCount)} also affected`);
+  if (possibleSystemCount > 0) parts.push(`${String(possibleSystemCount)} possible`);
+  return parts.length === 0 ? null : parts.join(' · ');
+}

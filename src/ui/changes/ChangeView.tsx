@@ -233,7 +233,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
     summaryReady &&
     impact !== null &&
     (hasImpactProblems(summaryState.summary.impactProblems) ||
-      impact.shownCapabilities.length + impact.collapsedCapabilities.length + impact.shownValueStreams.length + impact.collapsedValueStreams.length > 0 ||
+      impact.shownCapabilities.length + impact.collapsedCapabilities.length + impact.shownValueStreams.length + impact.collapsedValueStreams.length + summaryState.summary.connectedSystems.length > 0 ||
       summaryState.summary.otherOpenChanges.length > 0 ||
       summaryState.summary.captureDraftOverlaps.length > 0);
 
@@ -676,12 +676,12 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
           <div className={styles.column}>
             <ImpactProblemsPanel problems={summaryState.summary.impactProblems} orgSlug={orgSlug} modelSlug={modelSlug} />
 
-            {impact.shownCapabilities.length + impact.collapsedCapabilities.length > 0 && (
+            {impact.shownCapabilities.length + impact.collapsedCapabilities.length + summaryState.summary.connectedSystems.length > 0 && (
               <Panel>
                 <Text as="h2" size="lg">
                   Affected capabilities
                 </Text>
-                <ImpactTierList affectedCapabilities={[...impact.shownCapabilities, ...impact.collapsedCapabilities]} scopeIds={summaryState.summary.projectScopeIds} base={`/o/${orgSlug}/m/${modelSlug}`} />
+                <ImpactTierList affectedCapabilities={[...impact.shownCapabilities, ...impact.collapsedCapabilities]} connectedSystems={summaryState.summary.connectedSystems} scopeIds={summaryState.summary.projectScopeIds} base={`/o/${orgSlug}/m/${modelSlug}`} />
               </Panel>
             )}
 

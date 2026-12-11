@@ -61,7 +61,7 @@ export function OptionImpactPreview({ modelId, branchId, base, decisionId, scope
     body = (
       <>
         <ChangeImpactPreviewBody modelId={modelId} branch={data.branch} affectedCapabilities={data.summary.affectedCapabilities} base={base} />
-        <ImpactTierList affectedCapabilities={data.summary.affectedCapabilities} scopeIds={scopeIds ?? null} base={base} />
+        <ImpactTierList affectedCapabilities={data.summary.affectedCapabilities} connectedSystems={data.summary.connectedSystems} scopeIds={scopeIds ?? null} base={base} />
         <Text as="p" size="sm"><Link to={`${base}/decisions/${decisionId}/options/${branchId}/landscape`}>Show on the full landscape →</Link></Text>
       </>
     );

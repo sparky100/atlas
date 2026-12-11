@@ -11,6 +11,7 @@ import { Text } from '../components/Text/Text';
 import type { DecisionCriteriaOption } from './DecisionCriteriaGrid';
 import type { MakeProductOptionProps } from './MakeProductOption';
 import { OptionApproachLabel } from './OptionApproach';
+import { useOptionReach } from './useOptionReach';
 import { OptionImpactPreview } from './OptionImpactPreview';
 import { OptionSources } from './OptionSources';
 import { stripIntentPrefix } from './optionLabel';
@@ -64,6 +65,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
       return next;
     });
   };
+  const reach = useOptionReach(modelId, cards.flatMap((c) => (c.option.branchId === null ? [] : [c.option.branchId])), scopeIds);
   return (
     <ul className={styles.list} data-testid="option-effect-notes">
       {cards.map(({ option: o, note }) => {
@@ -89,6 +91,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
               )}
               <Text as="p" size="sm" tone={note.state === 'recorded' ? 'default' : 'muted'}>{note.text}</Text>
               {o.summary !== null && <Text as="p" size="sm">{o.summary}</Text>}
+              {branchId !== null && reach.has(branchId) && <Text as="p" size="sm" tone="muted" data-testid="option-reach">Reaches: {reach.get(branchId)}</Text>}
               <OptionSources sources={o.sources ?? []} makeOption={makeProductOption} modelElements={modelElements} />
             </div>
             <div className={styles.actions}>

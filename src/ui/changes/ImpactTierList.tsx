@@ -7,6 +7,7 @@ import { IMPORTANCE_LABELS } from '../../contracts/attributeSchema';
 import type { AffectedCapability } from '../../db/changeSummary';
 import { importanceOf } from '../home/capabilityImportance';
 import { attributesRecord } from '../elements/attributesRecord';
+import { describeConnection, type ConnectedSystem } from '../../engine/changeConnectedSystems';
 import { Chip } from '../components/Chip/Chip';
 import { ElementTypeGlyph } from '../components/ElementTypeGlyph/ElementTypeGlyph';
 import { Text } from '../components/Text/Text';
@@ -41,9 +42,9 @@ function Row({ ac, base, tier }: { ac: AffectedCapability; base: string; tier: '
   );
 }
 
-export function ImpactTierList({ affectedCapabilities, scopeIds, base }: { affectedCapabilities: readonly AffectedCapability[]; scopeIds: ReadonlySet<UUID> | null; base: string }) {
+export function ImpactTierList({ affectedCapabilities, connectedSystems = [], scopeIds, base }: { affectedCapabilities: readonly AffectedCapability[]; connectedSystems?: readonly ConnectedSystem[]; scopeIds: ReadonlySet<UUID> | null; base: string }) {
   const { direct, alsoAffected } = splitImpactTiers(affectedCapabilities, scopeIds);
-  if (direct.length + alsoAffected.length === 0) return null;
+  if (direct.length + alsoAffected.length + connectedSystems.length === 0) return null;
   return (
     <div data-testid="impact-tiers">
       {direct.length > 0 && (
@@ -56,6 +57,24 @@ export function ImpactTierList({ affectedCapabilities, scopeIds, base }: { affec
         <>
           <Text as="h3" size="md">Also affected, not directly</Text>
           <ul className={styles.capabilityList}>{alsoAffected.map((ac) => <Row key={ac.capability.element_id} ac={ac} base={base} tier="also" />)}</ul>
+        </>
+      )}
+      {connectedSystems.length > 0 && (
+        <>
+          <Text as="h3" size="md">Possible impact through connections</Text>
+          <Text as="p" tone="muted" size="sm">Other systems linked to a changed system. They are not edited, so this is a possible impact, not a certain one.</Text>
+          <ul className={styles.capabilityList}>
+            {connectedSystems.map((c) => (
+              <li key={`${c.system.id}|${c.via.id}|${c.relationshipType}|${c.direction}`}>
+                <div className={styles.subjectTitle}>
+                  <ElementTypeGlyph type="system" />
+                  <Link to={`${base}/e/${c.system.id}`}><Text as="span">{c.system.name}</Text></Link>
+                  <Chip tone="warn">Possible</Chip>
+                </div>
+                <Text as="p" tone="muted" size="sm">{describeConnection(c)}.</Text>
+              </li>
+            ))}
+          </ul>
         </>
       )}
     </div>

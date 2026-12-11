@@ -101,6 +101,10 @@ test('change page: an integration-only change shows the consumer\'s in-scope cap
   await expect(panel.getByRole('link', { name: 'Asset records' })).toBeVisible();
   await expect(panel.getByText(/Not in scope\. Affected only because ESCOMS also supports it/)).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Network mapping' })).toHaveCount(0);
+  // GIS is not edited, but the new link makes it a possible impact — shown as such, never as a direct one.
+  await expect(panel.getByRole('heading', { name: 'Possible impact through connections' })).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'GIS' })).toBeVisible();
+  await expect(panel.getByText('Is used by ESCOMS.')).toBeVisible();
 
   // The project page agrees (ADR-024 §5/§9): the integration touches ESCOMS (in scope) and GIS (not), and Wayleaves — in
   // scope, edited by no change — is affected, so nothing in scope reads as untouched.

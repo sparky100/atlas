@@ -168,6 +168,7 @@ describe('buildProjectPackMarkdown (F13 step 2)', () => {
               ],
               affectedValueStreams: [],
               projectScopeIds: null,
+              connectedSystems: [],
             },
           },
         ],
@@ -184,7 +185,7 @@ describe('buildProjectPackMarkdown (F13 step 2)', () => {
     const md = buildProjectPackMarkdown(
       input({
         changes: [
-          { branch: branch(), summary: { description: 'No changes yet', subjects: [], affectedCapabilities: [], affectedValueStreams: [], projectScopeIds: null } },
+          { branch: branch(), summary: { description: 'No changes yet', subjects: [], affectedCapabilities: [], affectedValueStreams: [], projectScopeIds: null, connectedSystems: [] } },
           { branch: branch({ id: 'b2', title: 'Other' }), summary: null },
         ],
       }),
