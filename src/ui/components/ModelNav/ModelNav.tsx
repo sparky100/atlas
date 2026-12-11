@@ -60,7 +60,7 @@ const SECTION_LABELS: Record<RealSection, string> = {
  * sheet. Desktop and the narrow-desktop rail are unaffected — they always
  * show every section.
  */
-const BAR_SECTIONS: readonly RealSection[] = ['home', 'capability-map', 'landscape', 'changes'];
+const BAR_SECTIONS: readonly RealSection[] = ['home', 'capability-map', 'landscape', 'projects'];
 
 /** F9 step 4: the bar's visible label where the full one is too long for a fifth of a phone's width. The full label stays the link's accessible name. */
 const SHORT_LABELS: Partial<Record<RealSection, string>> = {
@@ -217,8 +217,10 @@ export function ModelNav({ orgSlug, modelSlug }: ModelNavProps) {
   const navRef = useRef<HTMLElement>(null);
   // The More button names the current section when it's one of the sheet's.
   const moreCurrentLabel = activeSection !== null && !BAR_SECTIONS.includes(activeSection) ? SECTION_LABELS[activeSection] : null;
-  // A count on a section behind More (Decisions, Projects) puts a dot on the More button, so a phone user can see there's something inside.
-  const moreHasCount = (!BAR_SECTIONS.includes('decisions') && proposedDecisionCount !== null && proposedDecisionCount > 0) || (!BAR_SECTIONS.includes('projects') && proposedProjectCount !== null && proposedProjectCount > 0);
+  // A count on a section behind More (Changes, Decisions) puts a dot on the More button, so a phone user can see there's something inside.
+  const moreHasChanges = !BAR_SECTIONS.includes('changes') && openChangeCount !== null && openChangeCount > 0;
+  const moreHasDecisions = !BAR_SECTIONS.includes('decisions') && proposedDecisionCount !== null && proposedDecisionCount > 0;
+  const moreHasCount = moreHasChanges || moreHasDecisions || (!BAR_SECTIONS.includes('projects') && proposedProjectCount !== null && proposedProjectCount > 0);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -329,7 +331,7 @@ export function ModelNav({ orgSlug, modelSlug }: ModelNavProps) {
           {moreHasCount && (
             <>
               <span className={styles.moreDot} aria-hidden="true" />
-              <span className={styles.srOnly}> (decisions proposed)</span>
+              <span className={styles.srOnly}> ({[moreHasChanges ? 'changes open' : null, moreHasDecisions ? 'decisions proposed' : null].filter(Boolean).join(', ')})</span>
             </>
           )}
         </button>

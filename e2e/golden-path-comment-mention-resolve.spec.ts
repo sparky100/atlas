@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { submitForReviewWithReviewers } from './fixtures/changeBranchFixture';
-import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
 test('comment on an element from a change\'s view, mention a member, see it in their tray, resolve after merge', async ({ page, browser }) => {
   const { orgName } = await signUpCreateOrgAndModel(page, 'goldenpath8');
@@ -39,7 +39,7 @@ test('comment on an element from a change\'s view, mention a member, see it in t
   await page.getByRole('link', { name: 'Atlas', exact: true }).click();
   await page.getByRole('link', { name: orgName }).click();
   await page.getByRole('link', { name: /goldenpath8 Model/ }).click();
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   const changeTitle = 'Add a draft-only system';
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();

@@ -46,7 +46,7 @@ test('a retire-and-replace change, once merged, appears as an arrow on the roadm
   // one date (`Delivered date`) the roadmap plots the change's own marker
   // at, and merges in one click below without a review queue.
   await goToModelHome(page);
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   await page.getByLabel("What's this change?").fill('sunset-legacy-crm');
   await page.locator('select').selectOption('record');
   const targetDate = isoDateDaysFromNow(120);
@@ -68,7 +68,7 @@ test('a retire-and-replace change, once merged, appears as an arrow on the roadm
   // "Merge" once approved — `ChangeView.tsx`'s own `afterSubmitted` always
   // navigates to the request's own page, so there's no separate review-
   // queue visit needed here.
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   await page.locator('li', { hasText: 'sunset-legacy-crm' }).getByRole('link', { name: 'Open →' }).click();
   await page.getByRole('button', { name: 'Submit for review' }).click();
   // The change and its review request each carry a "proposed" chip once submitted.

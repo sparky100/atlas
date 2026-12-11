@@ -13,7 +13,7 @@
  * literally reading "Request changes" in the current UI.
  */
 import { expect, test } from '@playwright/test';
-import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent } from './fixtures/goldenPath';
 
 test('propose a change from an element page, leave and re-enter it, submit; reviewer requests changes, proposer resubmits, reviewer approves and merges; director sees the result', async ({ page, browser }) => {
   // The longest golden path here — two real browser sessions and every
@@ -105,7 +105,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // the explicit action that does.
   await proposerPage.getByRole('button', { name: 'Back to the live model' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toHaveCount(0);
-  await proposerPage.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(proposerPage, 'Changes');
   await proposerPage.locator('li', { hasText: changeName }).getByRole('link', { name: 'Open →' }).click();
   await proposerPage.getByRole('button', { name: 'Edit in this change' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toBeVisible();
@@ -136,12 +136,15 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // and both counts are re-read when a page mounts).
   const nav = page.getByRole('navigation', { name: 'Model navigation' });
   const changesTabs = page.getByRole('navigation', { name: 'Changes views' });
-  await nav.getByRole('link', { name: 'Changes' }).click();
-  await expect(nav.getByRole('link', { name: 'Changes (1 change)' })).toBeVisible();
+  await clickNavItem(page, 'Changes');
+  // On a phone Changes is behind More, which then carries a dot and says so; on the rail the Changes link carries the count.
+  const moreButton = nav.getByRole('button', { name: /^More/ });
+  if (await moreButton.isVisible()) await expect(moreButton).toHaveAccessibleName(/changes open/);
+  else await expect(nav.getByRole('link', { name: 'Changes (1 change)' })).toBeVisible();
   await expect(changesTabs.getByRole('link', { name: 'Waiting for review (1 waiting)' })).toBeVisible();
   await changesTabs.getByRole('link', { name: 'Waiting for review' }).click();
   await expect(changesTabs.getByRole('link', { name: 'Waiting for review' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: 'Changes' })).toHaveAttribute('aria-current', 'page');
+  await expectNavCurrent(page, 'Changes');
   await page.locator('li', { hasText: changeName }).getByRole('link', { name: 'Review →' }).click();
   await expect(page.getByText('pending', { exact: true }).first()).toBeVisible({ timeout: 20_000 });
   // "View this change" links to the Landscape read-only at this branch's
@@ -159,7 +162,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // The still-open merge request means the change page itself shows "Open
   // review →", not a plain "Submit for review" button — the actual
   // resubmit action lives on the review page it links to.
-  await proposerPage.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(proposerPage, 'Changes');
   await proposerPage.locator('li', { hasText: changeName }).getByRole('link', { name: 'Open →' }).click();
   await proposerPage.getByRole('button', { name: 'Edit in this change' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toBeVisible();
@@ -175,7 +178,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // way any member does: Changes in the nav, then the Review queue tab.
   await architectPage.getByRole('link', { name: orgName }).click();
   await architectPage.getByRole('link', { name: /goldenpath5 Model/ }).click();
-  await architectPage.getByRole('navigation', { name: 'Model navigation' }).getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(architectPage, 'Changes');
   await architectPage.getByRole('navigation', { name: 'Changes views' }).getByRole('link', { name: 'Waiting for review' }).click();
   await architectPage.locator('li', { hasText: changeName }).getByRole('link', { name: 'Review →' }).click();
   const architectApprove = architectPage.getByRole('button', { name: 'Approve' });
@@ -184,7 +187,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   await expect(architectPage.getByText('approved', { exact: true }).first()).toBeVisible();
   await architectContext.close();
 
-  await nav.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   await changesTabs.getByRole('link', { name: 'Waiting for review' }).click();
   await page.locator('li', { hasText: changeName }).getByRole('link', { name: 'Review →' }).click();
   await expect(page.getByText('approved', { exact: true }).first()).toBeVisible();
@@ -195,7 +198,10 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // capability map door. A merged change is no longer open, so the
   // Changes item's badge drops it: no count left at all.
   await goToModelHome(page);
-  await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible();
+  // Merged, so no open change is left: no count on the Changes link (rail) and no dot on More (phone).
+  const moreAfterMerge = nav.getByRole('button', { name: /^More/ });
+  if (await moreAfterMerge.isVisible()) await expect(moreAfterMerge).not.toHaveAccessibleName(/changes open/);
+  else await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Overview', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
   // The capability map tile itself never links to a system by name — just

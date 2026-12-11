@@ -5,12 +5,12 @@
  * from Home rather than an existing fixture.
  */
 import { expect, test } from '@playwright/test';
-import { goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { goToModelHome, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
 test('cancel a change: collapsed section with a reason, active ref reset, duplicable into a new draft', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath6');
 
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   const changeTitle = 'Cancel Me';
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
@@ -27,7 +27,7 @@ test('cancel a change: collapsed section with a reason, active ref reset, duplic
   await expect(page.getByRole('button', { name: 'Submit for review' })).toHaveCount(0);
 
   await goToModelHome(page);
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   await expect(page.getByText(changeTitle)).toHaveCount(0);
   await page.getByRole('button', { name: /Cancelled/ }).click();
   const cancelledRow = page.locator('li').filter({ hasText: changeTitle });
