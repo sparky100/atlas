@@ -33,15 +33,16 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await page.getByRole('button', { name: 'Connection Quotations' }).click();
 
   // What the live model says about the scope, in words, including what it does not record.
-  await expect(covers.getByText('Connection Quotations')).toBeVisible();
-  await expect(covers.getByText('Owner: not recorded')).toBeVisible();
+  const row = covers.getByRole('listitem').filter({ hasText: 'Connection Quotations' });
+  await expect(row).toBeVisible();
+  await expect(row).toContainText('Owner: not recorded');
   await expect(page.getByTestId('key-stakeholders')).toContainText('No owner recorded for: Connection Quotations.');
 
   // Cancel discards everything.
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByLabel('Project title')).toHaveValue('');
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue('');
-  await expect(covers.getByText('Remove Connection Quotations from what it covers')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Remove Connection Quotations from what it covers' })).toHaveCount(0);
 
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote.');
   await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by March 2027.');

@@ -15,6 +15,8 @@ export interface DecisionLinkPickerProps {
   onRemove: (elementId: UUID) => void;
   /** F10: the project form's own wording; defaults to the decision form's. */
   placeholder?: string;
+  /** The caller lists what is chosen itself (the project form's "What it covers"): chosen items are left out of the results but not drawn as chips here. */
+  hideSelected?: boolean;
 }
 
 /**
@@ -33,14 +35,14 @@ export interface DecisionLinkPickerProps {
  * (`startDecision.ts`) — this component only
  * manages the in-progress selection, it never writes anything itself.
  */
-export function DecisionLinkPicker({ commitId, modelId, selected, onAdd, onRemove, placeholder = 'Search capabilities or systems in scope…' }: DecisionLinkPickerProps) {
+export function DecisionLinkPicker({ commitId, modelId, selected, onAdd, onRemove, placeholder = 'Search capabilities or systems in scope…', hideSelected = false }: DecisionLinkPickerProps) {
   const search = useRelationshipTargetSearch(commitId, modelId, ['capability', 'system', 'container'], '00000000-0000-0000-0000-000000000000');
   const selectedIds = new Set(selected.map((s) => s.elementId));
   const results = search.results.filter((r) => !selectedIds.has(r.element_id));
 
   return (
     <div className={styles.picker}>
-      {selected.length > 0 && (
+      {selected.length > 0 && !hideSelected && (
         <ul className={styles.selectedList}>
           {selected.map((s) => (
             <li key={s.elementId}>

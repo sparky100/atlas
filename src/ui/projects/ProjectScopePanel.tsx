@@ -104,7 +104,8 @@ export function ProjectScopePanel({ modelId, commitId, scope, onAdd, onRemove, f
           <DecisionLinkPicker
             commitId={commitId}
             modelId={modelId}
-            selected={[]}
+            selected={scope}
+            hideSelected
             placeholder="Search a capability this project serves…"
             onAdd={onAdd}
             onRemove={() => undefined}
