@@ -1122,6 +1122,7 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
           )}
           {(comparison.status === 'empty' || comparison.status === 'ready') && scoredOptions.length > 0 && (
             <DecisionOptionCards
+              modelId={modelId}
               cards={criteriaOptions.map((option) => {
                 const optionBranchId = option.branchId;
                 const recordedRowCount = comparison.status === 'ready' && optionBranchId !== null

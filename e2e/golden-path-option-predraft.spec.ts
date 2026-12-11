@@ -137,3 +137,25 @@ test('a Buy option offers to retire only the system the decision names, not the 
   await expect(card.getByRole('link')).toHaveCount(2);
   await expect(card.getByRole('link', { name: /^Add a new system/ })).toBeVisible();
 });
+
+test('an option card previews its impact in place, and says so when nothing is drafted yet', async ({ page }) => {
+  test.slow();
+  await startDecisionOnQuoteTool(page, 'optionpreview');
+  await openOptionDraft(page, 'Replace with a product', 'Buy a product');
+  await page.getByRole('status').filter({ hasText: 'Editing in change' }).getByRole('link', { name: 'Back to the decision' }).click();
+  await expect(page).toHaveURL(/\/decisions\//);
+
+  // The preview opens under the card, on the same page: no jump to another screen.
+  // The page's own ref parameter may settle after load, so compare the path, not the whole address.
+  const path = new URL(page.url()).pathname;
+  await page.getByTestId('option-effect-note').filter({ hasText: 'Replace with a product' }).getByRole('button', { name: 'Preview impact' }).click();
+  const preview = page.getByTestId('option-impact-preview');
+  await expect(preview.getByText('Nothing has been drafted in this option yet')).toBeVisible();
+  await expect(preview.getByRole('link', { name: 'Draft the edits →' })).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(path);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
+  expect(overflow).toBe(false);
+
+  await preview.getByRole('button', { name: 'Hide preview' }).click();
+  await expect(page.getByTestId('option-impact-preview')).toHaveCount(0);
+});
