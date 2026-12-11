@@ -41,7 +41,7 @@ test('an empty Buy option offers to retire the system the decision concerns', as
 
   // The option page leads with what the option is and one way to start; review waits until there are edits.
   await expect(page.getByRole('heading', { name: 'Replace with a product' })).toBeVisible();
-  await expect(page.getByText('Nothing in the model changes unless the decision chooses this option')).toBeVisible();
+  await expect(page.getByText('The model does not change unless the decision chooses this option')).toBeVisible();
   await expect(page.getByRole('link', { name: "Draft this option's changes" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove this option…' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Submit for review' })).toHaveCount(0);

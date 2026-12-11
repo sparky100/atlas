@@ -245,7 +245,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
             <PageIdentity kind="Change" name={isOption ? (branch.title ?? branch.name) : heading} />
             {isOption && (
               <Text as="p" tone="muted" size="sm">
-                An option for the decision. Nothing in the model changes unless the decision chooses this option and its changes are approved.
+                This is one option for the decision. The model does not change unless the decision chooses this option and its changes are approved.
               </Text>
             )}
             <div className={styles.meta}>

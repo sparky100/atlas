@@ -10,7 +10,7 @@ export function EstateReading({ reading, standingLine = true }: { reading: Suppo
     return (
       <div data-testid="estate-reading">
         <Text as="p" size="xs" tone="muted">
-          Nothing we run is checked for this option; it is a judgement.
+          Nothing we use has been checked for this option yet.
         </Text>
       </div>
     );

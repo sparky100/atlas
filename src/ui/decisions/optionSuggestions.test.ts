@@ -40,11 +40,12 @@ describe('estate uncertainty', () => {
     expect(past?.reading?.known).toContain('support ended Jan 2025');
     expect(past?.reading?.check).toBe(true);
   });
-  it('never removes an option, and says Buy and Build are a judgement', () => {
+  it('never removes an option, and says plainly that Buy and Build are not checked', () => {
     const out = suggestOptions(['X'], [sys('CRM', { fit: 'poor' })], now);
     expect(out.map((o) => o.approach)).toEqual(['configure', 'buy', 'build']);
     expect(out[1]?.reading).toBeNull();
-    expect(out[1]?.text).toContain('it is a judgement');
+    expect(out[1]?.text).toContain('We have not checked any product against this need yet.');
+    expect(out[2]?.text).toContain('Nothing we use covers it');
   });
 });
 

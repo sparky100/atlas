@@ -76,8 +76,8 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // Starting points read from the model: the person adds one, edits it, or ignores them.
   const suggestions = page.getByTestId('option-suggestions');
   await expect(suggestions).toContainText('it is saved at once');
-  // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly they are a judgement.
-  await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we run is checked for this option; it is a judgement.');
+  // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly that nothing has been checked.
+  await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we use has been checked for this option yet.');
   await suggestions.getByRole('listitem').filter({ hasText: 'Build ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
   // One press adds it: no extra form, the option is in the comparison, and the confirmation sits above the list.
   await expect(page.getByLabel("What's this option?")).toHaveCount(0);

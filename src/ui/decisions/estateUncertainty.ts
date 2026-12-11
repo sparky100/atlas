@@ -55,7 +55,7 @@ export function readSupporter(supporter: EstateSupporter, now: Date): SupporterR
 
 /** Plain text saved with the option when a starting point is added, so the Challenger and the pack see the same uncertainty. */
 export function uncertaintyText(reason: string, reading: SupporterReading | null): string {
-  if (reading === null) return `${reason} Nothing we run is checked for this option; it is a judgement.`;
+  if (reading === null) return reason;
   const parts = [reason];
   if (reading.known.length > 0) parts.push(`Recorded: ${reading.known.join('; ')}.`);
   if (reading.notRecorded.length > 0) parts.push(`Not recorded: ${reading.notRecorded.join('; ')}.`);

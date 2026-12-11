@@ -34,10 +34,10 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
     const reading = readSupporter(supporter, now);
     out.push({ title: `Configure ${supporter.name}`, approach: 'configure', reason, reading, text: uncertaintyText(reason, reading) });
   }
-  const buy = 'A product we do not run yet may meet it.';
-  const build = 'A custom build is always an option to weigh.';
-  out.push({ title: 'Buy a product', approach: 'buy', reason: buy, reading: null, text: uncertaintyText(buy, null) });
-  out.push({ title: 'Build ourselves', approach: 'build', reason: build, reading: null, text: uncertaintyText(build, null) });
+  const buy = 'Buy a ready-made product instead of building one. We have not checked any product against this need yet. Search the catalogue or research products to compare real ones.';
+  const build = 'Build something custom for this need. Nothing we use covers it, and cost and effort are not estimated yet. Add them when you compare.';
+  out.push({ title: 'Buy a product', approach: 'buy', reason: buy, reading: null, text: buy });
+  out.push({ title: 'Build ourselves', approach: 'build', reason: build, reading: null, text: build });
   return out;
 }
 

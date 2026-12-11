@@ -58,10 +58,10 @@ describe('StartingPointCards', () => {
     expect(html).not.toContain('Designer');
   });
 
-  it('keeps each unchecked reading: the check tag and the judgement line', () => {
+  it('keeps each unchecked reading: the check tag and the not-checked line', () => {
     const html = render(action());
     expect(html).toContain('Check before relying on this.');
-    expect(html).toContain('Nothing we run is checked for this option; it is a judgement.');
+    expect(html).toContain('Nothing we use has been checked for this option yet.');
   });
 });
 
