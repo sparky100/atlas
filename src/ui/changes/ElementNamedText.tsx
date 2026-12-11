@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { UUID } from '../../contracts/delta';
-import { citationIds, citationsToNames } from '../../db/designAgent';
+import { citationIds, citationsToNames, collapseRepeatedNames } from '../../db/designAgent';
 import { getElementsByIds } from '../../db/elements';
 import { supabase } from '../supabaseClient';
 
@@ -10,7 +10,7 @@ const MAX_IDS = 50;
 /**
  * Text saved before the Designer's element citations were turned into names may still hold
  * `[[element:<id>]]`. A person must never see an id, so this reads the names when the text is shown.
- * Text with no citation renders as it is, with no lookup.
+ * Text with no citation renders without a lookup. A name saved twice in a row by an earlier version ("Wayleave Register Wayleave Register") is shown once.
  */
 export function ElementNamedText({ text, commitId }: { text: string; commitId: UUID | null }) {
   const ids = citationIds(text).slice(0, MAX_IDS);
@@ -24,5 +24,5 @@ export function ElementNamedText({ text, commitId }: { text: string; commitId: U
     },
   });
   // Until the names arrive (or if they cannot be read) the id is still replaced, never shown.
-  return <>{citationsToNames(text, data ?? {})}</>;
+  return <>{collapseRepeatedNames(citationsToNames(text, data ?? {}))}</>;
 }

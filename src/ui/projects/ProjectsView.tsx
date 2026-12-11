@@ -37,7 +37,6 @@ import {
 } from './projectListModel';
 import { useProjectListFacts } from './useProjectListFacts';
 import { useProblemCapabilities } from '../start/useProblemCapabilities';
-import { WorkKindHint } from '../start/WorkKindHint';
 import { useProjects } from './useProjects';
 import type { ProjectStartedSummary } from './projectStartedSummary';
 import { useSupportedCapabilities } from './useSupportedCapabilities';
@@ -169,7 +168,6 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                 onChange={(patch) => {
                   setFields((prev) => ({ ...prev, ...patch }));
                 }}
-                afterOutcome={<WorkKindHint current="project" problem={fields.purpose} elements={scope} base={`/o/${orgSlug}/m/${modelSlug}`} />}
               />
               <ProjectScopePanel
                 modelId={modelId}
