@@ -1,6 +1,6 @@
 # ADR-029: A local MCP server for Claude Desktop, Claude Code and other MCP apps
 
-**Status:** **Accepted and built** (merged; updated 2026-11-17). Sign-in method decided by Simon 2026-11-06: email and password (open point 1, option a). Known gap: people who only sign in with Microsoft have no Atlas password, so cannot use it yet. Its guide text and the tool descriptions use the shared vocabulary in `docs/VOCABULARY.md` (via `src/tools/vocabularyForAi.ts`), and a test checks the guide names every tool.
+**Status:** **Accepted and built** (merged; updated 2026-12-11: version 0.4.0 adds decision outcome and options, project outcome, scope and key stakeholders, and impact in three groups to the existing read-only tools; no new tools, no cost, ratings or schema change). Sign-in method decided by Simon 2026-11-06: email and password (open point 1, option a). Known gap: people who only sign in with Microsoft have no Atlas password, so cannot use it yet. Its guide text and the tool descriptions use the shared vocabulary in `docs/VOCABULARY.md` (via `src/tools/vocabularyForAi.ts`), and a test checks the guide names every tool.
 **Depends on:** ADR-028 (the read-only tools layer in `src/tools/` this server reuses), ADR-017 (tenancy), ADR-009 (RLS is the tenancy check), rules 4, 7 and 8 of `CLAUDE.md`, `docs/PLAN-2026-11-reports-ai-mcp.md` (F16).
 
 ## Context
@@ -16,7 +16,7 @@ Two facts shape it:
 
 ### 1. Local, over stdio, read-only
 
-The server is started by the MCP app on the user's machine and talks over stdio. There is no hosted endpoint and no new public surface. Every tool is the F15 tool (the eleven in `MODEL_TOOLS`), so it is read-only, capped (50 rows, text cut at 500 characters, `truncated` and the true `total`) and stamps the model, ref and commit it read. Names carry the prefix `atlas_` (`atlas_search_elements`, and so on), as the sibling products do, so they do not collide with other servers' tools.
+The server is started by the MCP app on the user's machine and talks over stdio. There is no hosted endpoint and no new public surface. Every tool is the F15 tool (the fifteen in `MODEL_TOOLS`), so it is read-only, capped (50 rows, text cut at 500 characters, `truncated` and the true `total`) and stamps the model, ref and commit it read. Names carry the prefix `atlas_` (`atlas_search_elements`, and so on), as the sibling products do, so they do not collide with other servers' tools.
 
 Added for this server only:
 

@@ -8,9 +8,10 @@ import type { UUID } from '../contracts/delta';
 import type { ElementsHeadRow, FactsRow, RelationshipsHeadRow } from '../contracts/rows';
 import type { ChangeSummary } from '../db/changeSummary';
 import type { OpenDecisionElementLink } from '../db/decisions';
+import type { ProjectScopeLink } from '../db/projects';
 import type { GoalCapabilityRow, GoalRow } from '../contracts/goals';
 import type { DecisionPrincipleRow, PrincipleRow } from '../contracts/principles';
-import type { BranchRow, DecisionRow, ProjectRow, SavedReportRow } from '../db/types';
+import type { BranchRow, DecisionOptionRow, DecisionRow, ProjectRow, SavedReportRow } from '../db/types';
 import type { CitableCatalogueEntry } from '../db/productCatalogue';
 
 /** Current published products for one capability, each with the citation to save for it (a product revision or a sector catalogue entry). */
@@ -67,6 +68,10 @@ export interface ToolContext {
   /** The elements each still-open decision concerns. */
   openDecisionLinks: () => Promise<readonly OpenDecisionElementLink[]>;
   projects: () => Promise<readonly ProjectRow[]>;
+  /** The elements each project names as its scope. */
+  projectScopeLinks: () => Promise<readonly ProjectScopeLink[]>;
+  /** Every candidate option of the model's decisions (options taken out of the comparison are left out). */
+  decisionOptions: () => Promise<readonly DecisionOptionRow[]>;
   /** ADR-035: the model's goals, and which capabilities serve each. */
   goals: () => Promise<readonly GoalRow[]>;
   goalLinks: () => Promise<readonly GoalCapabilityRow[]>;

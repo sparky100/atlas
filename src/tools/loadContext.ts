@@ -16,7 +16,8 @@ import { listAllRelationships, listFactsForSubject } from '../db/elements';
 import { listGoalLinksForGoals, listGoalsForModel } from '../db/goals';
 import { getStaleAfterMonthsForModel } from '../db/organisations';
 import { listPrincipleLinksForPrinciples, listPrinciplesForModel } from '../db/principles';
-import { listProjectsForModel } from '../db/projects';
+import { listProjectScopeLinksForModel, listProjectsForModel } from '../db/projects';
+import { listDecisionOptionsForModel } from '../db/decisionOptions';
 import { capabilityMapMatch, currentCatalogue, listCurrentCatalogueEntriesForCapability, publishedCapabilityMatchForModel } from '../db/productCatalogue';
 import { listSavedReports } from '../db/reports';
 import { selectAll } from '../db/selectAll';
@@ -58,6 +59,8 @@ export function createToolContext(supabase: Client, model: { id: UUID; name: str
   let decisions: ReturnType<typeof listDecisionsForModel> | null = null;
   let decisionLinks: ReturnType<typeof listOpenDecisionElementLinksForModel> | null = null;
   let projects: ReturnType<typeof listProjectsForModel> | null = null;
+  let projectScope: ReturnType<typeof listProjectScopeLinksForModel> | null = null;
+  let decisionOptions: ReturnType<typeof listDecisionOptionsForModel> | null = null;
   let goals: ReturnType<typeof listGoalsForModel> | null = null;
   let goalLinks: ReturnType<typeof listGoalLinksForGoals> | null = null;
   let principles: ReturnType<typeof listPrinciplesForModel> | null = null;
@@ -83,6 +86,8 @@ export function createToolContext(supabase: Client, model: { id: UUID; name: str
     decisions: () => (decisions ??= listDecisionsForModel(supabase, model.id)),
     openDecisionLinks: () => (decisionLinks ??= listOpenDecisionElementLinksForModel(supabase, model.id)),
     projects: () => (projects ??= listProjectsForModel(supabase, model.id)),
+    projectScopeLinks: () => (projectScope ??= listProjectScopeLinksForModel(supabase, model.id)),
+    decisionOptions: () => (decisionOptions ??= listDecisionOptionsForModel(supabase, model.id)),
     goals: () => (goals ??= listGoalsForModel(supabase, model.id)),
     goalLinks: async () => (goalLinks ??= listGoalLinksForGoals(supabase, (await (goals ??= listGoalsForModel(supabase, model.id))).map((g) => g.id))),
     principles: () => (principles ??= listPrinciplesForModel(supabase, model.id)),

@@ -9,4 +9,7 @@ export const DEFAULT_STARTER_PROMPTS: readonly string[] = [
   'How do I see what the landscape will look like in two years?',
   'What does "4 of 6 recorded" mean on a system?',
   'How do I add a principle and use it on a decision?',
+  'How do I start a project, and what are key stakeholders?',
+  'How do I find, compare and choose between options on a decision?',
+  'What do directly affected, also affected and possible impact mean?',
 ];
