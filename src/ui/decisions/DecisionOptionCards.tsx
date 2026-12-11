@@ -29,6 +29,8 @@ export interface DecisionOptionCardsProps {
   orgSlug: string;
   modelSlug: string;
   decisionId: UUID;
+  /** The elements the decision names in scope: what counts as directly affected in an option's impact. */
+  scopeIds?: ReadonlySet<UUID> | undefined;
   commitId: UUID | null;
   makeProductOption?: MakeProductOptionProps | undefined;
   modelElements?: readonly ModelElementName[] | undefined;
@@ -51,7 +53,7 @@ export interface DecisionOptionCardsProps {
  * Research the web, Preview impact, Remove option), so they line up whatever
  * the text length. Ratings and Choose stay in How the options compare.
  */
-export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisionId, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
+export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisionId, scopeIds, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
   // Options whose Today / After preview is open; each opens under its own card.
   const [previewing, setPreviewing] = useState<ReadonlySet<UUID>>(new Set());
   const setPreview = (optionId: UUID, open: boolean) => {
@@ -110,7 +112,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
             </div>
           </li>
           {branchId !== null && previewing.has(o.optionId) && (
-            <OptionImpactPreview modelId={modelId} branchId={branchId} base={`/o/${orgSlug}/m/${modelSlug}`} decisionId={decisionId} onClose={() => { setPreview(o.optionId, false); }} />
+            <OptionImpactPreview modelId={modelId} branchId={branchId} base={`/o/${orgSlug}/m/${modelSlug}`} decisionId={decisionId} scopeIds={scopeIds} onClose={() => { setPreview(o.optionId, false); }} />
           )}
           </Fragment>
         );

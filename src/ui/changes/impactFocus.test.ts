@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementsHeadRow } from '../../contracts/rows';
 import type { AffectedCapability, ChangeAffectedValueStream } from '../../db/changeSummary';
-import { describeImpactReason, describeImpactReasons, describeValueStreamReason, focusImpact } from './impactFocus';
+import { describeImpactReason, describeImpactReasons, describeValueStreamReason, focusImpact, splitImpactTiers } from './impactFocus';
 
 function row(id: string, name: string, elementType: ElementsHeadRow['element_type'], parentId: string | null = null): ElementsHeadRow {
   return { element_id: id, element_type: elementType, name, parent_id: parentId, attributes: {}, exists_delta_id: `create-${id}` };
@@ -90,5 +90,27 @@ describe('describeImpactReason', () => {
 
   it('drops a repeated reason when joining', () => {
     expect(describeImpactReasons([reason, reason, { kind: 'edited', systemName: 'ESCOMS' }])).toBe('integration: ESCOMS uses GIS; ESCOMS edited');
+  });
+});
+
+describe('splitImpactTiers', () => {
+  const direct = { kind: 'direct' } as const;
+  const supportsReason = { kind: 'supports', systemName: 'ESCOMS' } as const;
+  it('puts a capability named in scope in "direct" and keeps the rest as "also affected" (never dropped)', () => {
+    const tiers = splitImpactTiers(capabilities, new Set(['cap-w']));
+    expect(tiers.direct.map((c) => c.capability.name)).toEqual(['Wayleaves']);
+    expect(tiers.alsoAffected.map((c) => c.capability.name)).toEqual(['Asset records']);
+  });
+  it('with no scope, only a capability the change itself edits or re-links is direct', () => {
+    const edited: AffectedCapability = { capability: records, viaSystems: [escoms], reasons: [direct] };
+    const relinked: AffectedCapability = { capability: wayleaves, viaSystems: [escoms], reasons: [supportsReason] };
+    const reached: AffectedCapability = { capability: row('cap-x', 'Other', 'capability'), viaSystems: [escoms], reasons: [reason] };
+    const tiers = splitImpactTiers([edited, reached], null);
+    expect(tiers.direct).toHaveLength(1);
+    expect(tiers.alsoAffected).toHaveLength(1);
+    expect(splitImpactTiers([relinked], null).direct).toHaveLength(1);
+  });
+  it('a capability reached only through a system is "also affected" even when a project scope exists elsewhere', () => {
+    expect(splitImpactTiers(capabilities, new Set(['other'])).alsoAffected).toHaveLength(2);
   });
 });
