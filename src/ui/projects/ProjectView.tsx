@@ -96,6 +96,12 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
     return element ? moduleDisplayNameFromMap(element, elementsById) : (touched.find((t) => t.elementId === id)?.createdName ?? 'An element not in the live model yet');
   };
 
+  // The start-a-decision form sits further down this page, so "change the scope" jumps to the Scope section here.
+  const focusScope = () => {
+    const el = document.getElementById('project-scope');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el?.focus({ preventScroll: true });
+  };
   const scopeIds = links.filter((l) => l.linked_type === 'element').map((l) => l.linked_id);
   const touchedIds = touched.map((t) => t.elementId);
   const scopeSystemIds = new Set(scopeIds.filter((id) => {
@@ -125,7 +131,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
         )}
       </Panel>
 
-      <section className={styles.plain}>
+      <section className={styles.plain} id="project-scope" tabIndex={-1}>
           <Text as="h2" size="lg">Scope</Text>
           <Text as="p" tone="muted" size="sm">
             The capabilities and systems this project is about.
@@ -261,7 +267,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
             </div>
           )}
           {decisions.length === 0 && <Text as="p" size="sm">No decisions yet. Start one to explore the options for this project.</Text>}
-          {isOpen && canDecide && userId !== null && <details className={styles.disclosure} open={decisions.length === 0} data-testid="start-project-decision"><summary>Start a decision</summary><StartDecisionForm orgId={project.org_id} modelId={project.model_id} userId={userId} orgSlug={orgSlug} modelSlug={modelSlug} draftScope={`project-${project.id}`} designerAvailable={designerAvailable} designerUnavailable={designerUnavailable} prefill={{ title: suggestedTitle, statement: project.purpose.trim(), links: scopeIds.map((id) => ({ elementId: id, name: elementName(id) })), projectId: project.id, ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}) }} /></details>}
+          {isOpen && canDecide && userId !== null && <details className={styles.disclosure} open={decisions.length === 0} data-testid="start-project-decision"><summary>Start a decision</summary><StartDecisionForm orgId={project.org_id} modelId={project.model_id} userId={userId} orgSlug={orgSlug} modelSlug={modelSlug} draftScope={`project-${project.id}`} designerAvailable={designerAvailable} designerUnavailable={designerUnavailable} onEditScopeHere={focusScope} prefill={{ title: suggestedTitle, statement: project.purpose.trim(), links: scopeIds.map((id) => ({ elementId: id, name: elementName(id) })), projectId: project.id, ...(project.source_finding_key !== null ? { sourceFindingKey: project.source_finding_key } : {}) }} /></details>}
           {constrainingDecisions.length > 0 && (
             <>
               <Text as="h3" size="md">

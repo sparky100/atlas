@@ -49,7 +49,8 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await nextStep.getByLabel('Decision title').fill('Which system supports repairs?');
   // Inside a project the decision is about the project's scope, so it does not ask which capabilities it concerns again.
   await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Housing Repairs');
-  await expect(nextStep.getByRole('link', { name: 'project page' })).toBeVisible();
+  await expect(nextStep.getByRole('button', { name: 'Scope section above' })).toBeVisible();
+  await expect(nextStep.getByRole('link', { name: 'project page' })).toHaveCount(0);
   // There is no second scope picker here: the project page is the one place to change it.
   await expect(nextStep.getByPlaceholder(/Search capabilities or systems in scope/)).toHaveCount(0);
   await expect(nextStep.getByText('Which capabilities does this concern?')).toHaveCount(0);
