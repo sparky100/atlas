@@ -236,6 +236,70 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           draft.remember({ title: e.target.value, statement, outcome });
         }}
       />
+      {!designerAvailable && designerUnavailable !== null && (
+        <div data-testid="designer-unavailable">
+          <Text as="p" tone="muted" size="sm">
+            {designerUnavailable.text} {designerUnavailable.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
+          </Text>
+        </div>
+      )}
+      {designerAvailable && designerElementId !== undefined && (
+        <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={designerElementId} brief={designerBriefText(statement, outcome, title)} scope={draftScope} existing={tickedAsOptions} onChange={setSuggested} />
+      )}
+      {designerAvailable && designerElementId === undefined && (
+        <div data-testid="designer-needs-link">
+          <Text as="p" tone="muted" size="sm">
+            {prefill.projectId === undefined
+              ? 'To get suggested options, add what this decision is about above (a system or capability).'
+              : onEditScopeHere !== undefined
+                ? <>To get suggested options, add the scope {scopeEditor}.</>
+                : <>To get suggested options, add the scope {scopeEditor}.</>}
+          </Text>
+        </div>
+      )}
+      {designerAvailable && designerElementId !== undefined && (shownStarting.length > 0 || replacedStarting.length > 0) ? (
+        <details open className={styles.startingDetails} data-testid="starting-points-details">
+          <summary>Or start from these (no AI)</summary>
+        {shownStarting.length > 0 && (
+          <StartingPointCards
+            suggestions={shownStarting}
+            action={{
+              pick: 'tick',
+              savedWhenAdded: false,
+              stateOf: (suggestion) => (pickedStarting.has(suggestion.title) ? 'added' : 'available'),
+              onAdd: (suggestion) => {
+                setPickedStarting((prev) => new Set(prev).add(suggestion.title));
+              },
+              onAddAll: (all) => {
+                setPickedStarting((prev) => new Set([...prev, ...all.map((s) => s.title)]));
+              },
+              onUndoAll: (all) => {
+                setPickedStarting((prev) => {
+                  const next = new Set(prev);
+                  for (const s of all) next.delete(s.title);
+                  return next;
+                });
+              },
+              onUndo: (suggestion) => {
+                setPickedStarting((prev) => {
+                  const next = new Set(prev);
+                  next.delete(suggestion.title);
+                  return next;
+                });
+              },
+            }}
+          />
+        )}
+        {replacedStarting.length > 0 && (
+          <div role="status" data-testid="starting-points-replaced">
+            <Text as="p" size="sm" tone="muted">
+              Replaced by the Designer&#39;s version: {replacedStarting.map((p) => p.title).join(', ')}. The Designer&#39;s options use more of what Atlas holds. Anything you added stays.
+            </Text>
+          </div>
+        )}
+        </details>
+      ) : (
+        <>
       {shownStarting.length > 0 && (
         <StartingPointCards
           suggestions={shownStarting}
@@ -273,6 +337,8 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           </Text>
         </div>
       )}
+        </>
+      )}
       <div data-testid="start-own-options">
         {ownOptions.length > 0 && (
           <ul className={styles.ownList}>
@@ -286,27 +352,6 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         )}
         <AddYourOwnOption onAdd={(t) => { setOwnOptions((prev) => (prev.some((x) => x.toLowerCase() === t.toLowerCase()) ? prev : [...prev, t])); }} />
       </div>
-      {!designerAvailable && designerUnavailable !== null && (
-        <div data-testid="designer-unavailable">
-          <Text as="p" tone="muted" size="sm">
-            {designerUnavailable.text} {designerUnavailable.canFix && <Link to={`/o/${orgSlug}/settings`}>Open organisation settings</Link>}
-          </Text>
-        </div>
-      )}
-      {designerAvailable && designerElementId !== undefined && (
-        <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={designerElementId} brief={designerBriefText(statement, outcome, title)} scope={draftScope} existing={tickedAsOptions} onChange={setSuggested} />
-      )}
-      {designerAvailable && designerElementId === undefined && (
-        <div data-testid="designer-needs-link">
-          <Text as="p" tone="muted" size="sm">
-            {prefill.projectId === undefined
-              ? 'To get suggested options, add what this decision is about above (a system or capability).'
-              : onEditScopeHere !== undefined
-                ? <>To get suggested options, add the scope {scopeEditor}.</>
-                : <>To get suggested options, add the scope {scopeEditor}.</>}
-          </Text>
-        </div>
-      )}
       <details className={styles.moreDetails} data-testid="start-decision-more-details">
         <summary>More details</summary>
         <div className={styles.detailsGrid}>

@@ -14,7 +14,7 @@
  * `src/contracts/trialAllowance.test.ts`), that the Designer's suggestions are
  * good, or that a business user finds the path unaided.
  */
-import { TRIAL_RUNS, trialPercentLeft } from '../src/contracts/trialAllowance';
+import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -82,7 +82,7 @@ async function toDecisionFormFromFinding(page: Page, label: string) {
   await goToModelHome(page);
 }
 
-test('with no key: the trial is offered, counts down as it is used, and a run fills in editable options', async ({ page }) => {
+test('with no key: the trial is offered with no countdown beside the button, and a run fills in editable options', async ({ page }) => {
   test.slow();
   await toDecisionFormFromFinding(page, 'trialuse');
   await agentsOnNoKey(page);
@@ -95,11 +95,13 @@ test('with no key: the trial is offered, counts down as it is used, and a run fi
   await expect(page.getByTestId('designer-hint')).toContainText('Draft options with the Designer');
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
 
-  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(trialPercentLeft({ runsUsed: 2, tokensUsed: 0, runsLeft: TRIAL_RUNS - 2 }))}% left`);
+  // The allowance countdown is not shown beside the button (Simon, 2026-12-11); the button leads and just says what it does.
+  await expect(page.getByTestId('designer-trial-line')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Suggest options with the Designer' })).toBeVisible();
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
-  await expect(page.getByTestId('designer-trial-line')).toContainText(`Free trial: ${String(trialPercentLeft({ runsUsed: 3, tokensUsed: 0, runsLeft: TRIAL_RUNS - 3 }))}% left`);
+  await expect(page.getByTestId('designer-trial-line')).toHaveCount(0);
   await expect(page.getByText(/tokens in|lookups/)).toHaveCount(0);
   await noOverflow(page);
 });
