@@ -8,6 +8,7 @@ import { RELATIONSHIP_TYPES } from '../../contracts/delta';
 import { AI_AUTONOMY_LABELS, AI_USE_LABELS, ANNUAL_RUN_COST_BANDS, DISPOSITION_LEVELS } from '../../contracts/attributeSchema';
 import { DISPOSITION_NOT_ASSESSED_LABEL } from '../../engine/elementRead/disposition';
 import { FINDING_FILTER_OPTIONS } from '../../db/elementBrowse';
+import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../../contracts/optionApproach';
 
 /** The vocabulary is the one place Atlas's words are defined; this keeps it honest against the code. */
 describe('docs/VOCABULARY.md', () => {
@@ -30,6 +31,31 @@ describe('docs/VOCABULARY.md', () => {
 
   it('lists every health finding by the label the app shows', () => {
     for (const option of FINDING_FILTER_OPTIONS.filter((o) => o.value !== '')) expect(vocabulary).toContain(`- ${option.label}`);
+  });
+});
+
+describe('options and impact use the words the app shows', () => {
+  const IMPACT_GROUPS = ['Directly affected', 'Also affected, not directly', 'Possible impact through connections'];
+
+  it('names every option kind in the vocabulary, the guide and the AI words', () => {
+    for (const label of [...Object.values(OPTION_APPROACH_LABELS), NOT_DECIDED_LABEL]) {
+      expect(vocabulary).toContain(label);
+      expect(guide).toContain(label);
+    }
+    for (const label of ['Keep', 'Use', 'Configure', 'Buy', 'Build']) expect(atlasVocabularyForAi()).toContain(label);
+  });
+
+  it('names the three impact groups the same way everywhere', () => {
+    for (const group of IMPACT_GROUPS) {
+      expect(vocabulary).toContain(`**${group}**`);
+      expect(guide).toContain(group);
+    }
+    expect(atlasVocabularyForAi()).toContain('directly affected');
+    expect(atlasVocabularyForAi()).toContain('possible impact through connections');
+  });
+
+  it('defines outcome, scope and key stakeholders', () => {
+    for (const word of ['Outcome', 'Scope', 'Key stakeholders']) expect(vocabulary).toContain(`**${word}**`);
   });
 });
 

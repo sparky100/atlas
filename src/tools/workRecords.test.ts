@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GoalRow } from '../contracts/goals';
 import type { ChangeSummary } from '../db/changeSummary';
-import type { BranchRow, DecisionRow, ProjectRow } from '../db/types';
+import type { BranchRow, DecisionOptionRow, DecisionRow, ProjectRow } from '../db/types';
 import { runAsk } from './askLoop';
 import type { AskModelClient } from './askLoop';
 import { callTool } from './index';
@@ -57,6 +57,7 @@ describe('change_impact', () => {
       },
     ],
     affectedValueStreams: [],
+    connectedSystems: [],
     otherOpenChanges: [{ branch: branch(511, { status: 'proposed' }), sharedElementNames: ['CRM Platform'] }],
     impactProblems: { capabilitiesLeftWithoutSystem: [], providerProblems: [] },
     captureDraftOverlaps: [],
@@ -71,6 +72,18 @@ describe('change_impact', () => {
     expect(out.affectedCapabilities[0]).toMatchObject({ id: uid(1), name: 'Customer Onboarding', reasons: [{ kind: 'edited', systemName: 'CRM Platform' }] });
     expect(out.otherOpenChanges[0]).toMatchObject({ changeId: uid(511), sharedElements: ['CRM Platform'] });
     expect(out.counts).toMatchObject({ touched: 2, affectedCapabilities: 1 });
+  });
+
+  it('reads the impact in the same three groups the app shows', async () => {
+    const reached = { capability: { element_id: uid(2), element_type: 'capability', name: 'Billing', parent_id: null, attributes: {}, exists_delta_id: uid(999) }, viaSystems: [], reasons: [{ kind: 'edited', systemName: 'CRM Platform' }] };
+    const edited = { capability: { element_id: uid(1), element_type: 'capability', name: 'Customer Onboarding', parent_id: null, attributes: {}, exists_delta_id: uid(999) }, viaSystems: [], reasons: [{ kind: 'direct' }] };
+    const grouped = { ...summary, affectedCapabilities: [edited, reached], projectScopeIds: new Set([uid(1)]), connectedSystems: [{ system: { id: uid(11), name: 'Data Warehouse' }, via: { id: uid(10), name: 'CRM Platform' }, relationshipType: 'flows_to', direction: 'in' }] } as unknown as ChangeSummary;
+    const ctx = estateContext({ changes: [change], impact: { [change.id]: grouped } });
+    const out = data(await callTool(ctx, 'change_impact', { changeId: change.id })) as { directlyAffected: Rec[]; alsoAffected: Rec[]; possibleImpactThroughConnections: Rec[]; counts: Rec };
+    expect(out.directlyAffected.map((c) => c.name)).toEqual(['Customer Onboarding']);
+    expect(out.alsoAffected.map((c) => c.name)).toEqual(['Billing']);
+    expect(out.possibleImpactThroughConnections).toEqual([expect.objectContaining({ name: 'Data Warehouse', relationship: 'flows_to', why: 'Sends data to CRM Platform' })]);
+    expect(out.counts).toMatchObject({ directlyAffected: 1, alsoAffected: 1, possibleImpactThroughConnections: 1 });
   });
 
   it('says so when a change has made no edits yet, and refuses an unknown change', async () => {
@@ -119,6 +132,52 @@ describe('list_projects', () => {
     const ctx = estateContext({ projects: [project(530), project(531, { status: 'closed' })] });
     const active = data(await callTool(ctx, 'list_projects', { status: 'active' })) as { projects: { projectId: string }[] };
     expect(active.projects.map((p) => p.projectId)).toEqual([uid(530)]);
+  });
+});
+
+function option(n: number, decisionId: number, over: Partial<DecisionOptionRow> = {}): DecisionOptionRow {
+  return { id: uid(n), decision_id: uid(decisionId), branch_id: null, title: `Option ${String(n)}`, summary: 'What it is', to_weigh: '', position: 0, approach: 'buy', source: 'manual', agent: null, drafted_at: null, draft_run_id: null, edited_by: null, edited_at: null, created_by: uid(902), created_at: '', updated_by: uid(902), updated_at: '', removed_at: null, removed_by: null, removed_reason: null, ...over };
+}
+
+describe('list_decisions options and outcome', () => {
+  it('returns the outcome, each option with its kind and state, and the chosen one, but no ratings or cost', async () => {
+    const ctx = estateContext({
+      decisions: [decision(580, { outcome: 'Quote in two days, not ten, by March', status: 'accepted', chosen_option_id: uid(582), baseline_option_id: uid(581), reconsider_if: 'Vendor support ends' })],
+      options: [option(581, 580, { title: 'Stay as we are', approach: 'no_change' }), option(582, 580, { title: 'Buy a product', approach: 'buy', source: 'designer', branch_id: uid(583) }), option(584, 580, { approach: null })],
+      changes: [branch(583, { status: 'draft' })],
+    });
+    const out = data(await callTool(ctx, 'list_decisions', {})) as { decisions: { outcome: string; chosenOptionId: string; reconsiderIf: Rec; options: Rec[] }[] };
+    const [d] = out.decisions;
+    expect(d?.outcome).toBe('Quote in two days, not ten, by March');
+    expect(d?.chosenOptionId).toBe(uid(582));
+    expect(d?.reconsiderIf).toMatchObject({ statements: 'Vendor support ends' });
+    expect(d?.options).toEqual([
+      expect.objectContaining({ title: 'Stay as we are', kind: 'No change', isStayAsWeAre: true, state: 'not chosen' }),
+      expect.objectContaining({ title: 'Buy a product', kind: 'Buy', state: 'chosen', changeId: uid(583), changeStatus: 'draft', draftedBy: 'the Designer' }),
+      expect.objectContaining({ kind: 'Not decided yet', state: 'not chosen' }),
+    ]);
+    expect(JSON.stringify(out)).not.toMatch(/cost|rating/i);
+  });
+
+  it('calls every option of an open decision a candidate', async () => {
+    const ctx = estateContext({ decisions: [decision(590)], options: [option(591, 590)] });
+    const out = data(await callTool(ctx, 'list_decisions', {})) as { decisions: { options: { state: string }[] }[] };
+    expect(out.decisions[0]?.options[0]?.state).toBe('candidate');
+  });
+});
+
+describe('list_projects outcome, scope and key stakeholders', () => {
+  it('names the outcome, the scope and who owns what in it, and says what has no owner', async () => {
+    const ctx = estateContext({
+      projects: [project(595, { outcome: 'Faster quotes', project_manager_name: 'Sam' })],
+      projectScope: [{ projectId: uid(595), elementId: uid(10) }, { projectId: uid(595), elementId: uid(1) }],
+    });
+    const out = data(await callTool(ctx, 'list_projects', {})) as { projects: { outcome: string; projectManager: string; scope: Rec[]; keyStakeholders: { owners: Rec[]; noOwnerRecordedFor: string[] } }[] };
+    const [p] = out.projects;
+    expect(p?.outcome).toBe('Faster quotes');
+    expect(p?.projectManager).toBe('Sam');
+    expect(p?.scope).toHaveLength(2);
+    expect((p?.keyStakeholders.owners.length ?? 0) + (p?.keyStakeholders.noOwnerRecordedFor.length ?? 0)).toBeGreaterThan(0);
   });
 });
 

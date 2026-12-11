@@ -23,8 +23,8 @@ Which tool answers which question
 - atlas_list_saved_reports / atlas_run_saved_report: the reports people saved, and their rows.
 - atlas_list_health_findings: data-quality and risk findings.
 - atlas_portfolio_signals: the application portfolio at a glance (run cost band against fit, criticality and planned action).
-- atlas_list_changes / atlas_change_impact: proposed changes and what each would touch.
-- atlas_list_decisions / atlas_list_projects: the decision and project records. A decision is proposed, accepted, cancelled or superseded.
+- atlas_list_changes / atlas_change_impact: proposed changes and what each would touch. Impact comes in three groups: directlyAffected, alsoAffected (reached only through a changed system, never folded away) and possibleImpactThroughConnections (linked systems that are not edited).
+- atlas_list_decisions / atlas_list_projects: the decision and project records. A decision is proposed, accepted, cancelled or superseded; it carries the outcome wanted, its options (each with a kind and a state: candidate, chosen or not chosen) and what would make it be revisited. An option changes nothing in the model until it is chosen and its change is approved. A project carries its outcome, scope and key stakeholders. Ratings and cost are not included.
 - atlas_list_goals: the organisation's goals that are relevant to this model, and the capabilities that serve each (why a capability matters).
 - atlas_list_principles: the principles decisions are checked against, and which decisions follow or depart from each.
 

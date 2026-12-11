@@ -174,6 +174,26 @@ export async function listProjectLinks(supabase: Client, projectId: UUID): Promi
   return data as ProjectLinkRow[];
 }
 
+/** The elements each project of the model names as its scope, through one inner embed on `projects.model_id` — no id list (CLAUDE.md rule 8). */
+export interface ProjectScopeLink {
+  projectId: UUID;
+  elementId: UUID;
+}
+
+export async function listProjectScopeLinksForModel(supabase: Client, modelId: UUID): Promise<ProjectScopeLink[]> {
+  assertRealId('listProjectScopeLinksForModel', 'model_id', modelId);
+  const rows = await selectAll<{ project_id: UUID; linked_id: UUID }>(
+    supabase
+      .from('project_links')
+      .select('project_id, linked_id, linked_type, projects!inner(id, model_id)', { count: 'exact' })
+      .eq('linked_type', 'element')
+      .eq('projects.model_id', modelId)
+      .order('project_id')
+      .order('linked_id'),
+  );
+  return rows.map((r) => ({ projectId: r.project_id, elementId: r.linked_id }));
+}
+
 export interface AddProjectLinkInput {
   projectId: UUID;
   linkedType: ProjectLinkedType;

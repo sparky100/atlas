@@ -7,6 +7,9 @@
 import { z } from 'zod';
 import type { BranchRow } from '../db/types';
 import { OPEN_CHANGE_STATUSES } from '../db/branches';
+import { NOT_DECIDED_LABEL, OPTION_APPROACH_LABELS } from '../contracts/optionApproach';
+import { describeConnection } from '../engine/changeConnectedSystems';
+import { splitImpactTiers } from '../engine/impactTiers';
 import { clip, MAX_TOOL_ROWS, DEFAULT_TOOL_ROWS } from './limits';
 import { defineTool, elementRef, failure, indexSnapshot, okResult, uuidInput } from './toolKit';
 
@@ -38,7 +41,7 @@ export const listChanges = defineTool({
 
 export const changeImpact = defineTool({
   name: 'change_impact',
-  description: 'What one change touches and who it affects: the elements it adds, edits or removes, the capabilities and value streams affected, and other open changes touching the same elements. Takes a changeId from list_changes. Reads the change against the live model without changing it.',
+  description: 'What one change touches and who it affects: the elements it adds, edits or removes, the capabilities and value streams affected, and other open changes touching the same elements. Takes a changeId from list_changes. Reads the change against the live model without changing it. The capabilities come in the same three groups the app shows: directlyAffected (in the project scope, or edited by the change itself), alsoAffected (reached only because a changed system also supports them, never folded away) and possibleImpactThroughConnections (other systems linked by uses or flows to, not edited, only possibly affected). With no project there is no scope, so directlyAffected is the capabilities the change edits itself.',
   schema: z.strictObject({ changeId: uuidInput }),
   run: async (ctx, input) => {
     const change = (await ctx.changes()).find((b) => b.id === input.changeId);
@@ -49,27 +52,33 @@ export const changeImpact = defineTool({
     const touched = summary.subjects.map((s) =>
       s.subjectType === 'element' ? { id: s.subjectId, type: s.elementType, name: clip(s.name, 200) } : { relationship: s.relationshipType, name: clip(s.name, 200) },
     );
-    const capabilities = summary.affectedCapabilities.map((a) => ({
+    const capabilityRow = (a: (typeof summary.affectedCapabilities)[number]) => ({
       id: a.capability.element_id,
       type: a.capability.element_type,
       name: clip(a.capability.name, 200),
       viaSystems: a.viaSystems.slice(0, 10).map((v) => ({ id: v.element_id, type: v.element_type, name: clip(v.name, 200) })),
       reasons: a.reasons.slice(0, 5),
-    }));
+    });
+    const capabilities = summary.affectedCapabilities.map(capabilityRow);
+    const tiers = splitImpactTiers(summary.affectedCapabilities, summary.projectScopeIds);
+    const possible = summary.connectedSystems.map((c) => ({ id: c.system.id, name: clip(c.system.name, 200), relationship: c.relationshipType, why: clip(describeConnection(c), 200) }));
     const streams = summary.affectedValueStreams.map((v) => ({ id: v.stream.element_id, type: v.stream.element_type, name: clip(v.stream.name, 200), stages: v.stages.length }));
     const others = summary.otherOpenChanges.map((o) => ({ ...changeSummary(o.branch), sharedElements: o.sharedElementNames.slice(0, 10).map((n) => clip(n, 200)) }));
 
     const total = touched.length + capabilities.length + streams.length;
-    const truncated = touched.length > MAX_TOOL_ROWS || capabilities.length > MAX_TOOL_ROWS || streams.length > MAX_TOOL_ROWS || others.length > MAX_TOOL_ROWS;
+    const truncated = touched.length > MAX_TOOL_ROWS || capabilities.length > MAX_TOOL_ROWS || possible.length > MAX_TOOL_ROWS || streams.length > MAX_TOOL_ROWS || others.length > MAX_TOOL_ROWS;
     return okResult(
       ctx,
       {
         change: changeSummary(change),
         touched: touched.slice(0, MAX_TOOL_ROWS),
         affectedCapabilities: capabilities.slice(0, MAX_TOOL_ROWS),
+        directlyAffected: tiers.direct.map(capabilityRow).slice(0, MAX_TOOL_ROWS),
+        alsoAffected: tiers.alsoAffected.map(capabilityRow).slice(0, MAX_TOOL_ROWS),
+        possibleImpactThroughConnections: possible.slice(0, MAX_TOOL_ROWS),
         affectedValueStreams: streams.slice(0, MAX_TOOL_ROWS),
         otherOpenChanges: others.slice(0, MAX_TOOL_ROWS),
-        counts: { touched: touched.length, affectedCapabilities: capabilities.length, affectedValueStreams: streams.length, otherOpenChanges: others.length },
+        counts: { touched: touched.length, affectedCapabilities: capabilities.length, directlyAffected: tiers.direct.length, alsoAffected: tiers.alsoAffected.length, possibleImpactThroughConnections: possible.length, affectedValueStreams: streams.length, otherOpenChanges: others.length },
       },
       total,
       truncated,
@@ -79,13 +88,15 @@ export const changeImpact = defineTool({
 
 export const listDecisions = defineTool({
   name: 'list_decisions',
-  description: 'List decisions recorded about the model: title, status (proposed = still open, accepted, cancelled, superseded), when it is needed by, a short statement, and the elements an open decision concerns.',
+  description: 'List decisions recorded about the model: title, status (proposed = still open, accepted, cancelled, superseded), when it is needed by, a short statement, the outcome wanted (what will be better, for whom, by when), the options with their kind and state, which option was chosen, what would make it be revisited, and the elements an open decision concerns. Options are candidates: they change nothing in the model until chosen and delivered. Ratings and cost are not included.',
   schema: z.strictObject({ status: z.enum(['proposed', 'accepted', 'cancelled', 'superseded']).optional(), limit: limitInput }),
   run: async (ctx, input) => {
     const all = (await ctx.decisions()).filter((d) => input.status === undefined || d.status === (input.status === 'cancelled' ? 'rejected' : input.status));
     const shownRows = all.slice(0, input.limit);
     const links = await ctx.openDecisionLinks();
     const index = indexSnapshot(await ctx.snapshot());
+    const allOptions = await ctx.decisionOptions();
+    const changes = await ctx.changes();
     const shown = shownRows.map((d) => ({
       decisionId: d.id,
       title: clip(d.title, 200),
@@ -94,6 +105,23 @@ export const listDecisions = defineTool({
       decidedAt: d.decided_at,
       projectId: d.project_id,
       statement: clip(d.statement, 300),
+      outcome: clip(d.outcome, 300),
+      chosenOptionId: d.chosen_option_id,
+      reconsiderIf: d.review_by === null && d.reconsider_if === null ? null : { statements: d.reconsider_if === null ? null : clip(d.reconsider_if, 300), reviewBy: d.review_by },
+      options: allOptions
+        .filter((o) => o.decision_id === d.id)
+        .slice(0, 10)
+        .map((o) => ({
+          optionId: o.id,
+          title: clip(o.title, 200),
+          summary: clip(o.summary, 300),
+          kind: o.approach === null ? NOT_DECIDED_LABEL : OPTION_APPROACH_LABELS[o.approach],
+          isStayAsWeAre: d.baseline_option_id === o.id,
+          state: d.chosen_option_id === o.id ? 'chosen' : d.status === 'proposed' ? 'candidate' : 'not chosen',
+          changeId: o.branch_id,
+          changeStatus: changes.find((c) => c.id === o.branch_id)?.status ?? null,
+          draftedBy: o.source === 'designer' ? 'the Designer' : null,
+        })),
       concerns: links
         .filter((l) => l.decisionId === d.id)
         .slice(0, 10)
@@ -108,18 +136,41 @@ export const listDecisions = defineTool({
 
 export const listProjects = defineTool({
   name: 'list_projects',
-  description: 'List projects: title, purpose, status (proposed, active, on hold, closed, cancelled), start and target dates.',
+  description: 'List projects: title, purpose, the outcome wanted (what will be better, for whom, by when), status (proposed, active, on hold, closed, cancelled), start and target dates, project manager, the capabilities and systems in scope, and key stakeholders (whoever the model records as owning something in scope; worked out from ownership, never typed in).',
   schema: z.strictObject({ status: z.enum(['proposed', 'active', 'on_hold', 'closed', 'cancelled']).optional(), limit: limitInput }),
   run: async (ctx, input) => {
     const all = (await ctx.projects()).filter((p) => input.status === undefined || p.status === input.status);
-    const shown = all.slice(0, input.limit).map((p) => ({
+    const scopeLinks = await ctx.projectScopeLinks();
+    const index = indexSnapshot(await ctx.snapshot());
+    const shown = all.slice(0, input.limit).map((p) => {
+      const scope = scopeLinks.filter((l) => l.projectId === p.id).flatMap((l) => {
+        const row = index.browseById.get(l.elementId);
+        return row ? [row] : [];
+      });
+      const holds = new Map<string, { actor: ReturnType<typeof elementRef>; items: string[] }>();
+      const unowned: string[] = [];
+      for (const row of scope.slice(0, 20)) {
+        const name = elementRef(index, row.element).name;
+        if (row.owner === null) unowned.push(name);
+        else {
+          const entry = holds.get(row.owner.element_id) ?? { actor: elementRef(index, row.owner), items: [] };
+          entry.items.push(name);
+          holds.set(row.owner.element_id, entry);
+        }
+      }
+      return {
       projectId: p.id,
       title: clip(p.title, 200),
       purpose: clip(p.purpose, 300),
+      outcome: clip(p.outcome, 300),
+      projectManager: p.project_manager_name === null ? null : clip(p.project_manager_name, 200),
+      scope: scope.slice(0, 20).map((r) => elementRef(index, r.element)),
+      keyStakeholders: { owners: [...holds.values()].map((h) => ({ ...h.actor, owns: h.items })), noOwnerRecordedFor: unowned },
       status: p.status,
       startDate: p.start_date,
       targetDate: p.target_date,
-    }));
+      };
+    });
     return okResult(ctx, { projects: shown }, all.length, all.length > shown.length);
   },
 });

@@ -63,6 +63,20 @@ Import and spreadsheets carry two of these as relationships (uses, flows to). Su
 | **Principle** | A short rule decisions are checked against. Active or retired. |
 | **Goal** | A short statement of what the organisation is trying to achieve that is relevant to this model; answers "why does this capability matter?". Linked to the capabilities that serve it. Active or retired. A note about intent, never part of the landscape. |
 
+### Decisions, options and impact
+
+| Word | Means |
+|---|---|
+| **Outcome** | What will be better, for whom, by when, in one plain sentence. A project holds the overall outcome; each decision inside it holds its own. |
+| **Scope** | The capabilities and systems a project or decision is about. Never called "concerns" or "links" to people. |
+| **Key stakeholders** | Whoever the live model records as owning something in a project's scope. Worked out from ownership, never typed in. |
+| **Option** | One candidate way to meet the need. It changes nothing in the model until the decision chooses it and its change is approved. Its kind is **Keep**, **Use**, **Configure**, **Buy** or **Build**, or **No change** for the baseline, or **Not decided yet**. |
+| **Stay as we are** | The baseline option: change nothing. It is always there and the other options are compared against it. |
+| **Starting point** | An option Atlas suggests from what it already holds (no AI), before anyone adds it to the comparison. |
+| **Directly affected** | A capability named in the scope, or edited by the change itself. |
+| **Also affected, not directly** | A capability reached only because a changed system also supports it. Always listed, never folded away. |
+| **Possible impact through connections** | Another system linked by uses or flows to a system the change touches, not edited itself. |
+
 ## Roles
 
 **Viewer**, **Contributor**, **Architect**, **Owner**: what you may do. An element's **owner** (business, technical or service) is a recorded fact about the element, not a role.
