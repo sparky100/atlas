@@ -155,6 +155,23 @@ describe('projects (ADR-024) against a real local Supabase', () => {
     });
   });
 
+  describe('outcome (start-project form)', () => {
+    it('is stored when a project starts, defaults to empty, is edited by those who may edit, and is refused to others', async () => {
+      const withOutcome = await createProject(architect.client, { id: randomUUID(), orgId, modelId, title: `Outcome ${randomUUID().slice(0, 8)}`, purpose: 'Need.', outcome: 'Quotes in two days, not ten, by March 2027.', ownerId: architect.id, createdBy: architect.id });
+      expect(withOutcome.outcome).toBe('Quotes in two days, not ten, by March 2027.');
+      const plain = await newProject(architect);
+      expect(plain.outcome).toBe('');
+
+      await updateProject(architect.client, plain.id, { outcome: 'Same-day quotes.' });
+      expect((await getProject(viewer.client, plain.id))?.outcome).toBe('Same-day quotes.');
+
+      await expect(updateProject(otherContributor.client, plain.id, { outcome: 'Not mine.' })).rejects.toThrow();
+      await expect(updateProject(architect.client, plain.id, { outcome: 'x'.repeat(1001) })).rejects.toThrow();
+      expect((await getProject(viewer.client, plain.id))?.outcome).toBe('Same-day quotes.');
+      expect(await getProject(outsider.client, plain.id)).toBeNull();
+    });
+  });
+
   describe('editing (§4)', () => {
     it('its creator, its owner and an org architect may edit it; another contributor may not; status is not client-writable', async () => {
       const project = await newProject(contributor);

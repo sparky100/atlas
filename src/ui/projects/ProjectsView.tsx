@@ -12,12 +12,13 @@ import { EmptyState } from '../components/EmptyState/EmptyState';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import type { DecisionPrefill } from '../decisions/decisionPrefill';
-import { DecisionLinkPicker } from '../decisions/DecisionLinkPicker';
 import { useMembers } from '../orgs/useMembers';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { groupProjectsByStatus, PROPOSED_PROJECT_EXPLAINER, projectStatusLabel, projectStatusTone, scopeHasCapability, type ProjectScopeItem } from './projectModel';
-import { ProjectManagerField } from './ProjectManagerField';
-import { NO_PROJECT_MANAGER, projectManagerToInput, type ProjectManagerValue } from './projectManagerValue';
+import { ProjectFields, type ProjectFieldValues } from './ProjectFields';
+import { ProjectScopePanel } from './ProjectScopePanel';
+import { draftHasContent, readProjectFormDraft, useProjectFormDraft } from './useProjectFormDraft';
+import { NO_PROJECT_MANAGER, projectManagerToInput } from './projectManagerValue';
 import { projectFormFromPrefill } from './projectPrefill';
 import {
   buildCardFacts,
@@ -35,10 +36,10 @@ import {
   type ProjectListFilters,
 } from './projectListModel';
 import { useProjectListFacts } from './useProjectListFacts';
-import { ProblemCapabilitySuggestions } from '../start/ProblemCapabilitySuggestions';
 import { useProblemCapabilities } from '../start/useProblemCapabilities';
 import { WorkKindHint } from '../start/WorkKindHint';
 import { useProjects } from './useProjects';
+import type { ProjectStartedSummary } from './projectStartedSummary';
 import { useSupportedCapabilities } from './useSupportedCapabilities';
 import styles from './ProjectsView.module.css';
 import layoutStyles from '../styles/layout.module.css';
@@ -68,13 +69,24 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   const { branch: main } = useMainBranch(modelId);
   const { members } = useMembers(orgId);
   const initial = prefill ? projectFormFromPrefill(prefill) : null;
-  const [title, setTitle] = useState(() => initial?.title ?? '');
-  const [purpose, setPurpose] = useState(() => initial?.purpose ?? '');
-  const [ownerId, setOwnerId] = useState(userId ?? '');
-  const [manager, setManager] = useState<ProjectManagerValue>(NO_PROJECT_MANAGER);
-  const [startDate, setStartDate] = useState('');
-  const [targetDate, setTargetDate] = useState('');
-  const [scope, setScope] = useState<ProjectScopeItem[]>(() => initial?.scope ?? []);
+  // A prefilled start (from a finding or an element) arrives complete; otherwise an unfinished form is picked up again.
+  const [saved] = useState(() => (initial === null ? readProjectFormDraft(modelId) : null));
+  const [fields, setFields] = useState<ProjectFieldValues>(() => ({
+    purpose: initial?.purpose ?? saved?.purpose ?? '',
+    outcome: saved?.outcome ?? '',
+    title: initial?.title ?? saved?.title ?? '',
+    ownerId: userId ?? '',
+    manager: NO_PROJECT_MANAGER,
+    startDate: saved?.startDate ?? '',
+    targetDate: saved?.targetDate ?? '',
+  }));
+  const [scope, setScope] = useState<ProjectScopeItem[]>(() => initial?.scope ?? saved?.scope ?? []);
+  const draftKept = saved !== null && draftHasContent(saved);
+  const { clear: clearDraft } = useProjectFormDraft(
+    modelId,
+    useMemo(() => ({ purpose: fields.purpose, outcome: fields.outcome, title: fields.title, startDate: fields.startDate, targetDate: fields.targetDate, scope }), [fields.purpose, fields.outcome, fields.title, fields.startDate, fields.targetDate, scope]),
+    initial === null,
+  );
   const [proposalChoice, setAsProposal] = useState(false);
   // A contributor can only propose; an owner or architect chooses.
   const asProposal = !canStartActive || proposalChoice;
@@ -101,7 +113,8 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   const capabilityOptions = uniqueScopeOptions(cards, 'capabilities');
   const systemOptions = uniqueScopeOptions(cards, 'systems');
   const architectIds = [...new Set(projects.map((p) => p.owner_id))];
-  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, purpose);
+  const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, fields.purpose);
+  const memberOptions = members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }));
   // Plan A1 / Simon's rule: a project must name at least one capability.
   const hasCapability = scopeHasCapability(scope);
 
@@ -112,173 +125,114 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
           <Text as="h2" size="lg">
             {canStartActive ? 'Start a project' : 'Propose a project'}
           </Text>
+          <Text as="p" size="sm" tone="muted">
+            Nothing is saved until you press {asProposal ? 'Propose project' : 'Start project'}. Cancel discards it.{draftKept ? ' Your unfinished answers were kept on this device.' : ''}
+          </Text>
           <form
             className={styles.form}
             onSubmit={(e) => {
               e.preventDefault();
-              if (!ownerId || !hasCapability) return;
+              if (!fields.ownerId || !hasCapability) return;
               void createProjectWithScope({
-                title,
-                purpose,
-                ownerId,
-                ...projectManagerToInput(manager),
-                startDate,
-                targetDate,
+                title: fields.title,
+                purpose: fields.purpose,
+                outcome: fields.outcome,
+                ownerId: fields.ownerId,
+                ...projectManagerToInput(fields.manager),
+                startDate: fields.startDate,
+                targetDate: fields.targetDate,
                 ...(initial?.sourceFindingKey ? { sourceFindingKey: initial.sourceFindingKey } : {}),
                 asProposal,
                 scopeElementIds: scope.map((s) => s.elementId),
               }).then((project) => {
-                if (project) void navigate(`/o/${orgSlug}/m/${modelSlug}/projects/${project.id}`);
+                if (!project) return;
+                clearDraft();
+                const started: ProjectStartedSummary = {
+                  proposed: asProposal,
+                  hasOutcome: fields.outcome.trim() !== '',
+                  hasDates: fields.startDate !== '' && fields.targetDate !== '',
+                  hasManager: fields.manager.managerId !== null || fields.manager.managerName.trim() !== '',
+                  capabilities: scope.filter((s) => s.elementType === 'capability').length,
+                  systems: scope.filter((s) => s.elementType !== 'capability').length,
+                };
+                void navigate(`/o/${orgSlug}/m/${modelSlug}/projects/${project.id}`, { state: { started } });
               });
             }}
           >
-            <div className={styles.pair}>
-            <textarea
-              className={[styles.textarea, styles.needBox].join(' ')}
-              aria-label="What is the problem or need?"
-              placeholder="What is the problem or need? In your own words, e.g. Customers wait two days for a connection quote. The business wants quotes the same day."
-              value={purpose}
-              onChange={(e) => {
-                setPurpose(e.target.value);
-              }}
-            />
-            <div className={styles.stack}>
-            {main?.head_commit_id && (
-              <DecisionLinkPicker
-                commitId={main.head_commit_id}
+            <div className={styles.startColumns}>
+              <ProjectFields
+                idPrefix="project"
+                values={fields}
+                members={memberOptions}
+                needPlaceholder="In your own words, e.g. Customers wait two days for a connection quote. The business wants quotes the same day."
+                onChange={(patch) => {
+                  setFields((prev) => ({ ...prev, ...patch }));
+                }}
+                afterOutcome={<WorkKindHint current="project" problem={fields.purpose} elements={scope} base={`/o/${orgSlug}/m/${modelSlug}`} />}
+              />
+              <ProjectScopePanel
                 modelId={modelId}
-                selected={scope}
-                placeholder="Search a capability this project serves (and any systems it touches)…"
+                commitId={main?.head_commit_id ?? null}
+                scope={scope}
+                found={found}
+                notices={supportNotices}
+                hasCapability={hasCapability}
                 onAdd={(elementId, name, elementType) => {
-                  setScope((prev) => [...prev, { elementId, name, elementType }]);
+                  setScope((prev) => (prev.some((x) => x.elementId === elementId) ? prev : [...prev, { elementId, name, elementType }]));
                 }}
                 onRemove={(elementId) => {
-                  setScope((prev) => prev.filter((s) => s.elementId !== elementId));
+                  setScope((prev) => prev.filter((x) => x.elementId !== elementId));
                 }}
               />
-            )}
-            <ProblemCapabilitySuggestions
-              found={found}
-              selectedIds={new Set(scope.map((s) => s.elementId))}
-              onAdd={(elementId, name, elementType) => {
-                setScope((prev) => (prev.some((s) => s.elementId === elementId) ? prev : [...prev, { elementId, name, elementType }]));
-              }}
-            />
-            <WorkKindHint current="project" problem={purpose} elements={scope} base={`/o/${orgSlug}/m/${modelSlug}`} />
-            <input
-              className={styles.input}
-              type="text"
-              aria-label="Project title"
-              placeholder="Name the work, e.g. Same-day connection quotes"
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-              }}
-            />
             </div>
+            <div className={styles.startFooter}>
+              {canStartActive && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={asProposal}
+                    onChange={(e) => {
+                      setAsProposal(e.target.checked);
+                    }}
+                  />{' '}
+                  <Text as="span" size="sm">
+                    Start as a proposal (an owner or architect accepts it later)
+                  </Text>
+                </label>
+              )}
+              <div className={styles.startActions}>
+                <Button
+                  onClick={() => {
+                    clearDraft();
+                    setFields({ purpose: '', outcome: '', title: '', ownerId: userId ?? '', manager: NO_PROJECT_MANAGER, startDate: '', targetDate: '' });
+                    setScope([]);
+                    setAsProposal(false);
+                    if (prefill) setFilters(filters);
+                  }}
+                >
+                  Cancel
+                </Button>
+                <Button variant="primary" type="submit" disabled={status === 'creating' || !fields.ownerId || fields.title.trim().length === 0 || !hasCapability}>
+                  {status === 'creating' ? 'Starting…' : asProposal ? 'Propose project' : 'Start project'}
+                </Button>
+              </div>
             </div>
-            <div className={styles.formRow}>
-              <label htmlFor="project-owner">
+            <details data-testid="project-proposal-note">
+              <summary>
                 <Text as="span" size="sm" tone="muted">
-                  Architect
+                  What is a proposal?
                 </Text>
-              </label>
-              <select
-                id="project-owner"
-                className={styles.select}
-                value={ownerId}
-                onChange={(e) => {
-                  setOwnerId(e.target.value);
-                }}
-              >
-                <option value="">Choose an architect…</option>
-                {members.map((m) => (
-                  <option key={m.member.user_id} value={m.member.user_id}>
-                    {profileLabel(m.profile)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={styles.formRow}>
-              <Text as="span" size="sm" tone="muted">
-                Project manager
-              </Text>
-              <ProjectManagerField
-                value={manager}
-                members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))}
-                onChange={setManager}
-                selectClassName={styles.select}
-                inputClassName={styles.input}
-              />
-            </div>
-            <div className={styles.datesRow}>
-              <div className={styles.formRow}>
-                <label htmlFor="project-start">
-                  <Text as="span" size="sm" tone="muted">
-                    Start date (optional)
-                  </Text>
-                </label>
-                <input
-                  id="project-start"
-                  className={styles.input}
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => {
-                    setStartDate(e.target.value);
-                  }}
-                />
-              </div>
-              <div className={styles.formRow}>
-                <label htmlFor="project-target">
-                  <Text as="span" size="sm" tone="muted">
-                    Target date (optional)
-                  </Text>
-                </label>
-                <input
-                  id="project-target"
-                  className={styles.input}
-                  type="date"
-                  value={targetDate}
-                  onChange={(e) => {
-                    setTargetDate(e.target.value);
-                  }}
-                />
-              </div>
-            </div>
-            {supportNotices.map((text) => (
-              <Text key={text} as="p" size="sm" tone="muted">
-                {text}
-              </Text>
-            ))}
-            {!hasCapability && (
-              <Text as="p" size="sm" tone="muted">
-                Name at least one capability this project serves — a project can’t stand apart from a capability.
-              </Text>
-            )}
-            {canStartActive && (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={asProposal}
-                  onChange={(e) => {
-                    setAsProposal(e.target.checked);
-                  }}
-                />{' '}
-                <Text as="span" size="sm">
-                  Start as a proposal
-                </Text>
-              </label>
-            )}
-            <div data-testid="project-proposal-note">
+              </summary>
               <Text as="p" size="sm" tone="muted">
                 {canStartActive ? PROPOSED_PROJECT_EXPLAINER : `You can propose a project; an owner or architect decides whether it goes ahead. ${PROPOSED_PROJECT_EXPLAINER}`}
               </Text>
-            </div>
-            <Button variant="primary" type="submit" disabled={status === 'creating' || !ownerId || title.trim().length === 0 || !hasCapability}>
-              {status === 'creating' ? 'Starting…' : asProposal ? 'Propose project' : 'Start project'}
-            </Button>
+            </details>
           </form>
-          {error !== null && <Text as="p">{error}</Text>}
+          {error !== null && (
+            <div role="alert">
+              <Text as="p">{error} Nothing was saved, and your answers are still here. Press {asProposal ? 'Propose project' : 'Start project'} to try again.</Text>
+            </div>
+          )}
         </Panel>
       )}
 

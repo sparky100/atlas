@@ -10,6 +10,7 @@ export type ProjectsStatus = 'loading' | 'idle' | 'creating';
 export interface CreateProjectFormInput {
   title: string;
   purpose: string;
+  outcome?: string;
   ownerId: UUID;
   projectManagerId?: UUID | null;
   projectManagerName?: string | null;
@@ -90,6 +91,7 @@ export function useProjects(modelId: UUID, orgId: UUID, userId: UUID | null): Us
           modelId,
           title,
           purpose: input.purpose.trim(),
+          outcome: (input.outcome ?? '').trim(),
           ownerId: input.ownerId,
           projectManagerId: input.projectManagerId ?? null,
           projectManagerName: input.projectManagerName?.trim() ? input.projectManagerName.trim() : null,

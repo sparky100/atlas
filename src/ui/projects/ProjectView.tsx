@@ -1,6 +1,6 @@
 import { StartDecisionForm } from '../decisions/StartDecisionForm';
-import { useState } from 'react';
-import { Link } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import { orderOpenWork } from './openWorkOrder';
 import { createEvidence } from '../../db/evidence';
@@ -16,8 +16,12 @@ import { Chip } from '../components/Chip/Chip';
 import { CommentsSection } from '../components/CommentsSection/CommentsSection';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
-import { ProjectManagerField } from './ProjectManagerField';
-import { projectManagerFromRow, projectManagerToInput, type ProjectManagerValue } from './projectManagerValue';
+import { ProjectFields, type ProjectFieldValues } from './ProjectFields';
+import { KeyStakeholders } from './KeyStakeholders';
+import { ProjectStartedBanner } from './ProjectStartedBanner';
+import { startedFromState } from './projectStartedSummary';
+import { useScopeCoverage } from './useScopeCoverage';
+import { projectManagerFromRow, projectManagerToInput } from './projectManagerValue';
 import { DecisionLinkPicker } from '../decisions/DecisionLinkPicker';
 import { decisionStatusLabel, decisionStatusTone } from '../decisions/decisionStatus';
 import { reportError } from '../errors/errorBannerStore';
@@ -80,6 +84,7 @@ export interface ProjectViewProps {
  */
 export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlug, userId, role, today, reload, designerAvailable = false, designerUnavailable = null }: ProjectViewProps) {
   const [editingProject, setEditingProject] = useState(false);
+  const started = startedFromState(useLocation().state);
   const { project, decisions, constrainingDecisions, changes, options, links, evidence, touched, elementsById } = data;
   const { members } = useMembers(orgId);
   const { branch: main } = useMainBranch(modelId);
@@ -97,6 +102,17 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
   };
 
   const scopeIds = links.filter((l) => l.linked_type === 'element').map((l) => l.linked_id);
+  const scopeKey = scopeIds.join(',');
+  const scopeItems = useMemo(
+    () =>
+      scopeIds.map((id) => {
+        const type = elementsById.get(id)?.element_type;
+        return type === undefined ? { elementId: id, name: elementName(id) } : { elementId: id, name: elementName(id), elementType: type };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `scopeIds` is rebuilt each render; its joined string is what matters.
+    [scopeKey, elementsById],
+  );
+  const scopeCoverage = useScopeCoverage(modelId, main?.head_commit_id ?? null, scopeItems);
   const touchedIds = touched.map((t) => t.elementId);
   const scopeSystemIds = new Set(scopeIds.filter((id) => {
     const type = data.elementsById.get(id)?.element_type;
@@ -113,6 +129,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
 
   return (
     <div className={[styles.page, layoutStyles.page].join(' ')}>
+      {started !== null && <ProjectStartedBanner summary={started} canEditScope={canEdit} />}
       <Panel>
         <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
         {!editingProject && <ProjectHeader project={project} ownerName={nameOfUser(project.owner_id)} managerName={project.project_manager_id ? nameOfUser(project.project_manager_id) : project.project_manager_name} proposalHistory={proposalHistoryLines(project, nameOfUser)} />}
@@ -212,6 +229,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
               onRemove={() => undefined}
             />
           )}
+          {scopeIds.length > 0 && <KeyStakeholders coverage={scopeCoverage.coverage} empty="" />}
           {changes.length > 0 && (difference.touchedNotDeclared.length > 0 || difference.declaredNotTouched.length > 0) && (
             <details className={styles.disclosure}>
               <summary>Review scope against draft changes</summary>
@@ -386,7 +404,18 @@ function ProjectHeader({ project, ownerName, managerName, proposalHistory }: { p
           </Text>
         )}
       </div>
-      {project.purpose !== '' && <Text as="p">{project.purpose}</Text>}
+      {project.purpose !== '' && (
+        <div data-testid="project-need">
+          <Text as="p" size="sm" tone="muted">What is the problem or need?</Text>
+          <Text as="p">{project.purpose}</Text>
+        </div>
+      )}
+      <div data-testid="project-outcome">
+        <Text as="p" size="sm" tone="muted">Outcome: what will be better, for whom, by when</Text>
+        <Text as="p" tone={project.outcome.trim() === '' ? 'muted' : 'default'}>
+          {project.outcome.trim() === '' ? 'Not written yet. Use Edit project to add it.' : project.outcome}
+        </Text>
+      </div>
       {project.status === 'proposed' && (
         <Text as="p" size="sm">
           This is a proposal. {PROPOSED_PROJECT_EXPLAINER}
@@ -565,12 +594,15 @@ function EvidenceForm({ project, userId, onAdded }: { project: ProjectRow; userI
 /** §4: edit the project's own fields — its creator or owner, or an org owner/architect, while open. */
 function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { project: ProjectRow; members: { id: UUID; label: string }[]; onSaved: () => void; onEditingChange: (editing: boolean) => void }) {
   const [editing, setEditing] = useState(false);
-  const [title, setTitle] = useState(project.title);
-  const [purpose, setPurpose] = useState(project.purpose);
-  const [ownerId, setOwnerId] = useState(project.owner_id);
-  const [manager, setManager] = useState<ProjectManagerValue>(() => projectManagerFromRow(project));
-  const [startDate, setStartDate] = useState(project.start_date ?? '');
-  const [targetDate, setTargetDate] = useState(project.target_date ?? '');
+  const [fields, setFields] = useState<ProjectFieldValues>(() => ({
+    purpose: project.purpose,
+    outcome: project.outcome,
+    title: project.title,
+    ownerId: project.owner_id,
+    manager: projectManagerFromRow(project),
+    startDate: project.start_date ?? '',
+    targetDate: project.target_date ?? '',
+  }));
   const [error, setError] = useState<string | null>(null);
   if (!editing) {
     return (
@@ -589,18 +621,26 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
   return (
     <div className={styles.editPanel}>
       <form
-        className={styles.inlineForm}
+        className={[styles.inlineForm, styles.inlineFormWide].join(' ')}
         onSubmit={(e) => {
           e.preventDefault();
-          if (title.trim().length === 0) {
+          if (fields.title.trim().length === 0) {
             setError('Title cannot be empty.');
             return;
           }
-          if (startDate !== '' && targetDate !== '' && targetDate < startDate) {
+          if (fields.startDate !== '' && fields.targetDate !== '' && fields.targetDate < fields.startDate) {
             setError('The target date is before the start date.');
             return;
           }
-          void updateProject(supabase, project.id, { title: title.trim(), purpose: purpose.trim(), ownerId, ...projectManagerToInput(manager), startDate: startDate === '' ? null : startDate, targetDate: targetDate === '' ? null : targetDate }).then(
+          void updateProject(supabase, project.id, {
+            title: fields.title.trim(),
+            purpose: fields.purpose.trim(),
+            outcome: fields.outcome.trim(),
+            ownerId: fields.ownerId,
+            ...projectManagerToInput(fields.manager),
+            startDate: fields.startDate === '' ? null : fields.startDate,
+            targetDate: fields.targetDate === '' ? null : fields.targetDate,
+          }).then(
             () => {
               setEditing(false);
               onEditingChange(false);
@@ -613,18 +653,14 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
           );
         }}
       >
-        <input className={styles.input} aria-label="Project title" value={title} onChange={(e) => { setTitle(e.target.value); }} />
-        <textarea className={styles.input} aria-label="Purpose" value={purpose} onChange={(e) => { setPurpose(e.target.value); }} />
-        <select className={styles.input} aria-label="Architect" value={ownerId} onChange={(e) => { setOwnerId(e.target.value); }}>
-          {members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.label}
-            </option>
-          ))}
-        </select>
-        <ProjectManagerField value={manager} members={members} onChange={setManager} selectClassName={styles.input} inputClassName={styles.input} />
-        <input className={styles.input} type="date" aria-label="Start date" value={startDate} onChange={(e) => { setStartDate(e.target.value); }} />
-        <input className={styles.input} type="date" aria-label="Target date" value={targetDate} onChange={(e) => { setTargetDate(e.target.value); }} />
+        <ProjectFields
+          idPrefix="edit-project"
+          values={fields}
+          members={members}
+          onChange={(patch) => {
+            setFields((prev) => ({ ...prev, ...patch }));
+          }}
+        />
         <div className={styles.meta}>
           <Button variant="primary" type="submit">
             Save

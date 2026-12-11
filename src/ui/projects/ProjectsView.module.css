@@ -1,48 +1,36 @@
-/* A centred data-entry column on a wide card; text areas, pickers and the button take the full row. */
+/* The start form: the fields on the left, what it covers on the right; one column on a phone. */
 .form {
-  display: grid;
-  /* The need beside the name and capability; architect, manager and both dates in one row of four; one column on a phone. */
-  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
-  align-items: start;
   margin-top: var(--space-3);
 }
 
-.form > * {
-  grid-column: 1 / -1;
+.startColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: var(--space-4);
+  align-items: start;
 }
 
-.formRow {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.form > .formRow {
-  grid-column: auto;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-}
-
-.datesRow {
+.startFooter {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+  border-top: var(--border-width) solid var(--border);
+  padding-top: var(--space-3);
 }
 
-.datesRow > .formRow {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-  flex: 1 1 10rem;
-  min-width: 0;
+/* Each button keeps its own width; they sit together at the end of the row. */
+.startActions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-inline-start: auto;
 }
 
-.form > button {
-  justify-self: start;
-}
 
 .input,
 .textarea,
@@ -191,26 +179,6 @@
   color: var(--status-danger-text, var(--text));
 }
 
-/* The need on the left, the name and capability on the right (stacked on a phone). */
-.pair {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr));
-  gap: var(--space-3);
-  align-items: start;
-}
 
-.needBox {
-  min-height: calc(var(--row-height) * 3);
-}
 
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  min-width: 0;
-}
 
-/* The two dates sit in the same row as architect and manager. */
-.datesRow {
-  display: contents;
-}

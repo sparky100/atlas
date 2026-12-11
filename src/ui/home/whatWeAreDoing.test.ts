@@ -63,6 +63,7 @@ function project(overrides: Partial<ProjectRow>): ProjectRow {
     model_id: 'm',
     title: 'p',
     purpose: '',
+    outcome: '',
     owner_id: 'u',
     project_manager_id: null,
     project_manager_name: null,

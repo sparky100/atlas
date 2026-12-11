@@ -772,6 +772,8 @@ export interface ProjectRow {
   title: string;
   /** The problem or opportunity, in plain words. */
   purpose: string;
+  /** The overall outcome the business wants, in one plain sentence: what will be better, for whom, by when. Empty until written; each decision inside holds its own specific outcome. */
+  outcome: string;
   /** The architect — accountable for delivering the project; distinct from any decision's own owner. */
   owner_id: UUID;
   /** Optional project manager who is an Atlas user; at most one of this and `project_manager_name`. */
