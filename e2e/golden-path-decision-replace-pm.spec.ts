@@ -7,7 +7,7 @@
  * own branch. The Outcome row must read "replaced by <name>".
  */
 import { randomUUID } from 'node:crypto';
-import { compactDecision, changesSurface, optionSurface } from './fixtures/decisionLayout';
+import { compactDecision, changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
@@ -37,7 +37,7 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
   await page.getByRole('button', { name: 'Add option' }).click();
   await expect(page.getByText(optionTitle).first()).toBeVisible();
 
-  await optionSurface(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   // An option leads with "Draft this option's changes", which opens the landscape on this option (it becomes the editing ref).
   await page.getByRole('link', { name: "Draft this option's changes" }).click();
@@ -85,5 +85,5 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
     await expect(changes).toContainText('Today');
     await expect(changes).toContainText('With this option');
   }
-  await expect(optionSurface(page, optionTitle)).toContainText('Retires PM, adds Hana equivalent');
+  await expect(optionCard(page, optionTitle)).toContainText('Retires PM, adds Hana equivalent');
 });

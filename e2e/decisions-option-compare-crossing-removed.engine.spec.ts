@@ -13,6 +13,7 @@
  * every other spec here.
  */
 import { randomUUID } from 'node:crypto';
+import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { getBranch, getMainBranch } from '../src/db/branches';
@@ -98,7 +99,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
   const decisionUrlMatch = /\/decisions\/([^/?]+)/.exec(page.url());
   if (!decisionUrlMatch?.[1]) throw new Error(`could not read the decision id out of ${page.url()}`);
   // The candidate has no branch until Work on this option creates one.
-  await page.locator('th', { hasText: 'Option 1' }).getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, 'Option 1').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const optionBranchIdMatch = /\/changes\/([^/?]+)/.exec(page.url());
   if (!optionBranchIdMatch?.[1]) throw new Error(`could not read the option's branch id out of ${page.url()}`);
@@ -134,8 +135,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
 
   // 5. The option's own summary line reads the re-point, off the option's
   // own deltas.
-  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
-  await expect(criteriaGridTable.locator('th', { hasText: 'Option 1' })).toContainText('Re-points 1 connection');
+  await expect(optionCard(page, 'Option 1')).toContainText('Re-points 1 connection');
 
   // 6. Expand the collapsed group (Finance's own unchanged rows), then
   // check "Also affected" shows the OT system with its owner, read off the

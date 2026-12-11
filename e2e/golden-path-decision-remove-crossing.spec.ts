@@ -18,7 +18,7 @@
  * own "Criticality"/"Hosting model" edits.
  */
 import { randomUUID } from 'node:crypto';
-import { changesSurface, optionSurface } from './fixtures/decisionLayout';
+import { changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
 
@@ -71,7 +71,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await page.getByRole('button', { name: 'Add option' }).click();
   await expect(page.getByText(optionTitle).first()).toBeVisible();
 
-  await optionSurface(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   // An option leads with "Draft this option's changes", which opens the landscape on this option (it becomes the editing ref).
   await page.getByRole('link', { name: "Draft this option's changes" }).click();
@@ -121,7 +121,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await expect(changes).toContainText('Scoped crossings');
   await expect(changes).toContainText('crossing');
   await expect(changes.getByText('Outcome', { exact: true })).toHaveCount(0);
-  await expect(optionSurface(page, optionTitle)).toContainText('re-points 1 connection');
+  await expect(optionCard(page, optionTitle)).toContainText('re-points 1 connection');
 
   await expect(page.getByRole('heading', { name: /Also affected/ })).toBeVisible();
   await expect(page.getByText('System C', { exact: true })).toBeVisible();

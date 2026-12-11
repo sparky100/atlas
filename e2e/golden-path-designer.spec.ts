@@ -18,6 +18,7 @@
  * withheld, citation and output checking) is covered by
  * `src/tools/designHandler.test.ts` and `src/contracts/designerOptions.test.ts`.
  */
+import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -157,7 +158,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await expect(grid.getByText('Configure the quoting tool for new homes').first()).toBeVisible();
   await expect(grid.getByText('Replace with a product').first()).toBeVisible();
   await expect(grid.getByText('Build ourselves')).toHaveCount(0);
-  await expect(grid.getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
+  await expect(optionCards(page).getByRole('button', { name: 'Work on this option' })).toHaveCount(2);
   await expect(grid.getByRole('link', { name: 'Configure the quoting tool for new homes' })).toHaveCount(0);
   await expect(page.getByText('Suggested by the Designer, edited by').first()).toBeVisible();
   await noOverflow(page);

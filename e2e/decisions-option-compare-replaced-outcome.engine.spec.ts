@@ -20,6 +20,7 @@
  * every other spec here.
  */
 import { randomUUID } from 'node:crypto';
+import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope } from '../src/contracts/delta';
 import { getBranch } from '../src/db/branches';
@@ -57,7 +58,7 @@ test('a decision concerning a system directly, with an option that retires it an
   const decisionUrlMatch = /\/decisions\/([^/?]+)/.exec(page.url());
   if (!decisionUrlMatch?.[1]) throw new Error(`could not read the decision id out of ${page.url()}`);
   // The candidate has no branch until Work on this option creates one.
-  await page.locator('th', { hasText: 'Option 1' }).getByRole('button', { name: 'Work on this option' }).click();
+  await optionCard(page, 'Option 1').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
   const optionBranchIdMatch = /\/changes\/([^/?]+)/.exec(page.url());
   if (!optionBranchIdMatch?.[1]) throw new Error(`could not read the option's branch id out of ${page.url()}`);
@@ -93,6 +94,5 @@ test('a decision concerning a system directly, with an option that retires it an
   await expect(outcomeRow).toContainText('unchanged'); // main's own column
   await expect(outcomeRow).toContainText('replaced by Hana equivalent'); // the option's own column
 
-  const criteriaGridTable = page.getByTestId('decision-criteria-grid').locator('table');
-  await expect(criteriaGridTable.locator('th', { hasText: 'Option 1' })).toContainText('Retires PM, adds Hana equivalent');
+  await expect(optionCard(page, 'Option 1')).toContainText('Retires PM, adds Hana equivalent');
 });

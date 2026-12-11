@@ -17,6 +17,7 @@
  * `src/tools/researchHandler.test.ts` and the cross-organisation integration
  * tests. This does NOT show the search results are good.
  */
+import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -80,8 +81,8 @@ test('research a candidate option, save a checked page, and it stays on the opti
   await expect(grid.getByText('Move quoting to a SaaS quoting tool').first()).toBeVisible();
 
   // A candidate with no change can be researched straight away.
-  await expect(grid.getByRole('button', { name: 'Work on this option' })).toHaveCount(1);
-  await grid.getByRole('button', { name: 'Research the web' }).click();
+  await expect(optionCards(page).getByRole('button', { name: 'Work on this option' })).toHaveCount(1);
+  await optionCards(page).getByRole('button', { name: 'Research the web' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('What should the Researcher search for?').fill('connection quote software for UK electricity networks');
   await dialog.getByRole('checkbox', { name: 'I approve this exact text for a public web search.' }).check();
@@ -101,11 +102,10 @@ test('research a candidate option, save a checked page, and it stays on the opti
   await page.reload();
   // Desktop columns show "Sources (1)"; mobile cards keep it under "Details and evidence".
   await expect(grid.getByText('Move quoting to a SaaS quoting tool').first()).toBeVisible();
-  if ((page.viewportSize()?.width ?? 1280) < 700) await grid.getByText('Details and evidence').click();
-  await grid.getByRole('button', { name: 'Sources (1)' }).first().click();
-  await expect(grid.getByText('QuoteCo for electricity networks').first()).toBeVisible();
-  await expect(grid.getByText('QuoteCo quotes a connection in one day.').first()).toBeVisible();
+  await optionCards(page).getByRole('button', { name: 'Sources (1)' }).first().click();
+  await expect(optionCards(page).getByText('QuoteCo for electricity networks').first()).toBeVisible();
+  await expect(optionCards(page).getByText('QuoteCo quotes a connection in one day.').first()).toBeVisible();
   // Still a candidate: researching it made no change.
-  await expect(grid.getByRole('button', { name: 'Work on this option' })).toHaveCount(1);
+  await expect(optionCards(page).getByRole('button', { name: 'Work on this option' })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
 });
