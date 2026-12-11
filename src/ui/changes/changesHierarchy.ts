@@ -127,3 +127,16 @@ export function buildChangesHierarchy(
   }
   return { projects: projectsOut, decisions: sortDecisions([...looseDecisionBlocks.values()]), standalone };
 }
+
+/**
+ * How many open changes the Changes page lists on its own (the ones in no project and no decision). The nav badge uses this, so
+ * the number on the badge is the number of rows the page shows. Changes under a project or decision are counted on those pages.
+ */
+export function countStandaloneChanges(
+  openBranches: readonly BranchRow[],
+  decisions: readonly DecisionRow[],
+  projects: readonly ProjectRow[],
+  options: readonly DecisionOptionRow[],
+): number {
+  return buildChangesHierarchy(openBranches, decisions, projects, options).standalone.length;
+}
