@@ -24,6 +24,7 @@ import { BranchRebasePanel } from '../reviews/BranchRebasePanel';
 import { supabase } from '../supabaseClient';
 import { refQueryParam } from '../../db/ref';
 import { ElementNamedText } from './ElementNamedText';
+import { DraftOptionEdits } from './DraftOptionEdits';
 import { OptionAiMark } from './OptionAiMark';
 import { getOptionApproachForBranch } from '../../db/decisionOptions';
 import { useQuery } from '@tanstack/react-query';
@@ -63,6 +64,8 @@ export interface ChangeViewProps {
   canEdit: boolean;
   /** The page title line (the change's own "why" and name), drawn in the header with the actions. */
   heading: string;
+  /** Draft with AI is on for the organisation (`ai_assistant_enabled`), so an option's change may offer "Draft the edits with AI". */
+  aiEnabled?: boolean;
   /** Where the change came from and which project it belongs to, drawn first under "about this change". */
   aboutExtras?: ReactNode;
 }
@@ -108,7 +111,7 @@ export interface ChangeViewProps {
 /** How many subjects to show in "Edits on this change" before collapsing behind "View more" — same pattern as CaptureJobListView.tsx's own PAGE_SIZE, for the identical reason: a capture-driven change can carry hundreds of edits. */
 const EDITED_SUBJECTS_PAGE_SIZE = 20;
 
-export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role, canEdit, heading, aboutExtras }: ChangeViewProps) {
+export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role, canEdit, heading, aboutExtras, aiEnabled = false }: ChangeViewProps) {
   const { userId } = useAuth();
   const { status, branch, error, updateMetadata, reload } = useChange(branchId);
   const summaryState = useChangeSummary(modelId, branch);
@@ -583,6 +586,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
                 </>
               )}
               <OptionDraftCard branch={branch} mainHeadCommitId={branch.head_commit_id} orgSlug={orgSlug} modelSlug={modelSlug} />
+              <DraftOptionEdits branch={branch} orgId={orgId} modelId={modelId} userId={userId} orgSlug={orgSlug} modelSlug={modelSlug} aiEnabled={aiEnabled} />
               <LinkButton to={editInLandscapeHref} variant={isSelected ? 'primary' : 'secondary'}>
                 {isSelected ? 'Carry on editing' : 'Open the landscape to edit'}
               </LinkButton>

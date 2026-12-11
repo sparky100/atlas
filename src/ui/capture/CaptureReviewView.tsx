@@ -54,6 +54,8 @@ export interface CaptureReviewViewProps {
   jobId: UUID;
   /** Where Finish review / Discard land the reviewer once the job leaves `parsed` — the model's review queue. */
   reviewQueueHref: string;
+  /** Set when the review was opened from a decision option's change: the edits go to that change and the picker is locked to it. */
+  intoBranchId?: UUID | null;
 }
 
 /** Classes `x` multi-select (and so the bulk bar and a group's "Select all") covers — SPEC-capture.md §10, Sprint F2b; `update` was added so a run of plain changes (e.g. dates filling blank fields) can be decided in one go — conflicts stay one at a time. */
@@ -79,16 +81,17 @@ function isTypingTarget(target: EventTarget | null): boolean {
   return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable;
 }
 
-export function CaptureReviewView({ modelId, orgId, jobId, reviewQueueHref }: CaptureReviewViewProps) {
+export function CaptureReviewView({ modelId, orgId, jobId, reviewQueueHref, intoBranchId = null }: CaptureReviewViewProps) {
   const navigate = useNavigate();
   const { userId } = useAuth();
   const { role } = useMembership(orgId, userId);
   const canReview = canRunCapture(role);
-  const queue = useCaptureReviewQueue(modelId, orgId, jobId, userId, role);
+  const queue = useCaptureReviewQueue(modelId, orgId, jobId, userId, role, intoBranchId);
   const { status, error, job, candidates, changeBranches, mainElementById, mainRelationshipById, draftElementById, targetBranchId, setTargetBranchId, retry, decide, decideMany, apply, finish, discard, searchTargetElements, notInFile } = queue;
 
   const busy = status === 'applying' || status === 'closing';
   const isChangeBrief = job?.inputKind === 'change_brief';
+  const lockedToOption = isChangeBrief && intoBranchId !== null && queue.changeBranches.some((b) => b.id === intoBranchId);
   const [retrying, setRetrying] = useState(false);
   const [appliedBranchId, setAppliedBranchId] = useState<UUID | null>(null);
   const [selectedId, setSelectedId] = useState<UUID | null>(null);
@@ -375,6 +378,11 @@ export function CaptureReviewView({ modelId, orgId, jobId, reviewQueueHref }: Ca
               </Button>
             )}
           </div>
+          {lockedToOption && (
+            <Text as="p" size="sm">
+              These edits will be added to the change for the option you chose, <strong>{changeBranches.find((b) => b.id === intoBranchId)?.title ?? 'this option'}</strong>. Nothing is added until you apply them.
+            </Text>
+          )}
           <div className={styles.targetRow}>
             <Text as="label" size="sm" tone="muted">
               Add to
@@ -383,7 +391,7 @@ export function CaptureReviewView({ modelId, orgId, jobId, reviewQueueHref }: Ca
               id="capture-review-target-branch"
               className={styles.select}
               value={targetBranchId ?? ''}
-              disabled={busy || (isChangeBrief && job.targetBranchId !== null)}
+              disabled={busy || (isChangeBrief && (job.targetBranchId !== null || lockedToOption))}
               onChange={(e) => {
                 setTargetBranchId(e.target.value || null);
               }}
