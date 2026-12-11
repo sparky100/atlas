@@ -202,7 +202,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByTestId('project-decision-outcome')).toContainText('Tenants book a repair in one call, by June 2027');
 
   // Item 3, part 2: once it is in the live model, record whether the outcome came.
-  await page.getByRole('link', { name: 'Which system supports repairs?' }).first().click();
+  await page.getByRole('link', { name: 'Open decision →' }).first().click();
   const benefit = page.getByTestId('decision-benefit');
   await expect(benefit).toContainText('Did we get the outcome?');
   await expect(benefit).toContainText('We wanted: Tenants book a repair in one call, by June 2027');
