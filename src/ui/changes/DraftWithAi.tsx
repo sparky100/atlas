@@ -35,7 +35,16 @@ interface DraftWithAiProps {
    * A decision option's change: the form opens from one button with the title and brief already written from the option,
    * and the review that follows adds the edits to this same change (`intoBranchId`) instead of making a new one.
    */
-  prefill?: { title: string; brief: string; truncated: boolean; intoBranchId: UUID; heading: string };
+  prefill?: {
+    title: string;
+    /** Writes the brief for the name the person gave (the product, or the new system). */
+    build: (name: string) => { brief: string; truncated: boolean; hint: string | null };
+    /** The question for that name, or null when the option needs none. While it is empty and the brief is untouched, Generate draft waits. */
+    nameLabel: string | null;
+    initialName: string;
+    intoBranchId: UUID;
+    heading: string;
+  };
 }
 
 export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, prefill }: DraftWithAiProps) {
@@ -48,12 +57,14 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
   const [brief, setBrief] = useState('');
   const [titleEdited, setTitleEdited] = useState(false);
   const [briefEdited, setBriefEdited] = useState(false);
+  const [name, setName] = useState('');
   const submitting = useRef(false);
   const busy = isCreatingJob(status);
   const context = elementName ? `System in scope: ${elementName}\n\n` : '';
   const limit = Math.max(0, MAX_CHANGE_BRIEF_CHARS - context.length);
   const validTitle = title.trim() !== '';
-  const missing = template && !briefEdited ? missingBriefSlots(template, values) : [];
+  const optionBrief = prefill?.build(name) ?? null;
+  const missing = template && !briefEdited ? missingBriefSlots(template, values) : prefill?.nameLabel && !briefEdited && name.trim() === '' ? [prefill.nameLabel] : [];
 
   const setOpen = (next: boolean) => {
     setOpenState(next);
@@ -97,7 +108,8 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
             setTitleEdited(false);
             setBriefEdited(false);
             setTitle(prefill.title);
-            setBrief(prefill.brief);
+            setName(prefill.initialName);
+            setBrief(prefill.build(prefill.initialName).brief);
             setOpen(true);
           }}
         >
@@ -149,7 +161,7 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           <strong>Changing:</strong> {prefill?.heading ?? elementName}
         </Text>
       )}
-      <Text as="p" size="sm" tone="muted">Describe a future change. Atlas drafts the edits for you to review before anything is saved.</Text>
+      <Text as="p" size="sm" tone="muted">{prefill ? 'These lines tell the AI what to change, in your model\'s own names. Change them if they are not right. Atlas drafts the edits for you to review before anything is saved.' : 'Describe a future change. Atlas drafts the edits for you to review before anything is saved.'}</Text>
       {template && commitId !== null && (
         <>
           <Text as="p" size="sm">
@@ -172,6 +184,21 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
             </Text>
           )}
         </>
+      )}
+      {prefill?.nameLabel && (
+        <label>
+          {prefill.nameLabel}
+          <input
+            className={styles.input}
+            value={name}
+            maxLength={100}
+            disabled={busy}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (!briefEdited) setBrief(prefill.build(event.target.value).brief);
+            }}
+          />
+        </label>
       )}
       <label>
         Change title
@@ -202,7 +229,12 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           }}
         />
       </label>
-      {prefill?.truncated === true && brief === prefill.brief && (
+      {optionBrief?.hint != null && !briefEdited && (
+        <Text as="p" tone="muted" size="sm">
+          {optionBrief.hint}
+        </Text>
+      )}
+      {optionBrief?.truncated === true && brief === optionBrief.brief && (
         <Text as="p" tone="muted" size="sm">
           The option text was longer than the brief allows, so the end was cut. Check it before you generate.
         </Text>
