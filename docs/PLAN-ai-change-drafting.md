@@ -24,3 +24,7 @@ The Changes page offers common changes as pills (`src/ui/changes/changeBriefTemp
 Atlas MCP currently exposes read-only model tools. An MCP client can use them to research a brief, then hand the brief to Atlas's Draft with AI form. The existing Changes tools can list a promoted draft Change and report its impact. Capture drafts themselves stay in Atlas's review UI.
 
 If Atlas later adds an MCP tool for submitting a brief, it should call the same Capture workflow with the caller's access and the organisation's AI setting. Return a review link and status. The user accepts edits in Atlas and applies them to a Propose draft through the same review workflow.
+
+## 2026-12-11: option briefs written as instructions
+
+"Draft the edits with AI" on a decision option's change (#866) built its brief from the option's own text. The drafting prompt returns only explicitly requested edits, so live runs finished with 0 candidates and an empty change. The brief is now written as instructions in the model's names per approach (Configure: "X supports Y"; Use: "Product supports Y"; Buy and Build: "Add a new system called N", supports, replaces when exactly one system is concerned), with the option text as background. Buy, Use and Build ask for the name first; Keep and No change show no button; the review says plainly when nothing could be drafted. Not covered: a Build on an existing platform (a module) is added by hand. Real-AI check per approach still to do (mocked runs prove wiring only).

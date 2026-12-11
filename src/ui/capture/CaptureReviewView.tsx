@@ -418,7 +418,7 @@ export function CaptureReviewView({ modelId, orgId, jobId, reviewQueueHref, into
               Nothing left to apply — every remaining candidate is rejected. Finish review closes it without creating a change.
             </Text>
           )}
-          {isChangeBrief && candidates.length === 0 && <Text as="p" size="sm">No applicable edits were found. Start a new draft with more specific system or relationship details.</Text>}
+          {isChangeBrief && candidates.length === 0 && <Text as="p" size="sm">The AI could not draft any edits from that text, and nothing has been changed. Discard this and try again, naming the system and what it supports, for example &ldquo;BillingCo supports Customer billing.&rdquo;</Text>}
           {applyDisabledReason && (
             <Text as="p" tone="muted" size="xs">
               {applyDisabledReason}
