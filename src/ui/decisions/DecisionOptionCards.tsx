@@ -1,3 +1,4 @@
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import type { OptionApproach } from '../../contracts/optionApproach';
@@ -10,6 +11,7 @@ import { Text } from '../components/Text/Text';
 import type { DecisionCriteriaOption } from './DecisionCriteriaGrid';
 import type { MakeProductOptionProps } from './MakeProductOption';
 import { OptionApproachLabel } from './OptionApproach';
+import { OptionImpactPreview } from './OptionImpactPreview';
 import { OptionSources } from './OptionSources';
 import { stripIntentPrefix } from './optionLabel';
 import type { ModelElementName } from './productInModel';
@@ -23,6 +25,7 @@ export interface DecisionOptionCard {
 
 export interface DecisionOptionCardsProps {
   cards: readonly DecisionOptionCard[];
+  modelId: UUID;
   orgSlug: string;
   modelSlug: string;
   decisionId: UUID;
@@ -48,7 +51,17 @@ export interface DecisionOptionCardsProps {
  * Research the web, Preview impact, Remove option), so they line up whatever
  * the text length. Ratings and Choose stay in How the options compare.
  */
-export function DecisionOptionCards({ cards, orgSlug, modelSlug, decisionId, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
+export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisionId, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
+  // Options whose Today / After preview is open; each opens under its own card.
+  const [previewing, setPreviewing] = useState<ReadonlySet<UUID>>(new Set());
+  const setPreview = (optionId: UUID, open: boolean) => {
+    setPreviewing((current) => {
+      const next = new Set(current);
+      if (open) next.add(optionId);
+      else next.delete(optionId);
+      return next;
+    });
+  };
   return (
     <ul className={styles.list} data-testid="option-effect-notes">
       {cards.map(({ option: o, note }) => {
@@ -56,7 +69,8 @@ export function DecisionOptionCards({ cards, orgSlug, modelSlug, decisionId, com
         const branchId = o.branchId;
         const description = o.description?.trim() ?? '';
         return (
-          <li key={o.optionId} className={styles.card} data-testid="option-effect-note" data-state={note.state}>
+          <Fragment key={o.optionId}>
+          <li className={styles.card} data-testid="option-effect-note" data-state={note.state}>
             <div className={styles.body}>
               <div className={styles.tags}>
                 <span data-testid="option-state"><Chip tone={o.state.tone}>{o.state.label}</Chip></span>
@@ -85,14 +99,20 @@ export function DecisionOptionCards({ cards, orgSlug, modelSlug, decisionId, com
               {canResearch && (
                 <Button variant="secondary" onClick={() => { onResearch(o.optionId, o.branchId, title); }}>Research the web</Button>
               )}
-              {o.branchId !== null && (
-                <Link to={`/o/${orgSlug}/m/${modelSlug}/decisions/${decisionId}/options/${o.branchId}/landscape`}><Text as="span" size="sm">Preview impact →</Text></Link>
+              {branchId !== null && (
+                <Button variant="secondary" aria-expanded={previewing.has(o.optionId)} onClick={() => { setPreview(o.optionId, !previewing.has(o.optionId)); }}>
+                  {previewing.has(o.optionId) ? 'Hide preview' : 'Preview impact'}
+                </Button>
               )}
               {o.canRemove === true && (
                 <Button variant="ghost" onClick={() => { onRemove(o.optionId); }}>Remove option</Button>
               )}
             </div>
           </li>
+          {branchId !== null && previewing.has(o.optionId) && (
+            <OptionImpactPreview modelId={modelId} branchId={branchId} base={`/o/${orgSlug}/m/${modelSlug}`} decisionId={decisionId} onClose={() => { setPreview(o.optionId, false); }} />
+          )}
+          </Fragment>
         );
       })}
     </ul>
