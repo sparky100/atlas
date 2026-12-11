@@ -32,9 +32,12 @@ export interface OptionBrief {
 
 const MAX_NAMES = 3;
 
-/** The approaches that have model edits to draft. Keep and No change change nothing in the model, so there is nothing to ask the AI for. */
+/**
+ * Whether there may be model edits to draft. Keep and No change change nothing in the model, so there is nothing to ask the AI for.
+ * An option whose kind is not decided yet (an option a person added by name) may still be drafted: the person writes the instruction.
+ */
 export function optionHasDraftableEdits(approach: OptionApproach | null): boolean {
-  return approach === 'use' || approach === 'configure' || approach === 'buy' || approach === 'build';
+  return approach !== 'keep' && approach !== 'no_change';
 }
 
 /** The question for the name the AI needs, or null when the approach needs none. */
@@ -79,6 +82,7 @@ export function buildOptionBrief(input: OptionBriefInput, limit: number = MAX_CH
       }
       break;
     default:
+      hint = 'Say which system should support which capability, or which new system to add, for example "Billing Platform supports Customer billing."';
       break;
   }
 
