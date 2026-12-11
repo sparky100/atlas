@@ -390,7 +390,7 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
         </div>
       )}
       {earlier.length > 0 && (
-        <details className={styles.fold} data-testid="earlier-suggestions">
+        <details className={styles.fold} data-testid="earlier-suggestions" open={earlier.some((c) => c.included)}>
           <summary>Earlier suggestions ({earlier.length})</summary>
           <ul className={styles.cards} aria-label="Earlier suggested options">
             {earlier.map(renderCard)}

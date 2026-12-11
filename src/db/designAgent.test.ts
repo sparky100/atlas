@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AskEvent } from '../tools/askLoop';
-import { citationIds, citationsToNames, DesignerError, interpretDesignerReply, parseDesignerLine, runDesigner } from './designAgent';
+import { citationIds, citationsToNames, collapseRepeatedNames, DesignerError, interpretDesignerReply, parseDesignerLine, runDesigner } from './designAgent';
 
 describe('interpretDesignerReply', () => {
   const design = { options: [{ title: 'Configure', summary: 'Use it as is.', toWeigh: 'Fit.' }, { title: 'Replace', summary: 'Buy one.' }], gaps: ['No owner recorded'], stayNote: 'Slow.', problems: [] };
@@ -161,5 +161,20 @@ describe('citations become names, never ids', () => {
     });
     expect(draft.options[0]?.webRefs).toEqual([ref]);
     expect(draft.usage.webSearches).toBe(2);
+  });
+});
+
+describe('doubled names', () => {
+  const A = '11111111-1111-1111-1111-111111111111';
+  it('does not print a name twice when the Designer wrote it before the citation', () => {
+    expect(citationsToNames(`Keep the Wayleave Register [[element:${A}]] as the system.`, { [A]: 'Wayleave Register' })).toBe('Keep the Wayleave Register as the system.');
+    expect(citationsToNames(`Keep the Wayleave Register ([[element:${A}]]).`, { [A]: 'Wayleave Register' })).toBe('Keep the Wayleave Register ().');
+  });
+  it('still prints the name when it was not written before the citation', () => {
+    expect(citationsToNames(`Keep [[element:${A}]] as the system.`, { [A]: 'Wayleave Register' })).toBe('Keep Wayleave Register as the system.');
+  });
+  it('collapses a name saved twice by an earlier version', () => {
+    expect(collapseRepeatedNames('Keep the Wayleave Register Wayleave Register as the system behind Land, Wayleaves & Consents Land, Wayleaves & Consents.')).toBe('Keep the Wayleave Register as the system behind Land, Wayleaves & Consents.');
+    expect(collapseRepeatedNames('Buy a product to replace the Access database.')).toBe('Buy a product to replace the Access database.');
   });
 });

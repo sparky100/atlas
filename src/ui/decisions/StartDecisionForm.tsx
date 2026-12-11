@@ -16,7 +16,7 @@ import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggest
 import { OutcomeField } from './OutcomeField';
 import { StartingPointCards } from './StartingPointCards';
 import { designerBriefText } from './designerRequest';
-import { withoutCoveredStartingPoints } from './optionSuggestions';
+import { sameIdeaAsExisting, withoutCoveredStartingPoints } from './optionSuggestions';
 import { startDecision } from './startDecision';
 import { useDecisionFormDraft } from './useDecisionFormDraft';
 import { useStartingPointsFor } from './useStartingPointsFor';
@@ -87,9 +87,17 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
   // The no-AI starting points for what the form says this is about, whether or not the Designer is available. Ticked ones are saved as ordinary options when the decision starts.
   const startingPoints = useStartingPointsFor(main?.head_commit_id ?? null, links.map((l) => l.elementId));
   const [pickedStarting, setPickedStarting] = useState<ReadonlySet<string>>(new Set());
-  const shownStarting = withoutCoveredStartingPoints(startingPoints ?? [], suggested.shown ?? []);
-  const chosenStarting = shownStarting.filter((p) => pickedStarting.has(p.title));
-  const optionCount = suggested.options.length + chosenStarting.length;
+  // A starting point the person ticked is theirs: it stays, and is saved, whatever the Designer drafts afterwards.
+  // Only the ones they have not ticked give way to the Designer's better-informed version, and the page says so.
+  const allStarting = startingPoints ?? [];
+  const coveredByDesigner = withoutCoveredStartingPoints(allStarting, suggested.shown ?? []);
+  const shownStarting = allStarting.filter((p) => pickedStarting.has(p.title) || coveredByDesigner.includes(p));
+  const replacedStarting = allStarting.filter((p) => !shownStarting.includes(p));
+  const chosenStarting = allStarting.filter((p) => pickedStarting.has(p.title));
+  // A Designer suggestion that repeats one the person ticked is shown as "Already an option" and not added twice.
+  const tickedAsOptions = chosenStarting.map((p) => ({ title: p.title, approach: p.approach }));
+  const designerOptions = suggested.options.filter((o) => !sameIdeaAsExisting({ title: o.title, approach: o.approach ?? null }, tickedAsOptions));
+  const optionCount = designerOptions.length + chosenStarting.length;
 
   // Inside a project the decision is about the project's scope; only a standalone decision looks for capabilities in the words.
   const found = useProblemCapabilities(main?.head_commit_id ?? null, modelId, prefill.projectId === undefined ? statement : '');
@@ -114,7 +122,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
       ...(aiDraft !== null ? { aiDraft: { agent: 'designer' as const, draftedAt: aiDraft.draftedAt, edited: aiDraft.edited } } : {}),
       links: links.map((l) => ({ linkedType: 'element' as const, linkedId: l.elementId })),
       startingPoints: chosenStarting,
-      designerOptions: suggested.options,
+      designerOptions,
     })
       .then(({ decision }) => {
         draft.clear();
@@ -253,6 +261,13 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           }}
         />
       )}
+      {replacedStarting.length > 0 && (
+        <div role="status" data-testid="starting-points-replaced">
+          <Text as="p" size="sm" tone="muted">
+            Replaced by the Designer&#39;s version: {replacedStarting.map((p) => p.title).join(', ')}. The Designer&#39;s options use more of what Atlas holds. Anything you added stays.
+          </Text>
+        </div>
+      )}
       {!designerAvailable && designerUnavailable !== null && (
         <div data-testid="designer-unavailable">
           <Text as="p" tone="muted" size="sm">
@@ -261,7 +276,7 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         </div>
       )}
       {designerAvailable && designerElementId !== undefined && (
-        <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={designerElementId} brief={designerBriefText(statement, outcome, title)} scope={draftScope} onChange={setSuggested} />
+        <DesignerSuggestions orgId={orgId} userId={userId} modelId={modelId} elementId={designerElementId} brief={designerBriefText(statement, outcome, title)} scope={draftScope} existing={tickedAsOptions} onChange={setSuggested} />
       )}
       {designerAvailable && designerElementId === undefined && (
         <div data-testid="designer-needs-link">

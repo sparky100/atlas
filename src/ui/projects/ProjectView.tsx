@@ -490,7 +490,7 @@ function ProjectDecision({ decision, options, changes, modelId, projectId, mainH
   return <article className={styles.decisionCard}>
     <div className={styles.decisionTop}>
       <div>
-        <Text as="h3" size="md"><Link to={decisionHref}>{decision.title}</Link></Text>
+        <Text as="h3" size="md">{decision.title}</Text>
         <div className={styles.meta}>
           <Chip tone={decisionStatusTone(decision.status)}>{decision.status === 'proposed' ? 'Exploring options' : decision.status === 'accepted' ? 'Option chosen' : decisionStatusLabel(decision.status)}</Chip>
           {overdue && <Chip tone="warn">Overdue — needed by {decision.needed_by}</Chip>}

@@ -45,12 +45,29 @@ interface DesignerBody {
 
 const CITATION = /\[\[element:([0-9a-f-]{36})\]\]/g;
 
-/** Pure: the Designer cites elements as [[element:<id>]]. A person editing the text must see the name, never the id. */
+/**
+ * Pure: the Designer cites elements as [[element:<id>]]. A person editing the text must see the name, never the id.
+ * The Designer often writes the name and then cites it ("Wayleave Register [[element:id]]"); the citation then
+ * stands for the name already written, so it is dropped rather than printing the name twice.
+ */
 export function citationsToNames(text: string, names: Record<string, string>): string {
-  return text.replace(CITATION, (_m, id: string) => {
+  const dropped = { any: false };
+  const out = text.replace(CITATION, (_m, id: string, offset: number, whole: string) => {
     const name = names[id];
-    return typeof name === 'string' && name !== '' ? name : 'an element in the model';
+    if (typeof name !== 'string' || name === '') return 'an element in the model';
+    const before = whole.slice(0, offset).replace(/[\s("'\u2018\u201c]+$/, '');
+    if (before.toLowerCase().endsWith(name.toLowerCase())) {
+      dropped.any = true;
+      return '';
+    }
+    return name;
   });
+  return dropped.any ? out.replace(/ {2,}/g, ' ').replace(/ +([.,;:!?])/g, '$1') : out;
+}
+
+/** Pure: collapses a name written twice in a row ("Wayleave Register Wayleave Register"), as left in options saved before the citation fix. */
+export function collapseRepeatedNames(text: string): string {
+  return text.replace(/(?<![\w])([A-Z][^.;:()]{2,80}?)\s+\1(?![\w])/g, '$1');
 }
 
 /** Pure: the element ids a saved text still cites as [[element:<id>]] (options saved before names were substituted). */
@@ -77,7 +94,7 @@ export function interpretDesignerReply(body: unknown): DesignerDraft {
     const citedNames = (r.result.citations ?? []).map((id) => names[id]).filter((n): n is string => typeof n === 'string' && n !== '');
     const count = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) && n >= 0 ? Math.round(n) : 0);
     const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string').map((x) => citationsToNames(x, names)) : []);
-    const plain = (v: string) => citationsToNames(v, names);
+    const plain = (v: string) => collapseRepeatedNames(citationsToNames(v, names));
     const refs = (v: unknown): CatalogueCitation[] => {
       if (!Array.isArray(v)) return [];
       const out: CatalogueCitation[] = [];
