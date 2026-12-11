@@ -196,7 +196,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
                     }}
                   />{' '}
                   <Text as="span" size="sm">
-                    Start as a proposal (an owner or architect accepts it later)
+                    Start as a proposal (not work in hand until accepted)
                   </Text>
                 </label>
               )}
