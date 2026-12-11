@@ -17,6 +17,8 @@ export interface ProjectDiagramProps {
    */
   variant?: 'project' | 'decision';
   includeOthers?: boolean;
+  /** What is being previewed, for the "not drawn" note. */
+  scopeNoun?: 'project' | 'option';
 }
 
 function classes(...names: (string | false | undefined)[]): string {
@@ -44,7 +46,7 @@ function NodeBox({ node, href, onOpen, inScope, problem }: { node: DiagramNode; 
         onOpen(href);
       }}
     >
-      <rect className={classes(styles.node, styles[node.kind], node.mark === 'new' && styles.markNew, node.mark === 'ends' && styles.markEnds, inScope && styles.inScope)} x={node.x} y={node.y} width={node.width} height={node.height} rx={6} />
+      <rect className={classes(styles.node, styles[node.kind], node.mark === 'new' && styles.markNew, (node.mark === 'ends' || node.retiring) && styles.markEnds, inScope && styles.inScope)} x={node.x} y={node.y} width={node.width} height={node.height} rx={6} />
       <title>{label}</title>
       {node.lines.map((line, i) => (
         <text key={line} className={styles.nodeName} x={node.x + 10} y={node.y + 22 + i * 16}>
@@ -56,6 +58,11 @@ function NodeBox({ node, href, onOpen, inScope, problem }: { node: DiagramNode; 
           {node.caption}
         </text>
       )}
+      {node.details.map((line, i) => (
+        <text key={line} className={styles.nodeCaption} x={node.x + 10} y={node.y + 22 + node.lines.length * 16 + (node.caption ? 14 : 0) + i * 14}>
+          {line}
+        </text>
+      ))}
     </a>
   );
 }
@@ -68,7 +75,7 @@ function NodeBox({ node, href, onOpen, inScope, problem }: { node: DiagramNode; 
  * a dashed line, never colour alone. Wide diagrams scroll sideways inside
  * their own box; the lists beside it carry the same facts for a small screen.
  */
-export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds, base, variant = 'project', includeOthers = false }: ProjectDiagramProps) {
+export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds, base, variant = 'project', includeOthers = false, scopeNoun = 'project' }: ProjectDiagramProps) {
   const navigate = useNavigate();
   const { inProject, alsoSupports } = splitBySystemScope(fullColumn.systems, scopeSystemIds);
   const decision = variant === 'decision';
@@ -88,6 +95,16 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
       <figcaption className={styles.caption}>{column.title}</figcaption>
       <div className={styles.scroll}>
         <svg className={styles.svg} viewBox={['-4', '-4', String(layout.width + 8), String(layout.height + 8)].join(' ')} role="group" aria-label={`${column.title}: ${capability.name}, its supporting systems and their connections`} style={{ minWidth: Math.min(layout.width, 720) }}>
+          <defs>
+            <marker id="replaces-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+              <path d="M0 0 L8 4 L0 8 z" className={styles.replaceArrowHead} />
+            </marker>
+          </defs>
+          {layout.replaceEdges.map((r) => (
+            <path key={r.key} className={styles.replaceEdge} d={['M', r.x1, r.y1, 'H', r.spineX, 'V', r.y2, 'H', r.x2].join(' ')} markerEnd="url(#replaces-arrow)">
+              <title>{r.title}</title>
+            </path>
+          ))}
           {layout.edges.map((e) => (
             <path key={e.key} className={classes(styles.edge, e.mark === 'ends' && styles.edgeEnds, e.mark === 'new' && styles.edgeNew)} d={curve(e.x1, e.y1, e.x2, e.y2)} />
           ))}
@@ -95,7 +112,7 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
             (e) =>
               e.label !== null && (
                 <text key={`${e.key}:label`} className={styles.edgeLabel} x={e.labelX} y={e.labelY - 3} textAnchor="start">
-                  {shortLabel(e.mark === 'same' ? e.label : `${e.label} (${e.mark === 'new' ? 'new' : 'ends'})`)}
+                  {shortLabel(e.mark === 'same' ? e.label : `${e.label} (${e.moved === true ? 'moved' : e.mark === 'new' ? 'new' : 'ends'})`)}
                 </text>
               ),
           )}
@@ -108,7 +125,7 @@ export function ProjectDiagram({ capability, column: fullColumn, scopeSystemIds,
       {!decision && inProject.length === 0 && <p className={styles.hint}>No system is named in this project yet, so none is drawn.</p>}
       {!decision && alsoSupports.length > 0 && (
         <p className={styles.hint} data-testid="diagram-also-supports">
-          Not drawn, because this project does not name {alsoSupports.length === 1 ? 'it' : 'them'}: {alsoSupports.map((s) => s.name).join(', ')} also {alsoSupports.length === 1 ? 'supports' : 'support'} this capability.
+          Not drawn: {alsoSupports.map((s) => s.name).join(', ')} also {alsoSupports.length === 1 ? 'supports' : 'support'} {capability.name}, but this {scopeNoun} does not change {alsoSupports.length === 1 ? 'it' : 'them'}.
         </p>
       )}
       {decision && wanted.length > drawn.length && (

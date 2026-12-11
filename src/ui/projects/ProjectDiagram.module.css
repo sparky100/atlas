@@ -113,3 +113,13 @@ a:focus-visible .node {
   text-decoration: underline;
   cursor: pointer;
 }
+
+.replaceEdge {
+  fill: none;
+  stroke: var(--diff-removed);
+  stroke-width: 1.75;
+}
+
+.replaceArrowHead {
+  fill: var(--diff-removed);
+}

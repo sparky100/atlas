@@ -43,6 +43,11 @@ function markLabel(mark: BeforeAfterMark): string | null {
   return mark === 'new' ? 'New' : mark === 'ends' ? 'Ends' : null;
 }
 
+/** What the reader calls the thing being previewed: a project, or an option/change. */
+function whatItIs(scopeLabel: 'project' | 'draft'): string {
+  return scopeLabel === 'project' ? 'project' : 'option';
+}
+
 function SystemList({ systems, base }: { systems: readonly BeforeAfterSystem[]; base: string }) {
   return (
     <ul className={styles.systems}>
@@ -57,6 +62,16 @@ function SystemList({ systems, base }: { systems: readonly BeforeAfterSystem[]; 
               </Text>
             </Link>
           </span>
+          {system.replaces !== undefined && (
+            <Text as="p" size="xs" tone="muted">
+              {system.replaces}
+            </Text>
+          )}
+          {system.retiring !== undefined && (
+            <Text as="p" size="xs">
+              <Chip tone="warn">{system.retiring}</Chip>
+            </Text>
+          )}
           {system.connections.length === 0 ? (
             <Text as="p" size="xs" tone="muted">
               No connected apps or integrations recorded.
@@ -69,7 +84,7 @@ function SystemList({ systems, base }: { systems: readonly BeforeAfterSystem[]; 
                     {c.label} <Link to={`${base}/e/${c.appId}`}>{c.appName}</Link>
                     {c.isExternal ? ' (external)' : ''}
                   </Text>{' '}
-                  {markLabel(c.mark) !== null && <Chip tone={c.mark === 'new' ? 'ok' : 'warn'}>{markLabel(c.mark)}</Chip>}
+                  {c.movedFrom !== undefined ? <Chip tone="info">Moved from {c.movedFrom}</Chip> : markLabel(c.mark) !== null && <Chip tone={c.mark === 'new' ? 'ok' : 'warn'}>{markLabel(c.mark)}</Chip>}
                 </li>
               ))}
             </ul>
@@ -80,7 +95,7 @@ function SystemList({ systems, base }: { systems: readonly BeforeAfterSystem[]; 
   );
 }
 
-function Column({ column, base, scopeSystemIds, scopeLabel }: { column: BeforeAfterColumn; base: string; scopeSystemIds: ReadonlySet<UUID>; scopeLabel: 'project' | 'draft' }) {
+function Column({ column, base, scopeSystemIds, scopeLabel, capabilityName }: { column: BeforeAfterColumn; base: string; scopeSystemIds: ReadonlySet<UUID>; scopeLabel: 'project' | 'draft'; capabilityName: string }) {
   const { inProject, alsoSupports } = splitBySystemScope(column.systems, scopeSystemIds);
   return (
     <div className={styles.column}>
@@ -94,7 +109,7 @@ function Column({ column, base, scopeSystemIds, scopeLabel }: { column: BeforeAf
       )}
       {column.systems.length > 0 && inProject.length === 0 && (
         <Text as="p" size="sm" tone="muted">
-          No system affected by this {scopeLabel} is shown here.
+          No system changed by this {whatItIs(scopeLabel)} is shown here.
         </Text>
       )}
       {inProject.length > 0 && <SystemList systems={inProject} base={base} />}
@@ -102,9 +117,12 @@ function Column({ column, base, scopeSystemIds, scopeLabel }: { column: BeforeAf
         <details className={styles.also} data-testid="also-supports">
           <summary>
             <Text as="span" size="sm" tone="muted">
-              Also supports this capability, outside this {scopeLabel} ({alsoSupports.length})
+              Other systems that also support {capabilityName} ({alsoSupports.length})
             </Text>
           </summary>
+          <Text as="p" size="xs" tone="muted">
+            This {whatItIs(scopeLabel)} does not change {alsoSupports.length === 1 ? 'it' : 'them'}.
+          </Text>
           <SystemList systems={alsoSupports} base={base} />
         </details>
       )}
@@ -175,16 +193,16 @@ export function ProjectBeforeAfter({ modelId, comparisonId, mainHeadCommitId, ch
           </Text>
           {view === 'list' ? (
             <div className={styles.columns}>
-              <Column column={capability.today} base={base} scopeSystemIds={scopeSystemIds} scopeLabel={scopeLabel} />
+              <Column column={capability.today} base={base} scopeSystemIds={scopeSystemIds} scopeLabel={scopeLabel} capabilityName={capability.name} />
               {capability.after.map((column) => (
-                <Column key={column.changeId} column={column} base={base} scopeSystemIds={scopeSystemIds} scopeLabel={scopeLabel} />
+                <Column key={column.changeId} column={column} base={base} scopeSystemIds={scopeSystemIds} scopeLabel={scopeLabel} capabilityName={capability.name} />
               ))}
             </div>
           ) : (
             <div className={styles.diagrams}>
-              <ProjectDiagram capability={capability} column={capability.today} scopeSystemIds={scopeSystemIds} base={base} />
+              <ProjectDiagram capability={capability} column={capability.today} scopeSystemIds={scopeSystemIds} base={base} scopeNoun={scopeLabel === 'project' ? 'project' : 'option'} />
               {capability.after.map((column) => (
-                <ProjectDiagram key={column.changeId} capability={capability} column={column} scopeSystemIds={scopeSystemIds} base={base} />
+                <ProjectDiagram key={column.changeId} capability={capability} column={column} scopeSystemIds={scopeSystemIds} base={base} scopeNoun={scopeLabel === 'project' ? 'project' : 'option'} />
               ))}
             </div>
           )}

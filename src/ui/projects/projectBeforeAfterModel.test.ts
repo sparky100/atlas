@@ -70,6 +70,62 @@ describe('buildProjectBeforeAfter', () => {
   });
 });
 
+describe('replacement, retirement and moved connections', () => {
+  const elements = [...base.elements, ['new', 'system', 'New Billing']] as [string, ElementType, string][];
+  const withEnd = (end: string): Head => {
+    const h = head({
+      elements,
+      edges: [
+        ['s1', 'supports', 'old', 'cap'],
+        ['s2', 'supports', 'new', 'cap'],
+        ['f2', 'flows_to', 'new', 'crm', { description: 'sends invoices' }],
+        ['r1', 'replaces', 'new', 'old'],
+      ],
+    });
+    const oldRow = h.elements.get('old');
+    if (oldRow) oldRow.attributes = { plannedEnd: end };
+    return h;
+  };
+
+  it('says a system stays today but is replaced by another on a date, and that the other replaces it', () => {
+    const [capability] = buildProjectBeforeAfter(head(base), [{ id: 'chg', title: 'Buy', head: withEnd('2028-03-28') }], [{ id: 'cap', name: 'Billing' }], NOW);
+    const systems = capability?.after[0]?.systems ?? [];
+    const old = systems.find((s) => s.id === 'old');
+    const added = systems.find((s) => s.id === 'new');
+    expect(old?.mark).toBe('same');
+    expect(old?.retiring).toBe('Replaced by New Billing on 28 March 2028');
+    expect(old?.replacedById).toBe('new');
+    expect(added?.replaces).toBe('Replaces Old Billing');
+  });
+
+  it('pairs a connection that ends on one system and starts on another as a move, and does not also list it as ending', () => {
+    const [capability] = buildProjectBeforeAfter(
+      head(base),
+      [{ id: 'chg', title: 'Buy', head: head({ elements, edges: [['s1', 'supports', 'old', 'cap'], ['s2', 'supports', 'new', 'cap'], ['f2', 'flows_to', 'new', 'crm', { description: 'sends invoices' }]] }) }],
+      [{ id: 'cap', name: 'Billing' }],
+      NOW,
+    );
+    const systems = capability?.after[0]?.systems ?? [];
+    expect(systems.find((s) => s.id === 'new')?.connections[0]?.movedFrom).toBe('Old Billing');
+    expect(systems.find((s) => s.id === 'old')?.connections).toEqual([]);
+  });
+
+  it('says only "Retiring <date>" when the option sets an end date and names no replacement, and nothing when the date was already there', () => {
+    const noLink = head({ elements: base.elements, edges: base.edges });
+    const row = noLink.elements.get('old');
+    if (row) row.attributes = { plannedEnd: '2028-03-28' };
+    const [capability] = buildProjectBeforeAfter(head(base), [{ id: 'chg', title: 'Date', head: noLink }], [{ id: 'cap', name: 'Billing' }], NOW);
+    expect(capability?.after[0]?.systems[0]?.retiring).toBe('Retiring 28 March 2028');
+    const [again] = buildProjectBeforeAfter(noLink, [{ id: 'chg', title: 'Nothing', head: noLink }], [{ id: 'cap', name: 'Billing' }], NOW);
+    expect(again?.after[0]?.systems[0]?.retiring).toBeUndefined();
+  });
+
+  it('keeps a retiring system in the project group, not among "other systems"', () => {
+    const { inProject } = splitBySystemScope([{ id: 'a', name: 'a', mark: 'same', retiring: 'Retiring 28 March 2028', connections: [] }], new Set());
+    expect(inProject).toHaveLength(1);
+  });
+});
+
 describe('splitBySystemScope', () => {
   const sys = (id: string, mark: 'same' | 'new' | 'ends' = 'same') => ({ id, name: id, mark, connections: [] });
   it('keeps scope systems and changed systems in the project, and sets other supporters apart', () => {
