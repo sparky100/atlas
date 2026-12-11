@@ -14,7 +14,7 @@
  * Same "needs a real Supabase" limitation as every other spec here.
  */
 import { randomUUID } from 'node:crypto';
-import { optionCard } from './fixtures/decisionLayout';
+import { optionCard, chooseButton } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { getBranch, getMainBranch } from '../src/db/branches';
@@ -144,8 +144,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   // 5. Choose option B — the criteria grid's own merged option header now
   // carries the "Choose" action (F6.3 folded the old separate Options list
   // into these headers).
-  const optionBHeader = page.locator('th', { hasText: 'Option 2' });
-  await optionBHeader.getByRole('button', { name: 'Choose' }).click();
+    await (await chooseButton(page, 'Option 2')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Option B is the only one that actually adds the replacement capacity.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
 

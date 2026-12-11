@@ -11,7 +11,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
-import { optionSurface, ratingControl } from './fixtures/decisionLayout';
+import { optionSurface, ratingControl, chooseButton, ratedCount, optionAction } from './fixtures/decisionLayout';
 
 test('rate decision options on judgement criteria, leave some unrated, choose one with a rationale; ratings stay recorded and read-only afterwards', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'ratings');
@@ -60,8 +60,8 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
   await rateCell('Delivery risk', 'Option 1', 'Medium', 'Some integration risk.');
   await rateCell('Timing', 'Option 2', 'After end date', 'Vendor cannot commit to a date.');
 
-  await expect(optionAHeader).toContainText('2/6');
-  await expect(optionBHeader).toContainText('1/6');
+  await expect(await ratedCount(page, 'Option 1')).toContainText('2/6');
+  await expect(await ratedCount(page, 'Option 2')).toContainText('1/6');
   const effortControl = await ratingControl(page, 'Option 1', 'Effort');
   const costControl = await ratingControl(page, 'Option 1', 'Cost');
   const timingControl = await ratingControl(page, 'Option 2', 'Timing');
@@ -83,7 +83,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
   // Choose option 1 — unrated criteria did not block it. The "Choose"
   // action now lives in the criteria grid's own merged header (F6.3 folded
   // the old separate Options list into these headers).
-  await optionAHeader.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Option 1')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Option 1 is cheaper and ready sooner.');
   await page.getByPlaceholder(/the vendor price rises/).fill('The vendor price rises or support is extended.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
@@ -103,7 +103,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
 
   // The ratings recorded before choosing are still shown afterwards...
   await expect(costControl).toContainText('Low');
-  await expect(optionAHeader).toContainText('2/6');
+  await expect(await ratedCount(page, 'Option 1')).toContainText('2/6');
 
   // ...and are now read-only: the cell is no longer a live tap target.
   await expect(costControl).toBeDisabled();
@@ -128,7 +128,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
   // "Start delivery" makes the chosen option's change, enters the change
   // workspace and selects it as the session's editing ref, the exact same
   // editing-ref mechanism the change page itself offers.
-  await optionAHeader.getByRole('button', { name: 'Start delivery' }).click();
+  await (await optionAction(page, 'Option 1', 'Start delivery')).click();
   await expect(page).toHaveURL(/\/changes\//);
   await expect(page.getByRole('button', { name: 'Editing in this change' })).toBeVisible();
 });

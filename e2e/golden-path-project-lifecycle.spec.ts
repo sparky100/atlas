@@ -4,7 +4,7 @@
  * it → two options → rate → choose → the chosen change is in the project
  * → design it, submit, approve, merge → close the project.
  */
-import { compactDecision, optionSurface, ratingControl } from './fixtures/decisionLayout';
+import { compactDecision, optionSurface, ratingControl, chooseButton, optionAction } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -103,7 +103,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
     await expect(page.getByText(title).first()).toBeVisible();
   }
   if (compactDecision(page)) {
-    await expect(page.getByTestId('decision-option-card')).toHaveCount(2);
+    await expect(page.getByTestId('decision-option-card')).toHaveCount(3); // Stay as we are, then the two options
     expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
   }
   await (await ratingControl(page, 'Build Repairs Hub', 'Cost')).click();
@@ -112,7 +112,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await editor.getByRole('button', { name: 'Save rating' }).click();
   await expect(editor).toHaveCount(0);
   const hubHeader = optionSurface(page, 'Build Repairs Hub');
-  await hubHeader.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Build Repairs Hub')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('A dedicated hub is cheaper to run.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
   await expect(page.getByText('accepted', { exact: true }).first()).toBeVisible();
@@ -131,7 +131,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByTestId('chosen-option-state')).toHaveText('Chosen · delivery not started');
 
   // 4. Start delivery on the chosen option: its change is made now, and the system added in it.
-  await optionSurface(page, 'Build Repairs Hub').getByRole('button', { name: 'Start delivery' }).click();
+  await (await optionAction(page, 'Build Repairs Hub', 'Start delivery')).click();
   await expect(page).toHaveURL(/\/changes\//);
   await expect(page.getByRole('button', { name: 'Editing in this change' })).toBeVisible();
   await expect(page.getByRole('link', { name: PROJECT_TITLE }).first()).toBeVisible();

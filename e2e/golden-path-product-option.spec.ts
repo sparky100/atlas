@@ -13,7 +13,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { addContainerFromHome, addSystemFromHome, goToModelHome, seedStarterCapabilityMap, signUpCreateOrgAndModel } from './fixtures/goldenPath';
-import { optionSurface, optionCard, optionCards } from './fixtures/decisionLayout';
+import { optionSurface, optionCard, optionCards, chooseButton } from './fixtures/decisionLayout';
 import { randomUUID } from 'node:crypto';
 import { createServiceRoleClient } from '../src/db/client';
 import { loadEnv } from '../src/db/env';
@@ -106,7 +106,7 @@ test('choosing Buy starts a product decision with the need, outcome and products
   await page.getByRole('button', { name: 'Add option' }).click();
   const buy = optionSurface(page, 'Buy a quoting product');
   await expect(buy).toBeVisible();
-  await buy.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Buy a quoting product')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('A product is quicker than building one.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
   await expect(page.getByText('accepted', { exact: true }).first()).toBeVisible();

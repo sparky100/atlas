@@ -7,7 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
-import { optionSurface } from './fixtures/decisionLayout';
+import { chooseButton, optionAction } from './fixtures/decisionLayout';
 
 test('an option\'s change offers Draft the edits with AI, filled in from the option, and sends the review back to that change', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'option-draft-edits');
@@ -26,14 +26,13 @@ test('an option\'s change offers Draft the edits with AI, filled in from the opt
     await expect(page.getByText(title).first()).toBeVisible();
   }
 
-  const chosen = optionSurface(page, 'Buy a billing product');
-  await chosen.getByRole('button', { name: 'Choose' }).click();
+  await (await chooseButton(page, 'Buy a billing product')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Faster to start.');
   await page.getByPlaceholder(/the vendor price rises/).fill('The price rises.');
   await page.getByRole('button', { name: 'Confirm choice' }).click();
   await expect(page.getByText('accepted', { exact: true })).toBeVisible();
 
-  await chosen.getByRole('button', { name: 'Start delivery' }).click();
+  await (await optionAction(page, 'Buy a billing product', 'Start delivery')).click();
   await expect(page).toHaveURL(/\/changes\//);
   const changeId = page.url().split('/changes/')[1]?.split(/[?#]/)[0] ?? '';
   expect(changeId).not.toBe('');
