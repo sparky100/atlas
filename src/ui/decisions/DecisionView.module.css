@@ -16,9 +16,14 @@
 
 .linkRow {
   composes: card from '../styles/layout.module.css';
-  flex-direction: row;
-  align-items: center;
   gap: var(--space-2);
+}
+
+/* Doubled selector: the composed .card sets flex-direction: column and can load after this file, which put the icon above the name on a phone. Icon and name share one line. */
+.linkRow.linkRow {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
 }
 
 /* One option's effect: a card in the grid, text on top, the single action beneath at its own width. */
