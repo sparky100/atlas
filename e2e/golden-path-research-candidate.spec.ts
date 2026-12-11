@@ -17,6 +17,7 @@
  * `src/tools/researchHandler.test.ts` and the cross-organisation integration
  * tests. This does NOT show the search results are good.
  */
+import { addOwnOption } from './fixtures/addOption';
 import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
@@ -73,9 +74,7 @@ test('research a candidate option, save a checked page, and it stays on the opti
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'Keep, link or retire Quote Tool?' })).toBeVisible();
 
-  await page.getByRole('radio', { name: 'Buy a product', exact: true }).check();
-  await page.getByLabel('Add your own option').fill('Move quoting to a SaaS quoting tool');
-  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
+  await addOwnOption(page, 'Move quoting to a SaaS quoting tool', 'buy');
   const grid = page.getByTestId('decision-criteria-grid');
   await expect(grid.getByText('Move quoting to a SaaS quoting tool').first()).toBeVisible();
 

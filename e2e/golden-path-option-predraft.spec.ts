@@ -5,6 +5,7 @@
  * and is offered "Retire Quote Tool and replace it with a new system", which opens
  * the Retire panel on that change (with its "Replaced by…" choice) and saves nothing.
  */
+import { addOwnOption } from './fixtures/addOption';
 import { expect, test, type Page } from '@playwright/test';
 import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
@@ -22,10 +23,7 @@ async function startDecisionOnQuoteTool(page: Page, handle: string) {
 
 async function openOptionDraft(page: Page, title: string, kind: 'Keep and tidy up' | 'Buy a product' | 'Build ourselves') {
   // The starter actions follow the stored approach, never the title.
-  await page.getByRole('radio', { name: kind, exact: true }).check();
-  await page.getByLabel('Add your own option').fill(title);
-  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
-  await expect(page.getByText(title).first()).toBeVisible();
+  await addOwnOption(page, title, { 'Keep and tidy up': 'keep', 'Buy a product': 'buy', 'Build ourselves': 'build' }[kind] as 'keep' | 'buy' | 'build');
   // A candidate has no branch until Work on this option creates one.
   await page.getByRole('button', { name: 'Work on this option' }).first().click();
   await expect(page).toHaveURL(/\/changes\//);
