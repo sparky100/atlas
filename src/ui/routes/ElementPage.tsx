@@ -73,7 +73,7 @@ import { interfaceTypeLabelOf, isIntegrationInterface, isIntegrationPlatform, is
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { useValueStreamImpact } from '../valueStreams/useValueStreamImpact';
 import { CompletenessChip } from '../gaps/CompletenessChip';
-import { bandAction, bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, supportEndedItems } from '../elements/capabilityProblems';
+import { bandFindingKey, capabilityProblems, poorFitItems, purposeFromProblems, supportEndedItems } from '../elements/capabilityProblems';
 import { CapabilityProblemsBand } from '../elements/CapabilityProblemsBand';
 import { CapabilitySupportPanel } from '../elements/CapabilitySupportPanel';
 import { completenessOf, firstWalkableKind, missingFactsText, sumCompleteness } from '../gaps/gaps';
@@ -347,7 +347,6 @@ export function ElementPage() {
   const { state: portfolioState } = usePortfolio(wantsCompleteness ? (model?.id ?? '') : '', ref, mainBranch?.head_commit_id ?? null, { inlineErrors: true });
   let completenessNode: ReactNode = null;
   let problemsNode: ReactNode = null;
-  let bandOwnsStartProject = false;
   if (wantsCompleteness && data && model && portfolioState.status === 'ready') {
     const rows = portfolioState.data.rows;
     const gapsBase = `/o/${orgSlug ?? ''}/m/${model.slug}/gaps`;
@@ -403,7 +402,6 @@ export function ElementPage() {
           fillInHref={canEdit && fillKind !== null ? q({ kind: fillKind, capability: data.element.element_id }) : null}
         />
       );
-      bandOwnsStartProject = projectHref !== null && bandAction(problems) === 'project';
       completenessNode = <CompletenessChip completeness={rolled} scope={`across ${String(supporters.length)} supporting ${supporters.length === 1 ? 'system' : 'systems'}`} fillInHref={supporters.length > 0 && firstWalkableKind(rolled) !== null && canEdit ? q({ kind: firstWalkableKind(rolled) ?? 'fit', capability: data.element.element_id }) : undefined} />;
     } else {
       const row = rows.find((r) => r.element.element_id === data.element.element_id);
@@ -500,7 +498,7 @@ export function ElementPage() {
                   : undefined
               }
               startProjectHref={
-                !bandOwnsStartProject && canStartProject(role) && (state.data.element.element_type === 'capability' || isSystemLikeType(state.data.element.element_type))
+                canStartProject(role) && (state.data.element.element_type === 'capability' || isSystemLikeType(state.data.element.element_type))
                   ? startProjectFromElementHref(`/o/${orgSlug ?? ''}/m/${model.slug}/projects`, { id: state.data.element.element_id, name: state.data.element.name, type: state.data.element.element_type })
                   : undefined
               }
