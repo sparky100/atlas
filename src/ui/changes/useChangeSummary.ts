@@ -28,7 +28,7 @@ export function useChangeSummary(modelId: UUID, branch: BranchRow | null): Chang
     Promise.all([loadChangeSummary(supabase, modelId, branch), resolveChangeLineage(supabase, branch)])
       .then(([summary, lineage]) => {
         if (cancelled) return;
-        setState({ status: 'ready', summary: summary ?? { subjects: [], affectedCapabilities: [], affectedValueStreams: [], impactProblems: NO_IMPACT_PROBLEMS, otherOpenChanges: [], captureDraftOverlaps: [], sourcesById: new Map(), projectScopeIds: null }, lineage });
+        setState({ status: 'ready', summary: summary ?? { subjects: [], affectedCapabilities: [], affectedValueStreams: [], impactProblems: NO_IMPACT_PROBLEMS, connectedSystems: [], otherOpenChanges: [], captureDraftOverlaps: [], sourcesById: new Map(), projectScopeIds: null }, lineage });
       })
       .catch((e: unknown) => {
         reportError("Couldn't load this change's summary.", e);

@@ -15,7 +15,7 @@ import { Text } from '../components/Text/Text';
 import { useAuth } from '../auth/useAuth';
 import { createChangeBranch, getMainBranch } from '../../db/branches';
 import { citationsToNames } from '../../db/designAgent';
-import type { AffectedCapability, ChangeAffectedValueStream } from '../../db/changeSummary';
+import type { ChangeAffectedValueStream } from '../../db/changeSummary';
 import type { MemberRole, SourceRow } from '../../db/types';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { formatDateTime } from '../time';
@@ -37,7 +37,8 @@ import { describeDelta } from './changeSummaryFormat';
 import { changeEditSentences, editSourceLine } from './changeEditSentences';
 import { hasImpactProblems } from './hasImpactProblems';
 import { ImpactProblemsPanel } from './ImpactProblemsPanel';
-import { describeImpactReasons, describeValueStreamReasons, focusImpact } from './impactFocus';
+import { describeValueStreamReasons, focusImpact } from './impactFocus';
+import { ImpactTierList } from './ImpactTierList';
 import { Stepper } from './Stepper/Stepper';
 import { useApproveAndMerge } from './useApproveAndMerge';
 import { useCancelChange } from './useCancelChange';
@@ -232,7 +233,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
     summaryReady &&
     impact !== null &&
     (hasImpactProblems(summaryState.summary.impactProblems) ||
-      impact.shownCapabilities.length + impact.collapsedCapabilities.length + impact.shownValueStreams.length + impact.collapsedValueStreams.length > 0 ||
+      impact.shownCapabilities.length + impact.collapsedCapabilities.length + impact.shownValueStreams.length + impact.collapsedValueStreams.length + summaryState.summary.connectedSystems.length > 0 ||
       summaryState.summary.otherOpenChanges.length > 0 ||
       summaryState.summary.captureDraftOverlaps.length > 0);
 
@@ -675,22 +676,12 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
           <div className={styles.column}>
             <ImpactProblemsPanel problems={summaryState.summary.impactProblems} orgSlug={orgSlug} modelSlug={modelSlug} />
 
-            {impact.shownCapabilities.length + impact.collapsedCapabilities.length > 0 && (
+            {impact.shownCapabilities.length + impact.collapsedCapabilities.length + summaryState.summary.connectedSystems.length > 0 && (
               <Panel>
                 <Text as="h2" size="lg">
                   Affected capabilities
                 </Text>
-                {impact.focused && (
-                  <Text as="p" tone="muted" size="sm">
-                    In this project&apos;s declared scope.
-                  </Text>
-                )}
-                {impact.shownCapabilities.length > 0 && <AffectedCapabilityList capabilities={impact.shownCapabilities} orgSlug={orgSlug} modelSlug={modelSlug} />}
-                {impact.collapsedCapabilities.length > 0 && (
-                  <CollapsibleSection title="Also reached, outside the project's scope" meta={`(${String(impact.collapsedCapabilities.length)})`} defaultOpen={false}>
-                    <AffectedCapabilityList capabilities={impact.collapsedCapabilities} orgSlug={orgSlug} modelSlug={modelSlug} />
-                  </CollapsibleSection>
-                )}
+                <ImpactTierList affectedCapabilities={[...impact.shownCapabilities, ...impact.collapsedCapabilities]} connectedSystems={summaryState.summary.connectedSystems} scopeIds={summaryState.summary.projectScopeIds} base={`/o/${orgSlug}/m/${modelSlug}`} />
               </Panel>
             )}
 
@@ -762,27 +753,6 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
         )}
       </div>
     </div>
-  );
-}
-
-/** One affected capability per row, with why it counts (`describeImpactReasons`) — shared by the shown list and the collapsed remainder. */
-function AffectedCapabilityList({ capabilities, orgSlug, modelSlug }: { capabilities: readonly AffectedCapability[]; orgSlug: string; modelSlug: string }) {
-  return (
-    <ul className={styles.capabilityList}>
-      {capabilities.map(({ capability, reasons }) => (
-        <li key={capability.element_id}>
-          <div className={styles.subjectTitle}>
-            <ElementTypeGlyph type="capability" />
-            <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${capability.element_id}`}>
-              <Text as="span">{capability.name}</Text>
-            </Link>
-          </div>
-          <Text as="p" tone="muted" size="sm">
-            {describeImpactReasons(reasons)}
-          </Text>
-        </li>
-      ))}
-    </ul>
   );
 }
 

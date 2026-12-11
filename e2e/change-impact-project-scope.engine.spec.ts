@@ -95,15 +95,16 @@ test('change page: an integration-only change shows the consumer\'s in-scope cap
   const panel = page.locator('section, div').filter({ has: page.getByRole('heading', { name: 'Affected capabilities' }) }).last();
   await expect(panel.getByRole('link', { name: 'Wayleaves' })).toBeVisible();
   await expect(panel.getByText('integration: ESCOMS uses GIS').first()).toBeVisible();
-  await expect(panel.getByText("In this project's declared scope.")).toBeVisible();
-  // ESCOMS's other capability is collapsed, and GIS — the provider — reaches nothing.
-  await expect(panel.getByRole('link', { name: 'Asset records' })).toHaveCount(0);
-  await expect(panel.getByRole('link', { name: 'Network mapping' })).toHaveCount(0);
-  const more = panel.getByRole('button', { name: /Also reached, outside the project's scope/ });
-  await expect(more).toContainText('(1)');
-  await more.click();
+  await expect(panel.getByRole('heading', { name: 'Directly affected' })).toBeVisible();
+  // ESCOMS's other capability is not in scope: listed (never folded) under "Also affected, not directly"; GIS — the provider — reaches nothing.
+  await expect(panel.getByRole('heading', { name: 'Also affected, not directly' })).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Asset records' })).toBeVisible();
+  await expect(panel.getByText(/Not in scope\. Affected only because ESCOMS also supports it/)).toBeVisible();
   await expect(panel.getByRole('link', { name: 'Network mapping' })).toHaveCount(0);
+  // GIS is not edited, but the new link makes it a possible impact — shown as such, never as a direct one.
+  await expect(panel.getByRole('heading', { name: 'Possible impact through connections' })).toBeVisible();
+  await expect(panel.getByRole('link', { name: 'GIS' })).toBeVisible();
+  await expect(panel.getByText('Is used by ESCOMS.')).toBeVisible();
 
   // The project page agrees (ADR-024 §5/§9): the integration touches ESCOMS (in scope) and GIS (not), and Wayleaves — in
   // scope, edited by no change — is affected, so nothing in scope reads as untouched.

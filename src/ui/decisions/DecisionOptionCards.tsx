@@ -11,6 +11,7 @@ import { Text } from '../components/Text/Text';
 import type { DecisionCriteriaOption } from './DecisionCriteriaGrid';
 import type { MakeProductOptionProps } from './MakeProductOption';
 import { OptionApproachLabel } from './OptionApproach';
+import { useOptionReach } from './useOptionReach';
 import { OptionImpactPreview } from './OptionImpactPreview';
 import { OptionSources } from './OptionSources';
 import { stripIntentPrefix } from './optionLabel';
@@ -29,6 +30,8 @@ export interface DecisionOptionCardsProps {
   orgSlug: string;
   modelSlug: string;
   decisionId: UUID;
+  /** The elements the decision names in scope: what counts as directly affected in an option's impact. */
+  scopeIds?: ReadonlySet<UUID> | undefined;
   commitId: UUID | null;
   makeProductOption?: MakeProductOptionProps | undefined;
   modelElements?: readonly ModelElementName[] | undefined;
@@ -51,7 +54,7 @@ export interface DecisionOptionCardsProps {
  * Research the web, Preview impact, Remove option), so they line up whatever
  * the text length. Ratings and Choose stay in How the options compare.
  */
-export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisionId, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
+export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisionId, scopeIds, commitId, makeProductOption, modelElements, canStart, startBusy, onStart, canSetApproach, onSetApproach, canResearch, onResearch, onRemove, onOpenChange }: DecisionOptionCardsProps) {
   // Options whose Today / After preview is open; each opens under its own card.
   const [previewing, setPreviewing] = useState<ReadonlySet<UUID>>(new Set());
   const setPreview = (optionId: UUID, open: boolean) => {
@@ -62,6 +65,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
       return next;
     });
   };
+  const reach = useOptionReach(modelId, cards.flatMap((c) => (c.option.branchId === null ? [] : [c.option.branchId])), scopeIds);
   return (
     <ul className={styles.list} data-testid="option-effect-notes">
       {cards.map(({ option: o, note }) => {
@@ -87,6 +91,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
               )}
               <Text as="p" size="sm" tone={note.state === 'recorded' ? 'default' : 'muted'}>{note.text}</Text>
               {o.summary !== null && <Text as="p" size="sm">{o.summary}</Text>}
+              {branchId !== null && reach.has(branchId) && <Text as="p" size="sm" tone="muted" data-testid="option-reach">Reaches: {reach.get(branchId)}</Text>}
               <OptionSources sources={o.sources ?? []} makeOption={makeProductOption} modelElements={modelElements} />
             </div>
             <div className={styles.actions}>
@@ -110,7 +115,7 @@ export function DecisionOptionCards({ cards, modelId, orgSlug, modelSlug, decisi
             </div>
           </li>
           {branchId !== null && previewing.has(o.optionId) && (
-            <OptionImpactPreview modelId={modelId} branchId={branchId} base={`/o/${orgSlug}/m/${modelSlug}`} decisionId={decisionId} onClose={() => { setPreview(o.optionId, false); }} />
+            <OptionImpactPreview modelId={modelId} branchId={branchId} base={`/o/${orgSlug}/m/${modelSlug}`} decisionId={decisionId} scopeIds={scopeIds} onClose={() => { setPreview(o.optionId, false); }} />
           )}
           </Fragment>
         );

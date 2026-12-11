@@ -1,3 +1,4 @@
+import { ImpactTierList } from '../changes/ImpactTierList';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
@@ -15,6 +16,8 @@ export interface OptionImpactPreviewProps {
   /** `/o/<org>/m/<model>` */
   base: string;
   decisionId: UUID;
+  /** Elements the decision names in scope (directly affected). */
+  scopeIds?: ReadonlySet<UUID> | undefined;
   /** Close the preview. */
   onClose: () => void;
 }
@@ -24,7 +27,7 @@ export interface OptionImpactPreviewProps {
  * option's own change and the live model; nothing is written and no AI is involved. Loaded only once opened. An option whose
  * change has no edits yet says so and points to the change, rather than showing an empty picture.
  */
-export function OptionImpactPreview({ modelId, branchId, base, decisionId, onClose }: OptionImpactPreviewProps) {
+export function OptionImpactPreview({ modelId, branchId, base, decisionId, scopeIds, onClose }: OptionImpactPreviewProps) {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['option-impact-preview', modelId, branchId],
     queryFn: async () => {
@@ -58,6 +61,7 @@ export function OptionImpactPreview({ modelId, branchId, base, decisionId, onClo
     body = (
       <>
         <ChangeImpactPreviewBody modelId={modelId} branch={data.branch} affectedCapabilities={data.summary.affectedCapabilities} base={base} />
+        <ImpactTierList affectedCapabilities={data.summary.affectedCapabilities} connectedSystems={data.summary.connectedSystems} scopeIds={scopeIds ?? null} base={base} />
         <Text as="p" size="sm"><Link to={`${base}/decisions/${decisionId}/options/${branchId}/landscape`}>Show on the full landscape →</Link></Text>
       </>
     );
