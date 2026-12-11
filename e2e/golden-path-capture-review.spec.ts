@@ -111,7 +111,7 @@ test('upload a spreadsheet, accept and reject candidates by keyboard, and see th
 
   // The accepted system is a real edit on the change just created.
   await goToModelHome(page);
-  await page.getByRole('link', { name: 'Changes' }).click();
+  await clickNavItem(page, 'Changes');
   await page.getByRole('link', { name: 'Open →' }).click();
   await expect(page.getByRole('heading', { name: 'Edits on this change' })).toBeVisible();
   await expect(page.getByText('CRM', { exact: true })).toBeVisible();

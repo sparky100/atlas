@@ -95,13 +95,13 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
 
   // F9 step 4 (UI-principles §2.0): the bar holds exactly five targets —
-  // Home, Capability map, Landscape, Changes and More — each at least 44px
+  // Home, Capability map, Landscape, Projects and More — each at least 44px
   // in both directions.
   const barTargets = [
     nav.getByRole('link', { name: 'Home' }),
     nav.getByRole('link', { name: 'Capability map' }),
     nav.getByRole('link', { name: 'Landscape' }),
-    nav.getByRole('link', { name: 'Changes' }),
+    nav.getByRole('link', { name: 'Projects' }),
     nav.getByRole('button', { name: /^More/ }),
   ];
   for (const target of barTargets) {
@@ -122,9 +122,9 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await expect(page.getByRole('heading', { name: /^Landscape/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Landscape' })).toHaveAttribute('aria-current', 'page');
 
-  await nav.getByRole('link', { name: 'Changes' }).click();
-  await expect(page.getByRole('heading', { name: 'Changes', level: 1 })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Changes' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Projects' }).click();
+  await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
 
   // Two taps — More, then the item — reach every other section; the sheet
   // is grouped like the rail, and once there, More names the current
@@ -137,6 +137,7 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
     { name: 'Portfolio', heading: 'Portfolio' },
     { name: 'Roadmap', heading: /Roadmap/ },
     { name: 'Reports', heading: 'Reports' },
+    { name: 'Changes', heading: 'Changes' },
     { name: 'Decisions', heading: 'Decisions' },
     { name: 'Import', heading: 'Import' },
     { name: 'History', heading: 'History' },
@@ -164,10 +165,11 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
 
   // F9 step 2: the review queue is the Changes page's second tab, not a
   // nav item — reached from Changes, and Changes stays the current item.
-  await nav.getByRole('link', { name: 'Changes' }).click();
+  await more.click();
+  await sheet.getByRole('link', { name: 'Changes' }).click();
   await page.getByRole('navigation', { name: 'Changes views' }).getByRole('link', { name: 'Waiting for review' }).click();
   await expect(page.getByRole('navigation', { name: 'Changes views' }).getByRole('link', { name: 'Waiting for review' })).toHaveAttribute('aria-current', 'page');
-  await expect(nav.getByRole('link', { name: 'Changes' })).toHaveAttribute('aria-current', 'page');
+  await expect(nav.getByRole('button', { name: 'More (current: Changes)' })).toBeVisible();
 
   // Non-adjacent jump — from the review queue straight to the capability
   // map, skipping the sections visited in between — proves the bar isn't
