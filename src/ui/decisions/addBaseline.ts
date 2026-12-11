@@ -7,6 +7,9 @@ import { supabase } from '../supabaseClient';
 /** The title every baseline option carries. */
 export const BASELINE_TITLE = 'Stay as we are';
 
+/** What the baseline says it is: the other options are compared against it. */
+export const BASELINE_SUMMARY = 'Change nothing. This is what happens if no other option is chosen, and the others are compared against it.';
+
 export interface AddBaselineInput {
   orgId: UUID;
   modelId: UUID;
@@ -35,6 +38,7 @@ export async function addBaseline(input: AddBaselineInput): Promise<AddedBaselin
   const option = await createDecisionOption(supabase, {
     decisionId: input.decisionId,
     title: BASELINE_TITLE,
+    summary: BASELINE_SUMMARY,
     approach: 'no_change',
     createdBy: input.userId,
   });
