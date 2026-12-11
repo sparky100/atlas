@@ -75,4 +75,16 @@ describe('one list of suggestions', () => {
     expect(withoutCoveredStartingPoints(suggestions, [{ approach: 'use' }]).map((s) => s.approach)).not.toContain('buy');
     expect(withoutCoveredStartingPoints(suggestions, [])).toHaveLength(suggestions.length);
   });
+
+  it('offers "Add all" only when two or more are available, and "Undo all" only when two or more can be undone', () => {
+    const none = render(action({ onAddAll: () => undefined, onUndoAll: () => undefined }));
+    expect(none).toContain(`Add all ${String(suggestions.length)} to comparison`);
+    expect(none).not.toContain('Undo all');
+    const oneLeft = render(action({ stateOf: (s) => (s.title === suggestions[0]?.title ? 'available' : 'covered'), onAddAll: () => undefined }));
+    expect(oneLeft).not.toContain('Add all');
+    const allAdded = render(action({ stateOf: () => 'added', onUndo: () => undefined, onAddAll: () => undefined, onUndoAll: () => undefined }));
+    expect(allAdded).toContain('Undo all');
+    expect(allAdded).not.toContain('Add all');
+    expect(render(action())).not.toContain('Add all');
+  });
 });

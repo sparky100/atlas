@@ -171,6 +171,14 @@
   box-sizing: border-box;
 }
 
+.suggestionAll {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
 .suggestionList {
   list-style: none;
   margin: var(--space-2) 0 var(--space-3);

@@ -233,6 +233,16 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
             onAdd: (suggestion) => {
               setPickedStarting((prev) => new Set(prev).add(suggestion.title));
             },
+            onAddAll: (all) => {
+              setPickedStarting((prev) => new Set([...prev, ...all.map((s) => s.title)]));
+            },
+            onUndoAll: (all) => {
+              setPickedStarting((prev) => {
+                const next = new Set(prev);
+                for (const s of all) next.delete(s.title);
+                return next;
+              });
+            },
             onUndo: (suggestion) => {
               setPickedStarting((prev) => {
                 const next = new Set(prev);
