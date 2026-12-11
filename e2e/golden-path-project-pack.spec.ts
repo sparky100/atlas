@@ -98,7 +98,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
   expect(text).toContain('A dedicated hub is cheaper to run.');
   expect(text).toContain('## Target state by change');
   expect(text).toContain('Build Repairs Hub');
-  expect(text).toContain('- **Repairs Hub** — Created — "Repairs Hub"');
+  expect(text).toContain('- Repairs Hub is added as a new system.');
   expect(text).toContain('<https://example.org/repairs-business-case> — Repairs business case');
 
   // And as PDF.

@@ -34,6 +34,9 @@ export type ChangeSubjectSummary = ChangeSubject & {
   subjectId: UUID;
   /** The subject's own display name — an element's name, or "`type` A → B" for a relationship — resolved from whichever side (to-be, falling back to as-is for something this branch retracted) still has it. */
   name: string;
+  /** For a relationship: the display names of its two ends, so a sentence can read "A supports B" without parsing `name`. */
+  fromName?: string | undefined;
+  toName?: string | undefined;
   /** This branch's own deltas touching this subject, oldest first (`listOwnDeltas`'s dependency order). */
   deltas: Delta[];
 };
@@ -231,10 +234,10 @@ export function summarizeOwnDeltas(ownDeltas: readonly Delta[], asIsHead: Head, 
       // neither head — its own create delta still names both ends.
       const created = entry.deltas.find((d) => d.kind === 'relationship.create');
       const ends = rel ?? (created?.kind === 'relationship.create' ? created : null);
-      const name = ends
-        ? `${ends.relationshipType} ${displayNameOf(ends.fromElementId)} → ${displayNameOf(ends.toElementId)}`
-        : subjectId;
-      subjects.push({ subjectId, ...entry, name });
+      const fromName = ends ? displayNameOf(ends.fromElementId) : undefined;
+      const toName = ends ? displayNameOf(ends.toElementId) : undefined;
+      const name = ends ? `${ends.relationshipType} ${fromName ?? ''} → ${toName ?? ''}` : subjectId;
+      subjects.push({ subjectId, ...entry, name, fromName, toName });
       if (rel && (rel.relationshipType === 'uses' || rel.relationshipType === 'flows_to')) {
         const consumer = owningSystem(rel.fromElementId);
         if (consumer) {

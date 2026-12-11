@@ -12,7 +12,7 @@
 import type { ChangeListSummary } from '../../db/changeSummary';
 import type { BranchRow, DecisionRow, EvidenceRow, ProjectRow } from '../../db/types';
 import { intentHeaderLine } from '../changes/branchIntent';
-import { describeDelta } from '../changes/changeSummaryFormat';
+import { changeEditSentences } from '../changes/changeEditSentences';
 import { describeImpactReasons, focusImpact } from '../changes/impactFocus';
 import { decisionStatusLabel } from '../decisions/decisionStatus';
 import { projectChangeStage, projectChangeStageLabel, projectProgress, projectStatusLabel } from '../projects/projectModel';
@@ -107,7 +107,7 @@ function changeLines(change: ProjectPackChange): string[] {
   lines.push('');
   lines.push('**What it changes:**');
   lines.push('');
-  for (const subject of summary.subjects) lines.push(`- **${subject.name}** — ${subject.deltas.map(describeDelta).join('; ')}`);
+  for (const edit of changeEditSentences(summary.subjects)) lines.push(`- ${edit.sentence}`);
   return lines;
 }
 

@@ -33,6 +33,7 @@ import { dateFieldLabelForIntent, intentReviewWeight, isDateRequiredForIntent } 
 import { branchStatusTone } from './branchStatus';
 import { deriveChangeStep } from './changeStepper';
 import { describeDelta } from './changeSummaryFormat';
+import { changeEditSentences, editSourceLine } from './changeEditSentences';
 import { hasImpactProblems } from './hasImpactProblems';
 import { ImpactProblemsPanel } from './ImpactProblemsPanel';
 import { describeImpactReasons, describeValueStreamReasons, focusImpact } from './impactFocus';
@@ -130,6 +131,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [pickingReviewers, setPickingReviewers] = useState(false);
   const [visibleSubjectCount, setVisibleSubjectCount] = useState(EDITED_SUBJECTS_PAGE_SIZE);
+  const [showRawEdits, setShowRawEdits] = useState(false);
   // What kind of option this change belongs to, from the option itself (never its title).
   const optionApproach = useQuery({
     queryKey: ['changes', 'optionApproach', branchId],
@@ -592,37 +594,37 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
               <Text as="h2" size="lg">
                 What this change does
               </Text>
-              <ul className={styles.subjectList}>
-                {summaryState.summary.subjects.slice(0, visibleSubjectCount).map((subject) => (
-                  <li key={subject.subjectId} className={styles.subjectRow}>
-                    <div className={styles.subjectTitle}>
-                      {subject.subjectType === 'element' && <ElementTypeGlyph type={subject.elementType} />}
-                      <Text as="span" size="lg">
-                        {subject.name}
-                      </Text>
-                    </div>
-                    <ul className={styles.deltaList}>
-                      {subject.deltas.map((delta) => {
-                        const source = summaryState.summary.sourcesById.get(delta.sourceId);
-                        return (
-                          <li key={delta.id} className={styles.deltaRow}>
-                            <Text as="span" size="sm">
-                              {describeDelta(delta)}
-                            </Text>
-                            <Text as="span" tone="muted" size="sm">
-                              {source?.name ?? delta.sourceId}
-                            </Text>
-                          </li>
-                        );
-                      })}
-                    </ul>
+              <ul className={styles.sentenceList}>
+                {changeEditSentences(summaryState.summary.subjects).slice(0, visibleSubjectCount).map((edit) => (
+                  <li key={edit.key} className={styles.sentenceRow}>
+                    <Text as="span">{edit.sentence}</Text>
                   </li>
                 ))}
               </ul>
-              {summaryState.summary.subjects.length > visibleSubjectCount && (
+              {changeEditSentences(summaryState.summary.subjects).length > visibleSubjectCount && (
                 <Button variant="ghost" onClick={() => { setVisibleSubjectCount((c) => c + EDITED_SUBJECTS_PAGE_SIZE); }}>
-                  View more ({summaryState.summary.subjects.length - visibleSubjectCount} more)
+                  View more ({changeEditSentences(summaryState.summary.subjects).length - visibleSubjectCount} more)
                 </Button>
+              )}
+              <div className={styles.sentenceFoot}>
+                <Text as="span" tone="muted" size="sm">
+                  {editSourceLine(summaryState.summary.subjects, summaryState.summary.sourcesById)}
+                </Text>
+                <Button variant="ghost" onClick={() => { setShowRawEdits((v) => !v); }}>
+                  {showRawEdits ? 'Hide technical detail' : 'Show technical detail'}
+                </Button>
+              </div>
+              {showRawEdits && (
+                <ul className={styles.deltaList}>
+                  {summaryState.summary.subjects.flatMap((subject) =>
+                    subject.deltas.map((delta) => (
+                      <li key={delta.id} className={styles.deltaRow}>
+                        <Text as="span" size="sm">{subject.name}: {describeDelta(delta)}</Text>
+                        <Text as="span" tone="muted" size="sm">{summaryState.summary.sourcesById.get(delta.sourceId)?.name ?? delta.sourceId}</Text>
+                      </li>
+                    )),
+                  )}
+                </ul>
               )}
             </Panel>
           )}
