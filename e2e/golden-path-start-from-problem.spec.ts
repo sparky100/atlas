@@ -48,7 +48,7 @@ test('a problem no capability matches says so and still lets the person search',
   await expect(page.getByPlaceholder(/Search a capability this project serves/)).toBeVisible();
 });
 
-test('start a decision from the problem; a one-question problem on the project form suggests a decision and carries it over', async ({ page }) => {
+test('start a decision from the problem; the project form does not suggest a decision', async ({ page }) => {
   test.slow();
   await signUpCreateOrgAndModel(page, 'startdecision');
   await addCapability(page, 'Connection Quotations');
@@ -58,19 +58,19 @@ test('start a decision from the problem; a one-question problem on the project f
   await clickNavItem(page, 'Work');
   await expect(page.getByText(/Say the problem in either form/)).toBeVisible();
 
-  // On the project form, one question to settle: Atlas suggests a decision and carries the problem and capability over.
+  // The project form does not suggest a decision: the person has already chosen to start a project.
   await clickNavItem(page, 'Projects');
   const problem = 'Customers wait two days for a connection quote. The business wants quotes the same day.';
   await page.getByLabel('What is the problem or need?').fill(problem);
   await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
-  const hint = page.getByTestId('work-kind-hint');
-  await expect(hint).toContainText('Suggested: a decision');
-  await hint.getByRole('link', { name: 'Start a decision with this problem' }).click();
-  await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
-  await expect(page.getByLabel('What is the problem or need?')).toHaveValue(problem);
-  await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
-  // Nothing is suggested twice and the decision form does not argue with itself.
   await expect(page.getByTestId('work-kind-hint')).toHaveCount(0);
+
+  // The decision form takes the same problem, with the capability added from the suggestions.
+  await clickNavItem(page, 'Decisions');
+  await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
+  await page.getByLabel('What is the problem or need?').fill(problem);
+  await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
+  await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
 
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('How do we quote connections the same day?');
   await page.getByRole('button', { name: 'Start decision' }).click();
