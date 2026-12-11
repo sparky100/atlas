@@ -311,8 +311,8 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
         </div>
       )}
       <div className={styles.actions}>
-        <Button type="button" variant="secondary" disabled={state === 'running' || briefText === '' || tooLong || trialSpent} onClick={() => { void run(); }}>
-          {state === 'running' ? 'Suggesting options…' : cards.length > 0 || earlier.length > 0 ? 'Suggest again' : 'Suggest options'}
+        <Button type="button" variant={mode === 'start' && cards.length === 0 && earlier.length === 0 ? 'primary' : 'secondary'} disabled={state === 'running' || briefText === '' || tooLong || trialSpent} onClick={() => { void run(); }}>
+          {state === 'running' ? 'Suggesting options…' : cards.length > 0 || earlier.length > 0 ? 'Suggest again' : mode === 'start' ? 'Suggest options with the Designer' : 'Suggest options'}
         </Button>
         {state === 'running' && (
           <Button type="button" variant="secondary" onClick={stop}>
@@ -342,7 +342,8 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
           )}
         </div>
       )}
-      {trialLine !== null && (
+      {/* The allowance countdown is not shown beside the button (Simon, 2026-12-11); only when it is used up, to say why the button is off and who can fix it. */}
+      {trialSpent && trialLine !== null && (
         <div role="status" data-testid="designer-trial-line">
           <Text as="p" size="sm">{trialLine}</Text>
         </div>

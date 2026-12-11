@@ -7,6 +7,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addOwnOption } from './fixtures/addOption';
 import { chooseButton, optionAction } from './fixtures/decisionLayout';
 
 test('an option\'s change offers Draft the edits with AI, filled in from the option, and sends the review back to that change', async ({ page }) => {
@@ -19,11 +20,8 @@ test('an option\'s change offers Draft the edits with AI, filled in from the opt
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
-  for (const title of ['Buy a billing product', 'Build it ourselves']) {
-    await page.getByLabel('Add your own option').fill(title);
-    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
-    await expect(page.getByText(title).first()).toBeVisible();
-  }
+  await addOwnOption(page, 'Buy a billing product', 'buy');
+  await addOwnOption(page, 'Build it ourselves', 'build');
 
   await (await chooseButton(page, 'Buy a billing product')).click();
   await page.getByPlaceholder('The reasons this option was chosen over the others').fill('Faster to start.');
