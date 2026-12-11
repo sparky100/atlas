@@ -66,9 +66,8 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   // exact "Draft this option's changes" mechanism, reused rather than reinvented
   // — decision-side-completion item 5).
   const optionTitle = 'Remove the crossing';
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(optionTitle);
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill(optionTitle);
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText(optionTitle).first()).toBeVisible();
 
   await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();

@@ -39,9 +39,8 @@ test('replacing a costed system with a costed alternative on an option shows the
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
   const optionTitle = 'Replace PM with Hana';
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(optionTitle);
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill(optionTitle);
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText(optionTitle).first()).toBeVisible();
 
   await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();

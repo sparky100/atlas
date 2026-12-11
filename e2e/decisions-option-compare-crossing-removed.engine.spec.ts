@@ -87,9 +87,8 @@ test('an option that removes a boundary crossing shows only that row plus the su
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
   // 2. Add one option.
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Option 1');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Option 1');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Option 1').first()).toBeVisible();
 
   // 3. Retract the crossing edge on the option's own branch, plus an

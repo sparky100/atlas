@@ -87,31 +87,26 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(page.getByRole('link', { name: 'Housing Repairs' }).first()).toBeVisible();
   // Starting points read from the model: the person adds one, edits it, or ignores them.
   const suggestions = page.getByTestId('option-suggestions');
-  await expect(suggestions).toContainText('it is saved at once');
+  await expect(suggestions).toContainText('Adding saves at once');
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly that nothing has been checked.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we use has been checked for this option yet.');
-  await suggestions.getByRole('listitem').filter({ hasText: 'Build ourselves' }).getByRole('button', { name: 'Add to comparison' }).click();
-  // One press adds it: no extra form, the option is in the comparison, and the confirmation sits above the list.
-  await expect(page.getByLabel("What's this option?")).toHaveCount(0);
-  const addedNotice = page.getByTestId('starting-point-added-notice');
-  await expect(addedNotice).toContainText('Build ourselves');
-  await expect(addedNotice).toContainText('to the comparison');
-  // The list stays open, as it does on the project's own start form, and the one just added is no longer offered.
-  await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(1);
-  await expect(suggestions.getByTestId('starting-point-included')).toHaveCount(0);
-  // Undo puts it back: the option goes, and both starting points are offered again.
-  await addedNotice.getByRole('button', { name: 'Undo' }).click();
-  await expect(addedNotice).toHaveCount(0);
-  await expect(suggestions.getByRole('button', { name: 'Add to comparison' })).toHaveCount(2);
+  // Ticking saves nothing; the block sits after the option cards and one button adds what is ticked.
+  const buildCard = suggestions.getByRole('listitem').filter({ hasText: 'Build ourselves' });
+  await buildCard.getByRole('checkbox').check();
+  await expect(page.getByTestId('add-picked-options')).toContainText('Saved at once');
+  await page.getByTestId('add-picked-options').getByRole('button', { name: 'Add 1 to comparison' }).click();
+  const addedNotice = page.getByTestId('options-added-notice');
+  await expect(addedNotice).toContainText('Added 1 option to the comparison.');
+  // The one just added is no longer offered; the other starting point stays.
+  await expect(suggestions.getByRole('checkbox')).toHaveCount(1);
 
   // 3. Two options, one rating, choose the first.
   for (const [, title] of [
     ['repairs-hub', 'Build Repairs Hub'],
     ['extend-crm', 'Extend the CRM'],
   ] as const) {
-    await page.getByRole('button', { name: '+ Add an option' }).click();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill(title);
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(title).first()).toBeVisible();
   }
   if (compactDecision(page)) {

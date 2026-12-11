@@ -66,9 +66,8 @@ test('start a decision from a critical-support-end health finding, choose the on
   // end to end by decisions-options-compare-choose.engine.spec.ts — here
   // only enough to get an accepted decision to look up from the system's
   // own page).
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Replace with Workday');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Replace with Workday');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Replace with Workday').first()).toBeVisible();
 
   await (await chooseButton(page, 'Replace with Workday')).click();

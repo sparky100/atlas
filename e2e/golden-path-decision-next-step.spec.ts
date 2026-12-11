@@ -34,9 +34,8 @@ test('a decision tells the owner what to do next, and Home says it is open', asy
   await expect(page.getByTestId('decision-packs').getByTestId('pack-freeze-blocked')).toHaveCount(0);
 
   for (const title of ['Option 1', 'Option 2']) {
-    await page.getByRole('button', { name: '+ Add an option' }).click();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(title);
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill(title);
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText(title).first()).toBeVisible();
   }
   await expect(card).toContainText('Choose an option');

@@ -74,9 +74,8 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   // 2. Add three options.
   const optionNames = ['option-a', 'option-b', 'option-c'].map((n) => `${n}-${randomUUID().slice(0, 8)}`);
   for (const [i] of optionNames.entries()) {
-    await page.getByRole('button', { name: '+ Add an option' }).click();
-    await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill(`Option ${String(i + 1)}`);
-    await page.getByRole('button', { name: 'Add option' }).click();
+    await page.getByLabel('Add your own option').fill(`Option ${String(i + 1)}`);
+    await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
     await expect(page.getByText('Option ' + String(i + 1)).first()).toBeVisible();
   }
 

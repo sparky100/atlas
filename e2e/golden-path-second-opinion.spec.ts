@@ -32,9 +32,8 @@ async function createDecisionWithOption(page: Page) {
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   const panel = page.getByTestId('second-opinion');
   await expect(panel.getByText('Add an option to weigh')).toBeVisible();
-  await page.getByRole('button', { name: '+ Add an option' }).click();
-  await page.getByPlaceholder("What's this option? (e.g. Replace with Workday)").fill('Configure the CRM');
-  await page.getByRole('button', { name: 'Add option' }).click();
+  await page.getByLabel('Add your own option').fill('Configure the CRM');
+  await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(panel.getByText('Ask Atlas is off.')).toBeVisible();
   return panel;
 }

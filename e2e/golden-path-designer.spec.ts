@@ -169,9 +169,9 @@ test('from a finding: suggestions become editable options on the decision, and t
   await expect(openDesigner.getByTestId('suggestion-card')).toHaveCount(3);
   await expect(openDesigner.getByTestId('suggestion-already-option')).toContainText('Already an option');
   await expect(openDesigner.getByTestId('designer-selection')).toContainText('2 suggestions will be added to the comparison');
-  await openDesigner.getByRole('button', { name: 'Add 2 to comparison' }).click();
-  await expect(page.getByTestId('designer-added-notice')).toContainText('Added 2 suggestions to the comparison.');
-  await expect(openDesigner.getByRole('button', { name: /Add \d+ to comparison/ })).toHaveCount(0);
+  await page.getByTestId('add-picked-options').getByRole('button', { name: 'Add 2 to comparison' }).click();
+  await expect(page.getByTestId('options-added-notice')).toContainText('Added 2 options to the comparison.');
+  await expect(page.getByTestId('add-picked-options')).toHaveCount(0);
   await expect(openDesigner.getByTestId('designer-selection')).toContainText('Every suggestion is already an option');
   await noOverflow(page);
 });
