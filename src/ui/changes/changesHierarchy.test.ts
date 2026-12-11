@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { BranchRow, DecisionOptionRow, DecisionRow, ProjectRow } from '../../db/types';
-import { buildChangesHierarchy } from './changesHierarchy';
+import { buildChangesHierarchy, countStandaloneChanges } from './changesHierarchy';
 
 const branch = (id: string, over: Partial<BranchRow> = {}) => ({ id, name: id, title: id, project_id: null, ...over }) as unknown as BranchRow;
 const decision = (id: string, project_id: string | null = null) => ({ id, title: id, project_id, status: 'proposed' }) as unknown as DecisionRow;
@@ -29,5 +29,16 @@ describe('buildChangesHierarchy', () => {
   it('lists a branchless candidate under its decision', () => {
     const h = buildChangesHierarchy([], [decision('d1')], [], [option('candidate', 'd1')]);
     expect(h.decisions[0]?.options).toEqual([expect.objectContaining({ id: 'candidate', branch: null })]);
+  });
+});
+
+describe('countStandaloneChanges', () => {
+  it('counts only the open changes the Changes page lists on its own', () => {
+    const branches = [branch('alone'), branch('in-project', { project_id: 'p1' }), branch('opt')];
+    expect(countStandaloneChanges(branches, [decision('d1')], [project('p1')], [option('opt', 'd1', 'opt')])).toBe(1);
+  });
+
+  it('counts nothing when every open change sits under a decision', () => {
+    expect(countStandaloneChanges([branch('opt')], [decision('d1')], [], [option('opt', 'd1', 'opt')])).toBe(0);
   });
 });

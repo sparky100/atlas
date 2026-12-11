@@ -192,6 +192,17 @@ export async function countOpenChangeBranches(supabase: Client, modelId: UUID): 
 }
 
 /**
+ * Every open change on a model (`OPEN_CHANGE_STATUSES`), whole rows. The nav badge needs these, not just a count, to leave out the
+ * changes the Changes page shows under a project or decision. The `.in()` is over the fixed status list, never an id list (rule 8).
+ */
+export async function listOpenChangeBranches(supabase: Client, modelId: UUID): Promise<BranchRow[]> {
+  assertRealId('listOpenChangeBranches', 'model_id', modelId);
+  const { data, error } = await supabase.from('branches').select('*').eq('model_id', modelId).eq('kind', 'change').in('status', [...OPEN_CHANGE_STATUSES]);
+  if (error) throw new Error(`listOpenChangeBranches: ${error.message}`);
+  return data as BranchRow[];
+}
+
+/**
  * The columns an authenticated user can update directly on their own
  * (title/shared_for_review from supabase/migrations/20260906071400_history.sql,
  * description/target_date from 20260906160000_branches_change_metadata.sql,

@@ -119,7 +119,7 @@ Every model page shares the same navigation, in five groups:
 | **Work** | Projects, Changes, Decisions, Import (the **Work** heading opens a page explaining them and offering **Start something**; it lists **Waiting for review**, then Projects, Decisions and Changes, each with a count and its top five open items: a project shows how many open decisions and changes it holds, a decision is listed only if it is not in a project, and a change only if it is in neither a decision nor a project) |
 | **Record** | History |
 
-On a phone, the bar at the bottom shows Home, Capabilities, Landscape and Changes; everything else is under **More**. Two items show a number of open items: **Changes** — changes still open (draft, proposed, in review or approved) — and **Decisions** — decisions still proposed. Projects has no number. On a phone, a dot on **More** means Decisions has a number inside it.
+On a phone, the bar at the bottom shows Home, Capabilities, Landscape and Changes; everything else is under **More**. Two items show a number of open items: **Changes** — the open changes (draft, proposed, in review or approved) that the Changes page lists, which are the ones in no project and no decision — and **Decisions** — decisions still proposed. Projects has no number. On a phone, a dot on **More** means Decisions has a number inside it.
 
 **A worked example: from a finding to a decision.** Start on Overview, where Health shows a finding such as a system with no capability link recorded.
 1. **Start a project.** Press **Start a project** on the finding. The form is already filled in: the title, the purpose and the capabilities the system supports. Confirm it.
