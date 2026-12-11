@@ -18,6 +18,8 @@ export interface CreateProjectInput {
   modelId: UUID;
   title: string;
   purpose: string;
+  /** The overall outcome wanted; omitted means not written yet. */
+  outcome?: string;
   ownerId: UUID;
   projectManagerId?: UUID | null;
   projectManagerName?: string | null;
@@ -36,6 +38,7 @@ export async function createProject(supabase: Client, input: CreateProjectInput)
     model_id: input.modelId,
     title: input.title,
     purpose: input.purpose,
+    outcome: input.outcome ?? '',
     owner_id: input.ownerId,
     project_manager_id: input.projectManagerId ?? null,
     project_manager_name: input.projectManagerName ?? null,
@@ -70,6 +73,7 @@ export async function listProjectsForModel(supabase: Client, modelId: UUID): Pro
 export interface UpdateProjectInput {
   title?: string;
   purpose?: string;
+  outcome?: string;
   ownerId?: UUID;
   projectManagerId?: UUID | null;
   projectManagerName?: string | null;
@@ -88,6 +92,7 @@ export async function updateProject(supabase: Client, projectId: UUID, input: Up
   const patch: Record<string, unknown> = {};
   if (input.title !== undefined) patch.title = input.title;
   if (input.purpose !== undefined) patch.purpose = input.purpose;
+  if (input.outcome !== undefined) patch.outcome = input.outcome;
   if (input.ownerId !== undefined) patch.owner_id = input.ownerId;
   if (input.projectManagerId !== undefined) patch.project_manager_id = input.projectManagerId;
   if (input.projectManagerName !== undefined) patch.project_manager_name = input.projectManagerName;

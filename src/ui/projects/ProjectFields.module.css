@@ -1,0 +1,45 @@
+/* One column of fields, each with its name above it; who and when in two columns where there is room, one on a phone. */
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.field,
+.fields > label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.input,
+.textarea,
+.select {
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input,
+.select {
+  height: var(--row-height);
+  padding-block: 0;
+}
+
+.textarea {
+  min-height: calc(var(--row-height) * 2);
+  resize: vertical;
+}
