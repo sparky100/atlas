@@ -49,6 +49,8 @@ export interface StartDecisionFormProps {
   draftScope: string;
   designerAvailable: boolean;
   designerUnavailable: { text: string; canFix: boolean } | null;
+  /** Set when the form sits on the project page itself: the scope is edited higher up this page, so point there instead of linking to the page the person is already on. */
+  onEditScopeHere?: () => void;
 }
 
 /**
@@ -58,7 +60,11 @@ export interface StartDecisionFormProps {
  * then owner and needed-by under "More details" (the owner is the person
  * starting it unless they change it).
  */
-export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, prefill, draftScope, designerAvailable, designerUnavailable }: StartDecisionFormProps) {
+export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, prefill, draftScope, designerAvailable, designerUnavailable, onEditScopeHere }: StartDecisionFormProps) {
+  // On the project page itself the scope is edited higher up the same page; elsewhere it is on the project page.
+  const scopeEditor = onEditScopeHere !== undefined
+    ? <>in the <button type="button" className={styles.inlineLink} onClick={onEditScopeHere}>Scope section above</button></>
+    : <>on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId ?? ""}`}>project page</Link></>;
   const navigate = useNavigate();
   const { branch: main } = useMainBranch(modelId);
   const { members } = useMembers(orgId);
@@ -198,9 +204,9 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           <Text as="p" size="sm" tone="muted">
             About this project&#39;s scope:{' '}
             {prefill.links.length === 0 ? (
-              <>nothing recorded yet. Add it on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+              <>nothing recorded yet. Add it {scopeEditor}.</>
             ) : (
-              <>{prefill.links.map((l) => l.name).join(' · ')}. Change the scope on the <Link to={`/o/${orgSlug}/m/${modelSlug}/projects/${prefill.projectId}`}>project page</Link>.</>
+              <>{prefill.links.map((l) => l.name).join(' · ')}. Change the scope {scopeEditor}.</>
             )}
           </Text>
         </div>
@@ -252,7 +258,9 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
           <Text as="p" tone="muted" size="sm">
             {prefill.projectId === undefined
               ? 'To get suggested options, add what this decision is about above (a system or capability).'
-              : 'To get suggested options, add the scope on the project page.'}
+              : onEditScopeHere !== undefined
+                ? <>To get suggested options, add the scope {scopeEditor}.</>
+                : <>To get suggested options, add the scope {scopeEditor}.</>}
           </Text>
         </div>
       )}
