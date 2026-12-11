@@ -43,7 +43,8 @@ export function decisionSectionDefault(id: DecisionSectionId, stage: DecisionSta
       // Like Options, it stays open once chosen: the ratings are the record of why.
       return true;
     case 'effects':
-      return stage === 'compare' || stage === 'choosing';
+      // Open while adding too: with no options yet this section holds only "Add more options", which is where adding starts.
+      return stage === 'add' || stage === 'compare' || stage === 'choosing';
   }
 }
 

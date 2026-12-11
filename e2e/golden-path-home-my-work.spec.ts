@@ -19,6 +19,7 @@ test('My work lists the project, not the decision options inside it', async ({ p
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
+  await expect(page.getByTestId('decision-outcome')).toBeVisible();
   await page.getByLabel('Add your own option').fill('Build Repairs Hub');
   await page.getByTestId('add-your-own-option').getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.getByText('Build Repairs Hub').first()).toBeVisible();

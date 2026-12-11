@@ -90,15 +90,14 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(suggestions).toContainText('Adding saves at once');
   // Estate check: nothing we run supports Housing Repairs, so Buy and Build say plainly that nothing has been checked.
   await expect(suggestions.getByTestId('estate-reading').first()).toContainText('Nothing we use has been checked for this option yet.');
-  // Ticking saves nothing; the block sits after the option cards and one button adds what is ticked.
+  // Ticking saves nothing: the block sits after the option cards, the button counts what is ticked, and unticking takes it back.
   const buildCard = suggestions.getByRole('listitem').filter({ hasText: 'Build ourselves' });
   await buildCard.getByRole('checkbox').check();
   await expect(page.getByTestId('add-picked-options')).toContainText('Saved at once');
-  await page.getByTestId('add-picked-options').getByRole('button', { name: 'Add 1 to comparison' }).click();
-  const addedNotice = page.getByTestId('options-added-notice');
-  await expect(addedNotice).toContainText('Added 1 option to the comparison.');
-  // The one just added is no longer offered; the other starting point stays.
-  await expect(suggestions.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByTestId('add-picked-options').getByRole('button', { name: 'Add 1 to comparison' })).toBeVisible();
+  await buildCard.getByRole('checkbox').uncheck();
+  await expect(page.getByTestId('add-picked-options')).toHaveCount(0);
+  await expect(suggestions.getByRole('checkbox')).toHaveCount(2);
 
   // 3. Two options, one rating, choose the first.
   for (const [, title] of [

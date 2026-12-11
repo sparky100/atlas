@@ -18,6 +18,7 @@ test('say what kind of option it is when adding it, change it later, and it surv
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByTestId('start-project-decision')).toBeVisible();
   await page.getByRole('button', { name: 'Start decision' }).click();
+  await expect(page.getByTestId('decision-outcome')).toBeVisible();
 
   // Adding by hand takes a name only; the kind is "Not decided yet" until the card's menu says otherwise.
   await page.getByLabel('Add your own option').fill('Quote engine on our own platform');

@@ -18,7 +18,7 @@ describe('decisionSectionDefault', () => {
   it('opens Options and What each option changes together while comparing, never effects without options', () => {
     expect(decisionSectionDefault('options', 'compare', { concernCount: 3 })).toBe(true);
     expect(decisionSectionDefault('effects', 'compare', { concernCount: 3 })).toBe(true);
-    expect(decisionSectionDefault('effects', 'add', { concernCount: 3 })).toBe(false);
+    expect(decisionSectionDefault('effects', 'add', { concernCount: 3 })).toBe(true);
   });
   it('keeps Products open until settled: it only shows for a Buy or Replace option and is how the product is picked', () => {
     expect(decisionSectionDefault('products', 'add', { concernCount: 1 })).toBe(true);
