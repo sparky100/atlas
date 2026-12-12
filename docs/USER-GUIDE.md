@@ -205,7 +205,7 @@ What you can do depends on your role and on whether you're looking at the live m
 
 A **goal** is something your organisation is trying to achieve that is relevant to this model, such as "Cut the time to connect a new customer". Goals answer one question: *why does this capability matter?* **Direction → Goals** lists them, with an **Add goal** button at the top for owners and architects (it opens a side panel), and retired goals tucked under **Retired → Show**. Each has a **title**, **what success looks like** in a sentence or two, and optionally **why now** (a regulation, a merger, a contract ending). Under each goal you see the capabilities that **serve** it, with how many systems support each, as plain numbers, never a score. Owners and architects add, edit and **retire** goals and choose which capabilities serve each one; everyone else can read them. A retired goal is never deleted, its wording is fixed while it is retired, and **Make active again** brings it back. Goals belong to this model alone: a group with more than one model keeps separate goals in each.
 
-A capability's own page has a **Why it matters** section listing the goals it serves, where owners and architects can link another goal. A goal is a note about intent, not a part of the landscape: you cannot link a system or a relationship to one, and removing every goal changes nothing in the model.
+A capability's own page has a **Why it matters** panel right under its name, listing the goals it serves, where owners and architects can link another goal. A goal is a note about intent, not a part of the landscape: you cannot link a system or a relationship to one, and removing every goal changes nothing in the model.
 
 On the **Capability map**, open the filters and choose **Show goal** to see where a goal lands: the capabilities that serve it get an outline and the words “Serves this goal”, and everything else fades. It is a filter, not a colour, and it works in the list layout; the whole-map layout does not show it. Your **Home** page says how many goals have no capability linked yet, with a link to Goals. A decision's **Copy as ADR markdown** and the project pack add a **Goals served** list: the active goals served by the capabilities in the decision's scope.
 
@@ -423,7 +423,7 @@ Values age: anything not updated for 12 months (an owner or architect can change
 
 ## Comments and notifications
 
-Contributors, architects and owners can comment on elements, relationships, changes, decisions, projects and versions (viewers can read the threads). Reply in the thread, **@mention** a colleague to bring them in, and **resolve** a thread once it's dealt with (it can be reopened). The Elements list and the Changes list show how many unresolved threads each item has.
+Contributors, architects and owners can comment on elements, relationships, changes, decisions, projects and versions (viewers can read the threads). Reply in the thread, **@mention** a colleague to bring them in, and **resolve** a thread once it's dealt with (it can be reopened). The Elements list and the Changes list show how many unresolved threads each item has. On an element's page, the **Comments** button among the buttons under its name (with the number of open threads) opens the comments in a panel beside the page, or full screen on a phone; close it with ×.
 
 The **bell** in the top bar holds your notifications: when someone @mentions you, replies in a thread you're in, or assigns you as a reviewer. Turn each kind on or off in your profile.
 

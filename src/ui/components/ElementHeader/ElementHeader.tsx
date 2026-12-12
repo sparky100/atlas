@@ -138,6 +138,8 @@ export interface ElementHeaderProps {
   lifecycleTag?: LifecycleTagProps | undefined;
   /** Set when something is in flight on this element: the one-line summary ("2 projects · 1 decision") and the in-page link to the Being changed panel. Omitted when nothing is, or while loading. */
   beingChanged?: { summary: string; href: string } | undefined;
+  /** The Comments button (and the panel it opens), drawn among the header buttons. */
+  commentsSlot?: ReactNode | undefined;
   /** "4 of 6 recorded" and what is missing, drawn beside the name; omitted where the element has no key facts. */
   completeness?: ReactNode | undefined;
   /**
@@ -195,7 +197,7 @@ export interface ElementHeaderProps {
 /** The type said in words above the name; an icon alone does not say what this is. A container is a module (M2). */
 const ELEMENT_TYPE_WORD: Record<string, string> = { capability: 'Capability', system: 'System', container: 'Module', actor: 'Actor', value_stream: 'Value stream' };
 
-export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref, beingChanged }: ElementHeaderProps) {
+export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref, beingChanged, commentsSlot }: ElementHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -353,6 +355,7 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
             View on roadmap →
           </LinkButton>
         )}
+        {commentsSlot}
         <div className={styles.menuWrapper}>
           <button type="button" className={styles.menuToggle} aria-expanded={menuOpen} aria-controls={menuId} aria-label="Element actions" onClick={() => { setMenuOpen((o) => !o); }}>
             <span aria-hidden="true">⋯</span>
