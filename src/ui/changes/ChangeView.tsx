@@ -1,4 +1,4 @@
-import { canMoveChangeTargetDate } from './changeDateMove';
+import { canMoveChangeTargetDate, shouldPromptForTargetDate } from './changeDateMove';
 import { MoveChangeDate } from './MoveChangeDate';
 import { cancelReasonText } from './cancelReasonText';
 import { Loading } from '../components/Loading/Loading';
@@ -329,6 +329,12 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
               <Button variant="ghost" onClick={startEditing}>
                 Edit title and description
               </Button>
+            )}
+            {canEdit && shouldPromptForTargetDate(branch) && (
+              <div data-testid="target-date-prompt">
+                <Text as="p" size="sm" tone="muted">No target date yet. A date puts this change on the Roadmap and in the "View as at" pictures. You can carry on without one.</Text>
+                <MoveChangeDate current={null} label="Set a target date" saving={status === 'saving'} onSave={(date) => updateMetadata({ targetDate: date }).then(() => { onDateMoved?.(); })} />
+              </div>
             )}
             {canEdit && canMoveChangeTargetDate(branch) && <MoveChangeDate current={branch.target_date} saving={status === 'saving'} onSave={(date) => updateMetadata({ targetDate: date }).then(() => { onDateMoved?.(); })} />}
             {canCancelChange(role, branch, userId) && !cancelling && (

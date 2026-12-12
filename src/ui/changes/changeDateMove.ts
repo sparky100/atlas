@@ -9,3 +9,12 @@ import type { BranchRow } from '../../db/types';
 export function canMoveChangeTargetDate(branch: Pick<BranchRow, 'kind' | 'intent' | 'status'>): boolean {
   return branch.kind === 'change' && branch.intent === 'propose' && (branch.status === 'proposed' || branch.status === 'in_review' || branch.status === 'approved');
 }
+
+/**
+ * Step 5: a planned change with no target date is asked for one, softly, so chosen work does not sit
+ * undated and out of the Roadmap and the "View as at" pictures. A prompt, never a block: the change can be
+ * carried on, submitted and reviewed without it. Shown on the change page a decision's Start delivery opens.
+ */
+export function shouldPromptForTargetDate(branch: Pick<BranchRow, 'kind' | 'intent' | 'status' | 'target_date'>): boolean {
+  return branch.kind === 'change' && branch.intent === 'propose' && branch.target_date === null && (branch.status === 'draft' || branch.status === 'proposed' || branch.status === 'in_review' || branch.status === 'approved');
+}
