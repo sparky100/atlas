@@ -54,6 +54,8 @@ export interface RoadmapLifecycleBar {
   supportedCapabilityIds?: UUID[];
   /** Set when the system is planned (not live yet) or retired today: the Roadmap always shows it, marked with the shared tag. */
   lifecycleTag?: LifecycleTagProps;
+  /** Open projects affecting this system or module: it is in the project's scope, or one of the project's changes adds, retires or replaces it (`projectsBySystem`). Read-only, derived. */
+  projects?: RoadmapProjectRef[];
 }
 
 export interface RoadmapGroup {

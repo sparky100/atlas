@@ -148,7 +148,7 @@ export function onlyChangingSystems(groups: readonly RoadmapGroup[], branchEvent
   return groups
     .map((group) => ({
       ...group,
-      bars: group.bars.filter((bar) => bar.plannedEnd !== undefined || bar.supportEndsAt !== undefined || bar.lifecycleTag !== undefined || eventsForSystem(bar.systemId, branchEvents, mode).length > 0),
+      bars: group.bars.filter((bar) => bar.plannedEnd !== undefined || bar.supportEndsAt !== undefined || bar.lifecycleTag !== undefined || (bar.projects?.length ?? 0) > 0 || eventsForSystem(bar.systemId, branchEvents, mode).length > 0),
     }))
     // A domain with project bars stays even when no system in it is changing: the projects are the change.
     .filter((group) => group.bars.length > 0 || (group.projectBars?.length ?? 0) > 0);
