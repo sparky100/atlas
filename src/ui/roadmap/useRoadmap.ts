@@ -120,9 +120,10 @@ export function useRoadmap(
         const ref = projectsById.get(p.id);
         if (ref !== undefined && (p.status === 'active' || p.status === 'on_hold')) openProjectsById.set(p.id, ref);
       }
+      // Not on the "By project" grouping: there every group already is a project, so a tag would only repeat the header.
       const bySystem = projectsBySystem(openProjectsById, projectScope, allBranchEvents);
 
-      if (!cancelled) setState({ status: 'ready', data: { commitId, groups: attachSystemProjects(groups, bySystem), valueStreamGroups: attachSystemProjects(valueStreamGroups, bySystem), projectGroups: attachSystemProjects(projectGroups, bySystem), branchEvents: allBranchEvents, capabilitiesById, ownerActorsById, unplacedProjects } });
+      if (!cancelled) setState({ status: 'ready', data: { commitId, groups: attachSystemProjects(groups, bySystem), valueStreamGroups: attachSystemProjects(valueStreamGroups, bySystem), projectGroups, branchEvents: allBranchEvents, capabilitiesById, ownerActorsById, unplacedProjects } });
     }
 
     load().catch((e: unknown) => {
