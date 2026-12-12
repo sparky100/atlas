@@ -1023,6 +1023,17 @@ describe('findCapabilitiesWithSeveralSupporters', () => {
     expect(findCapabilitiesWithSeveralSupporters([root, c1, c2], [a, b], [supports('r1', 'a', 'cap-c1'), supports('r2', 'b', 'cap-c2')])).toEqual([]);
   });
 
+  it('leaves out a system or module whose Planned action is Move to another system or Switch off, but not Keep as is or Not assessed', () => {
+    const a = named('a', 'Survey A');
+    const going = { ...system('b', { disposition: 'eliminate' }), name: 'Survey B' };
+    const moving = { ...system('m', { disposition: 'migrate' }), name: 'Survey M' };
+    const keeping = { ...system('k', { disposition: 'tolerate' }), name: 'Survey K' };
+    const edges = [supports('r1', 'a'), supports('r2', 'b'), supports('r3', 'm'), supports('r4', 'k')];
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a, going], edges)).toEqual([]);
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a, going, moving], edges)).toEqual([]);
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a, going, moving, keeping], edges)[0]?.supporters.map((s) => s.name)).toEqual(['Survey A', 'Survey K']);
+  });
+
   it('lists the capability with the most supporters first', () => {
     const c2 = capability('cap-2');
     const [a, b, c] = [named('a', 'A'), named('b', 'B'), named('c', 'C')];

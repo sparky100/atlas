@@ -468,7 +468,7 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
                 <span className={styles.menuItemText}>
                   <Text as="span">Remove from model…</Text>
                   <Text as="span" size="xs" tone="muted">
-                    For something added by mistake.
+                    For something no longer needed.
                   </Text>
                 </span>
               </button>

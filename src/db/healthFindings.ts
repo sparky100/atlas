@@ -981,14 +981,16 @@ export interface CapabilityWithSeveralSupporters {
  * because its children each have a system. A platform and its own modules count once (M3: modules support
  * capabilities, the platform does not double up), named by the platform. Pass the live systems and modules and
  * the supports links in force (the same inputs the other findings take). Most supporters first, then by name.
- * Reads no cost, so it is safe to share with the AI.
+ * A system or module planned to move or switch off (its Planned action) is left out: it is already on its way out. Reads no cost, so it is safe to share with the AI.
  */
 export function findCapabilitiesWithSeveralSupporters(
   capabilities: readonly ElementsHeadRow[],
   liveSupporters: readonly ElementsHeadRow[],
   supportsEdges: readonly RelationshipsHeadRow[],
 ): CapabilityWithSeveralSupporters[] {
-  const liveById = new Map(liveSupporters.map((e) => [e.element_id, e]));
+  // A system or module whose own Planned action is Move to another system or Switch off is already on its way out, so it is not overlap to act on (a module's own value only, never its platform's).
+  const staying = liveSupporters.filter((e) => { const action = attributesRecord(e.attributes).disposition; return action !== 'migrate' && action !== 'eliminate'; });
+  const liveById = new Map(staying.map((e) => [e.element_id, e]));
   // A module counts as its platform when that platform is itself live; otherwise as itself.
   const rootOf = (e: ElementsHeadRow): ElementsHeadRow => (e.parent_id !== null ? liveById.get(e.parent_id) ?? e : e);
   const rootsByCapability = new Map<UUID, Map<UUID, ElementsHeadRow>>();
