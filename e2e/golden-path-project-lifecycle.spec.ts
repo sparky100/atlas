@@ -131,7 +131,9 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await openProject(page);
   await expect(page.getByTestId('project-chosen-state')).toHaveText('Chosen · delivery not started');
   await goToModelHome(page);
-  await expect(page.getByTestId('home-chosen-option')).toContainText('Option chosen: Build Repairs Hub, delivery not started');
+  // Home's project card is just the project now: status, manager, dates. The chosen option and its delivery state live on the project page.
+  await expect(page.getByRole('list', { name: 'My projects' }).first()).toContainText('Project manager');
+  await expect(page.getByTestId('home-chosen-option')).toHaveCount(0);
   await openProject(page);
   await page.getByRole('link', { name: 'Build Repairs Hub' }).first().click();
   await expect(page.getByTestId('chosen-option-state')).toHaveText('Chosen · delivery not started');

@@ -11,13 +11,14 @@ import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { describeLifecycleMismatch } from '../../engine/elementRead/lifecycleDateMismatch';
 import type { ElementsHeadRow } from '../../contracts/rows';
-import type { DecisionOptionRow, MemberRole } from '../../db/types';
+import type { MemberRole, ProjectRow } from '../../db/types';
 import type { BoundaryCrossing, ExternalInterfaceCrossing, ExternalOrganisationAccess, PlatformFlowEndpoint, UnlabeledVerbRelationship } from '../../db/healthFindings';
 import { formatDate, formatRelativeTime } from '../time';
-import { formatProjectProgress, projectStatusLabel, projectStatusTone, projectsWaitingForAcceptance } from '../projects/projectModel';
+import { projectsWaitingForAcceptance } from '../projects/projectModel';
 import { useAuth } from '../auth/useAuth';
 import { branchStatusTone } from '../changes/branchStatus';
-import { buildMyWorkRows, decisionOptions, myChangesBreakdown, myWorkDetail, projectChildren } from './myWork';
+import { decisionCardFacts, duplicateCardTitles, projectCardFacts } from './homeCards';
+import { buildMyWorkRows, myChangesBreakdown, myWorkDetail } from './myWork';
 import {
   decisionPrefillToSearchParams,
   prefillFromCriticalExposedFinding,
@@ -226,6 +227,14 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
   const shownProjects = data.myOwnedWork.projects.slice(0, PROJECT_CARD_LIMIT);
   const DECISION_CARD_LIMIT = 4;
   const shownOwnedDecisions = ownedDecisionsOutside.slice(0, DECISION_CARD_LIMIT);
+  const todayIso = now.toISOString().slice(0, 10);
+  const duplicateProjectTitles = duplicateCardTitles(shownProjects.map((s) => s.project.title));
+  const duplicateDecisionTitles = duplicateCardTitles(shownOwnedDecisions.map((d) => d.decision.title));
+  const projectManagerLabel = (project: ProjectRow): string | null => {
+    if (project.project_manager_id === null) return project.project_manager_name;
+    const m = orgMembers.find((x) => x.member.user_id === project.project_manager_id);
+    return m ? profileLabel(m.profile) : null;
+  };
   const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
   // Headline counts filter the page to what they counted — the same
   // approach as the director door's "Where to focus": pressing one shows
@@ -874,28 +883,36 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
             </Text>
             {(
               <ul className={styles.workCardGrid} aria-label="My projects">
-                {shownProjects.map(({ project, progress, overdueDecisions }) => (
-                  <li key={project.id} className={styles.workCard}>
-                    <div className={styles.branchRow}>
+                {shownProjects.map((summary) => {
+                  const { project } = summary;
+                  const facts = projectCardFacts(summary, projectManagerLabel(project), todayIso, duplicateProjectTitles.has(project.title.trim().toLowerCase()), formatDate);
+                  return (
+                    <li key={project.id} className={styles.workCard}>
                       <Link to={`${modelHref}/projects/${project.id}`}>
                         <Text as="span" size="sm">
                           {project.title}
                         </Text>
                       </Link>
-                      {project.status !== 'active' && <Chip tone={projectStatusTone(project.status)}>{projectStatusLabel(project.status)}</Chip>}
-                      {overdueDecisions > 0 && (
-                        <Link to={`${modelHref}/projects/${project.id}`}>
-                          <Chip tone="warn">{`${String(overdueDecisions)} ${overdueDecisions === 1 ? 'decision' : 'decisions'} overdue`}</Chip>
-                        </Link>
-                      )}
-                    </div>
-                    <Text as="p" tone="muted" size="xs">
-                      {project.target_date !== null ? `target ${formatDate(project.target_date)} · ` : ''}
-                      {formatProjectProgress(progress)}
-                    </Text>
-                    <ProjectChildren modelHref={modelHref} projectHref={`${modelHref}/projects/${project.id}`} children={projectChildren(project.id, data.allOpenBranches, data.allDecisions, data.options)} />
-                  </li>
-                ))}
+                      <div className={styles.cardChips}>
+                        <Chip tone={facts.status.tone}>{facts.status.label}</Chip>
+                        {facts.attention !== null && (
+                          <Link to={`${modelHref}/projects/${project.id}`}>
+                            <Chip tone={facts.attention.tone}>{facts.attention.label}</Chip>
+                          </Link>
+                        )}
+                      </div>
+                      <div className={styles.cardFacts}>
+                        <span>
+                          Project manager <b>{facts.projectManager}</b>
+                        </span>
+                        <span>
+                          Target <b className={facts.target.passed ? styles.cardFactWarn : undefined}>{facts.target.text}</b>
+                        </span>
+                        {facts.started !== null && <span>Started {facts.started}</span>}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {data.myOwnedWork.projects.length > shownProjects.length && (
@@ -913,24 +930,27 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
             </Text>
             {(
               <ul className={styles.workCardGrid} aria-label="Decisions outside a project">
-                {shownOwnedDecisions.map(({ decision, overdue, projectTitle }) => (
-                  <li key={decision.id} className={styles.workCard}>
-                    <div className={styles.branchRow}>
+                {shownOwnedDecisions.map(({ decision, overdue }) => {
+                  const facts = decisionCardFacts(decision, overdue, duplicateDecisionTitles.has(decision.title.trim().toLowerCase()), formatDate);
+                  return (
+                    <li key={decision.id} className={styles.workCard}>
                       <Link to={`${modelHref}/decisions/${decision.id}`}>
                         <Text as="span" size="sm">
                           {decision.title}
                         </Text>
                       </Link>
-                      {overdue && <Chip tone="warn">overdue</Chip>}
-                    </div>
-                    {(decision.needed_by !== null || projectTitle !== null) && (
-                      <Text as="p" tone="muted" size="xs">
-                        {[decision.needed_by !== null ? `needed by ${formatDate(decision.needed_by)}` : null, projectTitle !== null ? `in ${projectTitle}` : null].filter((part): part is string => part !== null).join(' · ')}
-                      </Text>
-                    )}
-                    <OptionList modelHref={modelHref} options={decisionOptions(decision.id, data.options)} />
-                  </li>
-                ))}
+                      <div className={styles.cardChips}>
+                        <Chip tone={facts.status.tone}>{facts.status.label}</Chip>
+                      </div>
+                      <div className={styles.cardFacts}>
+                        <span>
+                          Needed by <b className={facts.neededBy.overdue ? styles.cardFactWarn : undefined}>{facts.neededBy.text}</b>
+                        </span>
+                        {facts.started !== null && <span>Started {facts.started}</span>}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
             {ownedDecisionsOutside.length > shownOwnedDecisions.length && (
@@ -1075,69 +1095,5 @@ function StatButton({ count, label, warn = false, active, disabled, onToggle }: 
         {label}
       </Text>
     </button>
-  );
-}
-
-/** The candidates of one decision, one level below it. A worked option links to its change; a candidate links to the decision. */
-function OptionList({ modelHref, options }: { modelHref: string; options: DecisionOptionRow[] }) {
-  if (options.length === 0) return null;
-  return (
-    <ul className={styles.branchList} aria-label="Options">
-      {options.map((option) => (
-        <li key={option.id}>
-          <Link to={option.branch_id !== null ? `${modelHref}/changes/${option.branch_id}` : `${modelHref}/decisions/${option.decision_id}`}>
-            <Text as="span" size="xs">
-              {option.title}
-            </Text>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** How many of a project's own decisions its card names before "+N more" — a portfolio card shows what is waiting, not the whole tree. */
-const PROJECT_DECISIONS_SHOWN = 2;
-
-/**
- * What sits inside a project on its card: its open decisions, at most two
- * (`PROJECT_DECISIONS_SHOWN`), each a single line — plus the chosen-option
- * state when one is being delivered. Candidate options belong on the
- * decision page, and the changes are already counted in the progress line
- * above, so neither is listed here: at portfolio level the card answers
- * "what is waiting on me and what is late", not "what is in the tree".
- */
-function ProjectChildren({ modelHref, projectHref, children }: { modelHref: string; projectHref: string; children: ReturnType<typeof projectChildren> }) {
-  if (children.decisions.length === 0) return null;
-  const shown = children.decisions.slice(0, PROJECT_DECISIONS_SHOWN);
-  const more = children.decisions.length - shown.length;
-  return (
-    <ul className={styles.branchList} aria-label="Decisions in this project">
-      {shown.map(({ decision, options, chosenPhrase }) => (
-        <li key={decision.id}>
-          <Link to={`${modelHref}/decisions/${decision.id}`}>
-            <Text as="span" size="xs">
-              {decision.title}
-            </Text>
-          </Link>
-          {chosenPhrase !== undefined && options[0] !== undefined && (
-            <span data-testid="home-chosen-option">
-              <Text as="p" size="xs" tone="muted">
-                Option chosen: {options[0].title}, {chosenPhrase}
-              </Text>
-            </span>
-          )}
-        </li>
-      ))}
-      {more > 0 && (
-        <li>
-          <Link to={projectHref}>
-            <Text as="span" size="xs" tone="muted">
-              +{more} more {more === 1 ? 'decision' : 'decisions'} →
-            </Text>
-          </Link>
-        </li>
-      )}
-    </ul>
   );
 }
