@@ -34,7 +34,8 @@ describe('computeFindings includes modules (Model rule M2)', () => {
 describe('computeFindings: capabilities supported by more than one system', () => {
   const cap = { element_id: 'cap', element_type: 'capability', name: 'Run surveys', parent_id: null, attributes: {}, exists_delta_id: 'd-cap' } as ElementsHeadRow;
   const supports = (id: string, from: string) => ({ relationship_id: id, relationship_type: 'supports', from_element_id: from, to_element_id: 'cap', attributes: {}, exists_delta_id: `d-${id}` }) as unknown as RelationshipsHeadRow;
-  const live = [element('a', 'system', {}), element('b', 'system', {})];
+  const a = element('a', 'system', {});
+  const live = [a, element('b', 'system', {})];
 
   it('flags the capability when two live systems support it', () => {
     const snapshot = { elements: [cap, ...live], relationships: [supports('r1', 'a'), supports('r2', 'b')] };
@@ -43,7 +44,7 @@ describe('computeFindings: capabilities supported by more than one system', () =
 
   it('does not count a system that has already ended', () => {
     const ended = element('b', 'system', { plannedEnd: '2025-01-31' });
-    const snapshot = { elements: [cap, live[0]!, ended], relationships: [supports('r1', 'a'), supports('r2', 'b')] };
+    const snapshot = { elements: [cap, a, ended], relationships: [supports('r1', 'a'), supports('r2', 'b')] };
     expect(flagged(computeFindings({ snapshot, facts: [], now }), 'several-supporters')).toEqual([]);
   });
 });
