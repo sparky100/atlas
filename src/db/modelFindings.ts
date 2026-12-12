@@ -3,6 +3,7 @@ import type { ElementsHeadRow, RelationshipsHeadRow } from '../contracts/rows';
 import {
   computeStaleAttributesFinding,
   findCapabilitiesWithNoSupporters,
+  findCapabilitiesWithSeveralSupporters,
   findCapabilitiesWithoutOwner,
   findAiAgentsActingAloneWithoutTechnicalOwner,
   findCriticalExposedSystems,
@@ -17,7 +18,7 @@ import {
   findUnusedIntegrationPlatforms,
 } from './healthFindings';
 import { computeCapabilityMapTree } from '../engine/elementRead/capabilityTree';
-import { replacedElementIds } from '../engine/elementRead/fitAndExposure';
+import { lifecycleStateOf, replacedElementIds, supportsEdgesInForce } from '../engine/elementRead/fitAndExposure';
 
 export interface FindingInputs {
   snapshot: { elements: readonly ElementsHeadRow[]; relationships: readonly RelationshipsHeadRow[] };
@@ -55,6 +56,8 @@ export function computeFindings({ snapshot, facts, retiredByOpenChanges, now, st
   out.set('essential-no-technical-owner', findSystemsSupportingEssentialFunctionWithoutTechnicalOwner(systemsAndModules, capabilities, supports, owns));
   out.set('critical-support-end', findCriticalSystemsPastOrNearSupportEnd(systemsAndModules, now));
   out.set('capability-no-supporters', findCapabilitiesWithNoSupporters(level1, capabilities, supports, owns));
+  const elementsById = new Map(elements.map((element) => [element.element_id, element]));
+  out.set('several-supporters', findCapabilitiesWithSeveralSupporters(capabilities, systemsAndModules.filter((e) => lifecycleStateOf(e, elementsById, now) === 'active'), supportsEdgesInForce(supports, elementsById, now)).map((f) => f.capability));
   if (retiredByOpenChanges !== undefined) {
     out.set('outgoing-no-retiring-change', findOutgoingWithoutRetiringChange(systemsAndModules, retiredByOpenChanges, new Map(elements.map((element) => [element.element_id, element]))));
   }

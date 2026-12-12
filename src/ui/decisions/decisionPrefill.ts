@@ -193,6 +193,25 @@ export function prefillFromCriticalExposedFinding(system: { id: UUID; name: stri
   };
 }
 
+/**
+ * `findCapabilitiesWithSeveralSupporters`'s own finding. Several supporters are often deliberate, so the need says
+ * only that more than one system does the job and asks whether that is intended — keeping more than one, or
+ * consolidating, are both options, and staying as we are is always there. The capability and every supporter are
+ * linked, so starting points are read for the capability.
+ */
+export function prefillFromSeveralSupporters(capability: { id: UUID; name: string }, supporters: readonly { id: UUID; name: string }[]): DecisionPrefill {
+  const names = supporters.map((s) => s.name).join(', ');
+  const statement = `${String(supporters.length)} systems support ${capability.name}: ${names}. Work out whether it is right to keep more than one, or whether to bring them together.`;
+  return {
+    title: `Do we need ${String(supporters.length)} systems for ${capability.name}?`,
+    statement,
+    projectTitle: `Review the systems behind ${capability.name}`,
+    projectStatement: `${statement} Nothing is assumed: keeping them as they are is a fair outcome.`,
+    sourceFindingKey: 'several-supporters',
+    linkedElements: [...supporters.map((s) => ({ id: s.id, name: s.name, type: 'system' as const })), { id: capability.id, name: capability.name, type: 'capability' as const }],
+  };
+}
+
 /** `findCapabilitiesWithNoSupporters`'s own finding — read from Overview's "nothing recorded" tile (`DirectorHome.tsx`, its one home since 2026-10-03, UI-principles §3) and the Elements browse table's `capability-no-supporters` filter. */
 export function prefillFromCapabilityNoSupportersFinding(capability: { id: UUID; name: string }): DecisionPrefill {
   return {

@@ -98,6 +98,7 @@ Home's checks, in the words the app uses:
 - Essential systems with no technical owner
 - Critical systems past or near support end
 - Capabilities with no supporters
+- Capabilities supported by more than one system
 - Planned to move or switch off, nothing retiring it
 
 ## Where things are

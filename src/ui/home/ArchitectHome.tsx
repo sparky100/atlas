@@ -23,6 +23,7 @@ import {
   prefillFromCriticalExposedFinding,
   prefillFromSystemWithoutCapability,
   prefillFromCriticalSupportEndFinding,
+  prefillFromSeveralSupporters,
   prefillFromOutgoingDisposition,
   projectPrefillFromDecisionPrefill,
   type DecisionPrefill,
@@ -419,6 +420,27 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
       severity: 'medium',
       browseHref: browseHref('unused-integration-interface'),
       singleItemAction: (item: HealthFindingItem) => ({ href: contextHref(item.id), label: 'View context →' }),
+    },
+    {
+      // Several systems doing one job is often deliberate, so this is a quiet worth-a-look list (informational), never a verdict.
+      key: 'several-supporters',
+      count: insightsData.capabilitiesWithSeveralSupporters.length,
+      summary: `${String(insightsData.capabilitiesWithSeveralSupporters.length)} ${plural(insightsData.capabilitiesWithSeveralSupporters.length, 'capability is', 'capabilities are')} supported by more than one system`,
+      items: insightsData.capabilitiesWithSeveralSupporters.map((f) => ({
+        id: f.capability.element_id,
+        label: `${f.capability.name}: ${String(f.supporters.length)} systems (${f.supporters.map((s) => s.name).join(', ')})`,
+        elementId: f.capability.element_id,
+      })),
+      severity: 'informational',
+      browseHref: browseHref('several-supporters'),
+      ...(canStartDecision(role)
+        ? {
+            singleItemAction: (item: HealthFindingItem) => {
+              const found = insightsData.capabilitiesWithSeveralSupporters.find((f) => f.capability.element_id === item.id);
+              return found === undefined ? { href: browseHref('several-supporters'), label: 'View all →' } : { ...startDecisionAction(prefillFromSeveralSupporters({ id: found.capability.element_id, name: found.capability.name }, found.supporters)), label: 'Review this →' };
+            },
+          }
+        : {}),
     },
     {
       // F11: a recorded Migrate/Eliminate with no open change retiring it.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ElementsHeadRow } from '../contracts/rows';
+import type { ElementsHeadRow, RelationshipsHeadRow } from '../contracts/rows';
 import { computeFindings } from './modelFindings';
 
 // Model rule M2: a module carries its own criticality, planned end and vendor support end, so a critical
@@ -28,5 +28,22 @@ describe('computeFindings includes modules (Model rule M2)', () => {
 
   it('flags a critical module past its vendor support end', () => {
     expect(flagged(computeFindings({ snapshot, facts: [], now }), 'critical-support-end')).toEqual(['unsupported-module']);
+  });
+});
+
+describe('computeFindings: capabilities supported by more than one system', () => {
+  const cap = { element_id: 'cap', element_type: 'capability', name: 'Run surveys', parent_id: null, attributes: {}, exists_delta_id: 'd-cap' } as ElementsHeadRow;
+  const supports = (id: string, from: string) => ({ relationship_id: id, relationship_type: 'supports', from_element_id: from, to_element_id: 'cap', attributes: {}, exists_delta_id: `d-${id}` }) as unknown as RelationshipsHeadRow;
+  const live = [element('a', 'system', {}), element('b', 'system', {})];
+
+  it('flags the capability when two live systems support it', () => {
+    const snapshot = { elements: [cap, ...live], relationships: [supports('r1', 'a'), supports('r2', 'b')] };
+    expect(flagged(computeFindings({ snapshot, facts: [], now }), 'several-supporters')).toEqual(['cap']);
+  });
+
+  it('does not count a system that has already ended', () => {
+    const ended = element('b', 'system', { plannedEnd: '2025-01-31' });
+    const snapshot = { elements: [cap, live[0]!, ended], relationships: [supports('r1', 'a'), supports('r2', 'b')] };
+    expect(flagged(computeFindings({ snapshot, facts: [], now }), 'several-supporters')).toEqual([]);
   });
 });
