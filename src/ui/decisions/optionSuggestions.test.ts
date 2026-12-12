@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findExistingOption, sameIdeaAsExisting, suggestDecisionTitle, suggestOptions, withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
+import { consolidationTarget, findExistingOption, sameIdeaAsExisting, suggestDecisionTitle, suggestOptions, withoutCoveredStartingPoints, withoutExistingOptions } from './optionSuggestions';
 import type { EstateSupporter } from './estateUncertainty';
 
 const sys = (name: string, over: Partial<EstateSupporter> = {}): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null, ...over });
@@ -149,5 +149,42 @@ describe('Keep and tidy up is the same idea as Configure one of the systems', ()
   it('hides the Configure starting points once the Designer has drafted a Configure option, as before', () => {
     const points = suggestOptions(['Land, Wayleaves & Consents'], [sys('Wayleave Register')]);
     expect(withoutCoveredStartingPoints(points, [{ approach: 'configure' }]).map((p) => p.approach)).toEqual(['buy', 'build']);
+  });
+});
+
+describe('Consolidate onto X starting points', () => {
+  const supporter = (name: string): EstateSupporter => ({ name, fit: null, fitNote: null, plannedEnd: null });
+
+  it('offers one per named system, only when the decision names two or more that support the capability, as a Use option that keeps that one', () => {
+    const found = suggestOptions(['Run surveys'], [supporter('Survey B'), supporter('Survey A')], new Date(), ['Survey A', 'Survey B']).filter((o) => o.title.startsWith('Consolidate onto '));
+    expect(found.map((o) => o.title)).toEqual(['Consolidate onto Survey A', 'Consolidate onto Survey B']);
+    expect(found.every((o) => o.approach === 'use')).toBe(true);
+    expect(found[0]?.reason).toBe('2 systems support Run surveys. Keep Survey A and move Survey B onto it.');
+    expect(found[0]?.text).toContain('only once a change is approved');
+  });
+
+  it('offers none for a single supporter, and never replaces Configure, Buy or Build', () => {
+    const single = suggestOptions(['Run surveys'], [supporter('Survey A')], new Date(), ['Survey A']);
+    expect(single.some((o) => o.title.startsWith('Consolidate'))).toBe(false);
+    // Several supporters but the decision names only one (or none): not a consolidation decision, so nothing extra is shown.
+    const unnamed = suggestOptions(['Run surveys'], [supporter('Survey A'), supporter('Survey B')], new Date(), ['Survey A']);
+    expect(unnamed.some((o) => o.title.startsWith('Consolidate'))).toBe(false);
+    expect(suggestOptions(['Run surveys'], [supporter('Survey A'), supporter('Survey B')]).some((o) => o.title.startsWith('Consolidate'))).toBe(false);
+    const two = suggestOptions(['Run surveys'], [supporter('Survey A'), supporter('Survey B')], new Date(), ['Survey A', 'Survey B']);
+    expect(two.map((o) => o.title)).toEqual(expect.arrayContaining(['Configure Survey A', 'Configure Survey B', 'Buy a product', 'Build ourselves']));
+  });
+
+  it('reads the kept system back out of the title', () => {
+    expect(consolidationTarget('Consolidate onto Survey A')).toBe('Survey A');
+    expect(consolidationTarget('consolidate onto  Survey A ')).toBe('Survey A');
+    expect(consolidationTarget('Use Survey A')).toBeNull();
+    expect(consolidationTarget('Consolidate onto ')).toBeNull();
+  });
+
+  it('two Consolidate options for different systems stay separate ideas', () => {
+    const a = { title: 'Consolidate onto Survey A', approach: 'use' as const };
+    const b = { title: 'Consolidate onto Survey B', approach: 'use' as const };
+    expect(sameIdeaAsExisting(b, [a])).toBe(false);
+    expect(sameIdeaAsExisting(a, [a])).toBe(true);
   });
 });
