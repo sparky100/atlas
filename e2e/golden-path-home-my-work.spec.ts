@@ -34,10 +34,10 @@ test('My work lists the project, not the decision options inside it', async ({ p
   // The project is listed once, under My projects; its decision and option are not listed again on their own.
   const projects = page.getByRole('list', { name: 'My projects' });
   await expect(projects.getByRole('link', { name: 'Find support for Housing Repairs', exact: true })).toHaveCount(1);
-  // The card names the project and its open decisions (at most two); a
-  // decision's options live on the decision page, not on the portfolio card.
-  const inside = projects.getByRole('list', { name: 'Decisions in this project' });
-  await expect(inside.getByRole('link', { name: 'Options for Housing Repairs' })).toHaveCount(1);
+  // The card is just the project: no decision or option underneath, only a label saying a decision is open.
+  await expect(projects.getByRole('list', { name: 'Decisions in this project' })).toHaveCount(0);
+  await expect(projects.getByRole('link', { name: 'Options for Housing Repairs' })).toHaveCount(0);
+  await expect(projects.getByText('Decision open')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
   await expect(page.getByRole('list', { name: 'Decisions outside a project' })).toHaveCount(0);
   // Projects come before decisions on the page.
