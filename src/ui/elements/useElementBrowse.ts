@@ -26,6 +26,7 @@ import {
   findSystemsSupportingEssentialFunctionWithoutTechnicalOwner,
   findSystemsWithoutCapability,
   findSystemsWithoutTechnicalOwner,
+  findSystemsWithPoorFit,
   findUnusedIntegrationInterfaces,
   findUnusedIntegrationPlatforms,
   listAllOwnsEdges,
@@ -34,7 +35,7 @@ import {
   listFactStalenessForCommit,
   type FactStalenessRow,
 } from '../../db/healthFindings';
-import { replacedElementIds } from '../../engine/elementRead/fitAndExposure';
+import { lifecycleStateOf, replacedElementIds, supportsEdgesInForce } from '../../engine/elementRead/fitAndExposure';
 import { findLifecycleDateMismatches } from '../../engine/elementRead/lifecycleDateMismatch';
 import { listAllSupportsEdges } from '../../db/modelHome';
 import { computeCapabilityMapTree } from '../capabilityMap/layout';
@@ -113,6 +114,8 @@ export type ElementBrowseFilter =
   | 'critical-support-end'
   /** Per-item-actions prompt: the third decision-shaped finding, `findCapabilitiesWithNoSupporters`'s own filter key (`ArchitectHome.tsx`'s `capability-no-supporters` check). */
   | 'capability-no-supporters'
+  /** Systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
+  | 'poor-fit-systems'
   /** F11: systems and modules marked Migrate or Eliminate with no open change retiring them (`findOutgoingWithoutRetiringChange`). */
   | 'outgoing-no-retiring-change'
   /** Systems and modules whose lifecycle status and own dates disagree (`findLifecycleDateMismatches`). */
@@ -438,6 +441,10 @@ export function useElementBrowse(
       } else if (filter === 'critical-support-end') {
         const systems = elements.filter(isSystemLike);
         ids = new Set(findCriticalSystemsPastOrNearSupportEnd(systems).map((e) => e.element_id));
+      } else if (filter === 'poor-fit-systems') {
+        const today = new Date();
+        const live = elements.filter(isSystemLike).filter((e) => lifecycleStateOf(e, elementsById, today) === 'active');
+        ids = new Set(findSystemsWithPoorFit(live, supportsEdgesInForce(supportsEdges, elementsById, today)).map((e) => e.element_id));
       } else if (filter === 'capability-no-supporters') {
         const capabilities = elements.filter((e) => e.element_type === 'capability');
         const level1Capabilities = computeCapabilityMapTree(capabilities).l1.map((column) => column.capability);

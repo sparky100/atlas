@@ -82,6 +82,8 @@ export interface AskResult {
   citations: string[];
   /** Display names for the cited ids, as the tools reported them, so a page can label a link without another lookup. */
   citationNames: Record<string, string>;
+  /** The kind of each cited id that is a project, decision or change. An id not listed here is an element. */
+  citationKinds: Record<string, RecordKind>;
   /** True when at least one citation survived. False is shown as "ungrounded". */
   grounded: boolean;
   /** How many cited ids no tool returned (removed from the answer). */
@@ -108,6 +110,27 @@ function collectNames(value: unknown, into: Map<string, string>, depth = 0): voi
   for (const child of Object.values(record)) collectNames(child, into, depth + 1);
 }
 
+export type RecordKind = 'project' | 'decision' | 'change';
+
+/**
+ * Projects, decisions and changes a tool returned, by id, with the title to show. A record is the object that
+ * carries its own id key (`decisionId`, `changeId`, `projectId`) and a title: an option's `changeId` or a
+ * decision's `projectId` point at another record and are not it.
+ */
+function collectRecords(value: unknown, into: Map<string, { kind: RecordKind; name: string }>, depth = 0): void {
+  if (depth > 10 || typeof value !== 'object' || value === null) return;
+  if (Array.isArray(value)) {
+    for (const item of value) collectRecords(item, into, depth + 1);
+    return;
+  }
+  const record = value as Record<string, unknown>;
+  const title = typeof record.title === 'string' ? record.title : undefined;
+  const own: [RecordKind, unknown][] = [['decision', record.decisionId], ['change', record.optionId === undefined ? record.changeId : undefined], ['project', record.decisionId === undefined && record.changeId === undefined ? record.projectId : undefined]];
+  const found = own.find(([, id]) => typeof id === 'string');
+  if (found && title !== undefined && !into.has((found[1] as string).toLowerCase())) into.set((found[1] as string).toLowerCase(), { kind: found[0], name: title });
+  for (const child of Object.values(record)) collectRecords(child, into, depth + 1);
+}
+
 /** Keys whose ids are not elements (a change, decision, project or saved report): never citable as an element. */
 const NON_ELEMENT_ID_KEYS = new Set(['changeId', 'decisionId', 'projectId', 'reportId']);
 
@@ -129,26 +152,49 @@ function collectIds(value: unknown, into: Set<string>, depth = 0): void {
 }
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
-const CITATION = /\[\[element:([^\]\s]*)\]\]/g;
+const CITATION = /\[\[(element|project|decision|change):([^\]\s]*)\]\]/g;
 
 /** Wraps a tool result so the model sees it as labelled data; a closing tag inside the data cannot end the block early. */
 export function wrapToolData(name: string, json: string): string {
   return `<tool-data tool="${name}">\n${json.replaceAll('</tool-data>', '<\\/tool-data>')}\n</tool-data>`;
 }
 
-/** Splits an answer into verified and unverified citations; an unverified `[[element:…]]` is removed from the text. */
-export function verifyCitations(answer: string, returnedIds: ReadonlySet<string>): { answer: string; citations: string[]; unverifiedRemoved: number } {
+/**
+ * Splits an answer into verified and unverified citations; an unverified one is removed from the text. An id written
+ * as plain text is never shown: a known one becomes a link and an unknown one is dropped.
+ */
+export function verifyCitations(
+  answer: string,
+  returnedIds: ReadonlySet<string>,
+  records: ReadonlyMap<string, { kind: RecordKind; name: string }> = new Map(),
+): { answer: string; citations: string[]; unverifiedRemoved: number } {
   const citations: string[] = [];
   let unverifiedRemoved = 0;
-  const cleaned = answer.replace(CITATION, (_whole, id: string) => {
+  const cite = (kind: string, id: string): string => {
     const lower = id.toLowerCase();
-    if (returnedIds.has(lower)) {
+    const known = kind === 'element' ? returnedIds.has(lower) : records.get(lower)?.kind === kind;
+    if (known) {
       if (!citations.includes(lower)) citations.push(lower);
-      return `[[element:${lower}]]`;
+      return `[[${kind}:${lower}]]`;
     }
     unverifiedRemoved += 1;
     return '';
-  });
+  };
+  const withCitations = answer.replace(CITATION, (_whole, kind: string, id: string) => cite(kind, id));
+  // Plain-text ids sit outside the citations just checked; split on them so they are left alone.
+  const cleaned = withCitations
+    .split(/(\[\[(?:element|project|decision|change):[0-9a-f-]{36}\]\])/)
+    .map((piece, i) => {
+      if (i % 2 === 1) return piece;
+      return piece.replace(UUID, (id) => {
+        const lower = id.toLowerCase();
+        const record = records.get(lower);
+        if (record) return cite(record.kind, lower);
+        if (returnedIds.has(lower)) return cite('element', lower);
+        return '';
+      });
+    })
+    .join('');
   return { answer: cleaned.replace(/[ \t]{2,}/g, ' ').trim(), citations, unverifiedRemoved };
 }
 
@@ -192,6 +238,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResult> {
   const messages: LlmProxyMessage[] = [...trimHistory(input.history).map((t) => ({ role: t.role, content: t.text })), { role: 'user' as const, content: question }];
   const returnedIds = new Set<string>();
   const namesById = new Map<string, string>();
+  const recordsById = new Map<string, { kind: RecordKind; name: string }>();
   const toolUses: AskToolUse[] = [];
   let budgetLeft = ASK_MAX_TOOL_CHARS;
   let rounds = 0;
@@ -205,14 +252,18 @@ export async function runAsk(input: RunAskInput): Promise<AskResult> {
   const finish = (status: AskStatus, text: string): AskResult => {
     // The model and commit ids appear in every result's stamp but are not elements.
     const elementIds = new Set([...returnedIds].filter((id) => id !== ctx.stamp.modelId && id !== ctx.stamp.commitId));
-    const checked = verifyCitations(text, elementIds);
+    const checked = verifyCitations(text, elementIds, recordsById);
     return {
       status,
       answer: checked.answer,
       citations: checked.citations,
       citationNames: Object.fromEntries(checked.citations.flatMap((id) => {
-          const name = namesById.get(id);
+          const name = recordsById.get(id)?.name ?? namesById.get(id);
           return name === undefined ? [] : [[id, name]];
+        })),
+      citationKinds: Object.fromEntries(checked.citations.flatMap((id) => {
+          const record = recordsById.get(id);
+          return record === undefined ? [] : [[id, record.kind]];
         })),
       grounded: checked.citations.length > 0,
       unverifiedRemoved: checked.unverifiedRemoved,
@@ -309,6 +360,7 @@ export async function runAsk(input: RunAskInput): Promise<AskResult> {
           if (result.ok) {
             collectIds(result.data, returnedIds);
             collectNames(result.data, namesById);
+            collectRecords(result.data, recordsById);
           }
           content = wrapToolData(call.name, json);
         }

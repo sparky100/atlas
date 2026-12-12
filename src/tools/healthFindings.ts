@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { FINDING_FILTER_OPTIONS } from '../db/elementBrowse';
+import { poorFitCapabilityIds } from '../db/healthFindings';
 import { computeFindings } from '../db/modelFindings';
 import { DEFAULT_TOOL_ROWS, MAX_TOOL_ROWS } from './limits';
 import { defineTool, elementRef, indexSnapshot, okResult } from './toolKit';
@@ -35,6 +36,12 @@ export const listHealthFindings = defineTool({
     const flagged = findings.get(input.finding) ?? [];
     const shown = flagged.slice(0, input.limit);
     const label = FINDINGS.find((o) => o.value === input.finding)?.label ?? input.finding;
-    return okResult(ctx, { finding: input.finding, label, elements: shown.map((e) => elementRef(index, e)) }, flagged.length, flagged.length > shown.length);
+    // A system can be a poor fit for one capability and good for another, so say which links are poor.
+    const poor = input.finding === 'poor-fit-systems' ? poorFitCapabilityIds(snapshot.relationships.filter((r) => r.relationship_type === 'supports')) : undefined;
+    const withDetail = (e: (typeof shown)[number]) => {
+      const caps = poor?.get(e.element_id)?.flatMap((id) => { const c = index.byId.get(id); return c ? [elementRef(index, c)] : []; });
+      return caps === undefined ? elementRef(index, e) : { ...elementRef(index, e), poorFitFor: caps };
+    };
+    return okResult(ctx, { finding: input.finding, label, elements: shown.map(withDetail) }, flagged.length, flagged.length > shown.length);
   },
 });
