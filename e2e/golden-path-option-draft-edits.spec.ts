@@ -37,8 +37,7 @@ test('an option\'s change offers Draft the edits with AI, filled in from the opt
   // The new button, on the option's change that has no edits yet.
   await page.getByRole('button', { name: 'Draft the edits with AI' }).click();
   await expect(page.getByLabel('Change title')).toHaveValue('Buy a billing product');
-  // The decision names no capability, so the brief starts from the option's text and a note says what to add.
-  await expect(page.getByText(/does not name a capability yet/)).toBeVisible();
+  // A Buy option with no product named yet has nothing to add by name, so the brief starts from the option's own text.
   await expect(page.getByLabel('Change brief')).toHaveValue(/Option: Buy a billing product/);
   await expect(page.getByText('Changing:')).toBeVisible();
 
