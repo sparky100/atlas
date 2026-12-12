@@ -55,6 +55,7 @@ function RoadmapRow({ bar, events, range, todayPct, now, showPast, orgSlug, mode
 
   return (
     <div className={styles.row} data-system-id={bar.systemId} data-found={found ? 'true' : undefined}>
+      <div className={styles.rowCell}>
       <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${bar.systemId}`} className={styles.rowName} title={bar.name}>
         <Text as="span" size="sm">
           {bar.name}
@@ -64,6 +65,16 @@ function RoadmapRow({ bar, events, range, todayPct, now, showPast, orgSlug, mode
         </Text>
         {bar.lifecycleTag && <LifecycleTag {...bar.lifecycleTag} />}
       </Link>
+      {(bar.projects?.length ?? 0) > 0 && (
+        <span className={styles.rowProjects} data-testid="row-projects">
+          {bar.projects?.map((project) => (
+            <Link key={project.id} to={project.href} className={styles.projectChip} title={`Project affecting ${bar.name}: ${project.title}`}>
+              Project: {project.title}
+            </Link>
+          ))}
+        </span>
+      )}
+      </div>
       <div className={styles.track}>
         {showPast && todayPct !== undefined && <div className={styles.pastBand} style={{ width: `${String(todayPct)}%` }} aria-hidden="true" />}
         {/* A planned end is the bar's end. With no planned end, a vendor support end still gives the row a body: a solid bar to that date, then an explicit "No end date planned" run to the edge. That run is never allowed to imply the system stops at the support tick. */}

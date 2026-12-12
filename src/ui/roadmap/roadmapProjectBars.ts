@@ -10,7 +10,8 @@
 import type { UUID } from '../../contracts/delta';
 import type { ElementsHeadRow } from '../../contracts/rows';
 import { l1AncestorOf } from '../elements/capabilityDepth';
-import type { RoadmapGroup } from './roadmapLifecycleRows';
+import type { RoadmapGroup, RoadmapProjectRef } from './roadmapLifecycleRows';
+import type { RoadmapBranchEvents } from '../../db/roadmapChangeEvents';
 
 export interface RoadmapProjectBar {
   projectId: UUID;
@@ -88,4 +89,46 @@ export function attachProjectBars(groups: readonly RoadmapGroup[], input: Projec
     .sort((a, b) => a.label.localeCompare(b.label));
   unplaced.sort((a, b) => a.title.localeCompare(b.title));
   return { groups: [...merged, ...extra], unplaced };
+}
+
+/**
+ * Which open projects affect each system or module, for the tag on its Roadmap row. Derived, nothing stored.
+ * A project affects a system when its declared scope names the system itself, or when one of the project's
+ * changes adds, retires or replaces it. A system in a project only through a capability it supports is not
+ * counted here: that is the capability's own project bar. Pure.
+ */
+export function projectsBySystem(
+  openProjects: ReadonlyMap<UUID, RoadmapProjectRef>,
+  scope: readonly { projectId: UUID; elementId: UUID }[],
+  branchEvents: readonly RoadmapBranchEvents[],
+): Map<UUID, RoadmapProjectRef[]> {
+  const found = new Map<UUID, Map<UUID, RoadmapProjectRef>>();
+  const add = (systemId: UUID, projectId: UUID | null): void => {
+    if (projectId === null) return;
+    const project = openProjects.get(projectId);
+    if (project === undefined) return;
+    const byProject = found.get(systemId) ?? new Map<UUID, RoadmapProjectRef>();
+    byProject.set(projectId, project);
+    found.set(systemId, byProject);
+  };
+  for (const link of scope) add(link.elementId, link.projectId);
+  for (const { branch, events } of branchEvents) {
+    for (const event of events) {
+      if (event.kind === 'replace') {
+        add(event.fromSystemId, branch.project_id);
+        add(event.toSystemId, branch.project_id);
+      } else {
+        add(event.elementId, branch.project_id);
+      }
+    }
+  }
+  const result = new Map<UUID, RoadmapProjectRef[]>();
+  for (const [systemId, byProject] of found) result.set(systemId, [...byProject.values()].sort((a, b) => a.title.localeCompare(b.title)));
+  return result;
+}
+
+/** Puts each system's projects on its bar. Bars are copied, never changed in place, because the same bar can sit in several groups. */
+export function attachSystemProjects(groups: readonly RoadmapGroup[], bySystem: ReadonlyMap<UUID, RoadmapProjectRef[]>): RoadmapGroup[] {
+  if (bySystem.size === 0) return [...groups];
+  return groups.map((group) => ({ ...group, bars: group.bars.map((bar) => { const projects = bySystem.get(bar.systemId); return projects === undefined ? bar : { ...bar, projects }; }) }));
 }

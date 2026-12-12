@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementsHeadRow } from '../../contracts/rows';
-import { attachProjectBars } from './roadmapProjectBars';
+import { attachProjectBars, attachSystemProjects, projectsBySystem } from './roadmapProjectBars';
+import type { RoadmapBranchEvents } from '../../db/roadmapChangeEvents';
 import type { RoadmapGroup } from './roadmapLifecycleRows';
 
 function capability(id: string, parentId: string | null = null): ElementsHeadRow {
@@ -61,5 +62,40 @@ describe('attachProjectBars (plan A3)', () => {
     });
     expect(groups).toEqual([]);
     expect(unplaced.map((u) => u.projectId)).toEqual(['sys']);
+  });
+});
+
+describe('projectsBySystem (projects on a system row)', () => {
+  const ref = (id: string) => ({ id, title: `Project ${id}`, href: `/p/${id}` });
+  const open = new Map([ref('p1'), ref('p2')].map((r) => [r.id, r]));
+  const branch = (projectId: string | null) => ({ id: 'b1', project_id: projectId }) as unknown as RoadmapBranchEvents['branch'];
+
+  it('counts a system named in an open project\'s scope', () => {
+    const result = projectsBySystem(open, [{ projectId: 'p1', elementId: 'sysA' }], []);
+    expect(result.get('sysA')).toEqual([ref('p1')]);
+  });
+
+  it('counts a system a project\'s change adds, retires or replaces, once per project, in title order', () => {
+    const events: RoadmapBranchEvents[] = [
+      { branch: branch('p2'), events: [{ kind: 'retire', elementId: 'sysA', elementName: 'A' }] },
+      { branch: branch('p1'), events: [{ kind: 'replace', fromSystemId: 'sysA', fromSystemName: 'A', toSystemId: 'sysB', toSystemName: 'B' }] },
+      { branch: branch('p1'), events: [{ kind: 'add', elementId: 'sysB', elementName: 'B' }] },
+    ];
+    const result = projectsBySystem(open, [], events);
+    expect(result.get('sysA')?.map((p) => p.id)).toEqual(['p1', 'p2']);
+    expect(result.get('sysB')?.map((p) => p.id)).toEqual(['p1']);
+  });
+
+  it('ignores projects that are not open and changes in no project', () => {
+    const result = projectsBySystem(open, [{ projectId: 'closed', elementId: 'sysA' }], [{ branch: branch(null), events: [{ kind: 'add', elementId: 'sysA', elementName: 'A' }] }]);
+    expect(result.size).toBe(0);
+  });
+
+  it('attachSystemProjects copies the bar, leaving the original unchanged', () => {
+    const bar = { systemId: 'sysA', name: 'A', introduced: undefined, plannedEnd: undefined, supportEndsAt: undefined, criticality: undefined, lifecycleStatus: undefined, ownerActorIds: [] };
+    const groups: RoadmapGroup[] = [{ key: 'g', label: 'G', href: null, bars: [bar] }];
+    const out = attachSystemProjects(groups, new Map([['sysA', [ref('p1')]]]));
+    expect(out[0]?.bars[0]?.projects).toEqual([ref('p1')]);
+    expect(bar).not.toHaveProperty('projects');
   });
 });
