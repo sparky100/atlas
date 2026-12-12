@@ -18,7 +18,7 @@ test('a project started from a system picks up the capability it supports', asyn
   await addSystemFromHome(page, { name: 'Billing Engine', description: 'Calculates bills.', capabilityName: 'Bill customers' });
 
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a project…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
 
   // The capability is already named, with a sentence saying where it came from.
@@ -46,7 +46,7 @@ test('a system with no capability link recorded says so and still asks for one',
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues quotes.' });
 
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a project…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
 
   await expect(page.getByText('Quote Tool has no capability link recorded', { exact: false })).toBeVisible();

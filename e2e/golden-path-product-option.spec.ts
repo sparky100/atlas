@@ -47,7 +47,7 @@ test('a listed product becomes an option in one click, with the product saved as
   await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Connection Quotations' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
 
@@ -86,7 +86,7 @@ test('choosing Buy starts a product decision with the need, outcome and products
   await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Connection Quotations' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
   const approachUrl = page.url();
@@ -140,7 +140,7 @@ test('working on a Use <product> option offers to retire the current system and 
   await page.getByLabel('Search elements, changes, decisions and projects').fill('Connection Quotations');
   await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
 
@@ -179,7 +179,7 @@ test('a different product can be typed on the change and the Retire panel opens 
   await page.getByLabel('Search elements, changes, decisions and projects').fill('Connection Quotations');
   await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
   // A Buy option with no listed product behind it: the product is entered by hand on the change.
@@ -220,7 +220,7 @@ test('a product that is already a module of a platform is found and chosen as th
   await page.getByLabel('Search elements, changes, decisions and projects').fill('Connection Quotations');
   await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByTestId('decision-outcome')).toBeVisible();
   await addOwnOption(page, 'Replace with a product', 'buy');
@@ -298,7 +298,7 @@ test('a product published on its own is listed and becomes an option citing its 
     await page.getByLabel('Search elements, changes, decisions and projects').fill('Connection Quotations');
     await page.getByRole('option', { name: /Connection Quotations/ }).first().click();
     await page.getByRole('button', { name: 'Element actions' }).click();
-    await page.getByRole('link', { name: 'Start a decision…' }).click();
+    await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
     await page.getByRole('button', { name: 'Start decision' }).click();
     await expect(page.getByTestId('decision-outcome')).toBeVisible();
     await addOwnOption(page, 'Buy a quoting product', 'buy');

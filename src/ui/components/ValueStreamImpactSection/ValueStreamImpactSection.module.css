@@ -1,10 +1,18 @@
-.list {
+.grid {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: var(--space-3);
+}
+
+.card {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-3);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .subjectTitle {
