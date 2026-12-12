@@ -357,7 +357,7 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
           <button type="button" className={styles.menuToggle} aria-expanded={menuOpen} aria-controls={menuId} aria-label="Element actions" onClick={() => { setMenuOpen((o) => !o); }}>
             <span aria-hidden="true">⋯</span>
           </button>
-          <div id={menuId} ref={menuRef} className={[styles.menu, menuOpen ? styles.open : ''].filter(Boolean).join(' ')} style={menuShift !== 0 ? { transform: `translateX(${String(menuShift)}px)` } : undefined}>
+          <div id={menuId} data-testid="element-actions-menu" ref={menuRef} className={[styles.menu, menuOpen ? styles.open : ''].filter(Boolean).join(' ')} style={menuShift !== 0 ? { transform: `translateX(${String(menuShift)}px)` } : undefined}>
             {startDecisionHref && (
               <Link
                 to={startDecisionHref}

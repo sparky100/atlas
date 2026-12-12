@@ -37,7 +37,7 @@ test('a capability page leads with its problem and starts a project from it', as
 
   // The ⋯ menu always offers Start a project…, even while a Fix this button is showing: it is the general route, with the scope and the generic starting sentence, not the specific problem.
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a project…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/^Work out what Connection Quotations needs/);
