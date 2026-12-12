@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   prefillFromPoorFitSystems,
+  prefillFromSeveralSupporters,
   startDecisionFromElementHref,
   decisionPrefillToSearchParams,
   parseDecisionPrefillFromSearchParams,
@@ -190,5 +191,20 @@ describe('prefillFromPoorFitSystems', () => {
     expect(p.statement).toContain('No reason is recorded yet.');
     expect(p.title).toBe('What should we do about Legacy Spreadsheet?');
     expect(p.projectTitle).toBe('Fix the fit of Legacy Spreadsheet for Health, Safety & Environment');
+  });
+});
+
+describe('prefillFromSeveralSupporters', () => {
+  const p = prefillFromSeveralSupporters({ id: 'c1', name: 'Run surveys' }, [{ id: 's1', name: 'Survey A' }, { id: 's2', name: 'Survey B' }]);
+
+  it('asks whether it is right to keep more than one, and never assumes one should go', () => {
+    expect(p.statement).toBe('2 systems support Run surveys: Survey A, Survey B. Work out whether it is right to keep more than one, or whether to bring them together.');
+    expect(p.projectStatement).toContain('keeping them as they are is a fair outcome');
+    expect(p.title).not.toMatch(/retire|replace/i);
+  });
+
+  it('links every supporter and the capability, and names its finding', () => {
+    expect(p.sourceFindingKey).toBe('several-supporters');
+    expect(p.linkedElements.map((e) => e.id)).toEqual(['s1', 's2', 'c1']);
   });
 });

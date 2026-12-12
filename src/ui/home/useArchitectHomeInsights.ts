@@ -12,6 +12,8 @@ import {
   findBoundaryCrossingsMissingClassification,
   findBoundaryCrossingsMissingVerb,
   findCapabilitiesWithoutOwner,
+  findCapabilitiesWithSeveralSupporters,
+  type CapabilityWithSeveralSupporters,
   findCriticalExposedSystems,
   findCriticalSystemsPastOrNearSupportEnd,
   findOutgoingWithoutRetiringChange,
@@ -110,6 +112,8 @@ export interface ArchitectHomeInsightsData {
   boundaryCrossingsMissingClassification: BoundaryCrossing[];
   /** Prompt 7k item 5's third Assurance finding: critical systems past or within `STALE_AFTER_MONTHS` of vendor support end. */
   criticalSystemsPastOrNearSupportEnd: ElementsHeadRow[];
+  /** Capabilities that two or more live systems support directly, with those systems (`findCapabilitiesWithSeveralSupporters`). A worth-a-look list, not a verdict. */
+  capabilitiesWithSeveralSupporters: CapabilityWithSeveralSupporters[];
   /** Live systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
   systemsWithPoorFit: ElementsHeadRow[];
   /** One entry per poor-fit link: the system, the capability, and the reason on the link (empty when none is recorded). A system poor for one capability and good for another appears once, for the poor one. */
@@ -278,6 +282,7 @@ export function useArchitectHomeInsights(modelId: UUID, userId: UUID | null): Ar
             systemsSupportingEssentialFunctionWithoutTechnicalOwner: findSystemsSupportingEssentialFunctionWithoutTechnicalOwner([...liveSystems, ...liveContainers], capabilities, liveSupports, ownsEdges),
             boundaryCrossingsMissingClassification: findBoundaryCrossingsMissingClassification(liveUsesAndFlowsTo, usesAndFlowsToEndpointsById),
             criticalSystemsPastOrNearSupportEnd: findCriticalSystemsPastOrNearSupportEnd(notPlannedSystems),
+            capabilitiesWithSeveralSupporters: findCapabilitiesWithSeveralSupporters(capabilities, [...liveSystems, ...liveContainers], liveSupports),
             systemsWithPoorFit: findSystemsWithPoorFit([...liveSystems, ...liveContainers], liveSupports),
             poorFitLinks: [...poorFitCapabilityIds(liveSupports)].flatMap(([systemId, capabilityIds]) => {
               const system = [...liveSystems, ...liveContainers].find((e) => e.element_id === systemId);

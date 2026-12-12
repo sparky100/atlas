@@ -9,6 +9,7 @@ const LABELS: Readonly<Record<string, string>> = {
   'critical-exposed': 'a critical system with exposure',
   'critical-support-end': 'a critical system past or near its vendor support end',
   'outgoing-no-retiring-change': 'a system going out with no change retiring it',
+  'several-supporters': 'a capability several systems support',
   'poor-fit-system': 'a system rated a poor fit for a capability',
   'poor-fit-director': 'a capability with poor-fit support',
   'unlinked-systems': 'a system with no capability link recorded',

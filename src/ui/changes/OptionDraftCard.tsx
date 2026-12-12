@@ -15,6 +15,7 @@ import { supabase } from '../supabaseClient';
 import { getDecisionOptionForBranch, getOptionApproachForBranch } from '../../db/decisionOptions';
 import { listCatalogueSources } from '../../db/productCatalogue';
 import styles from './OptionDraftCard.module.css';
+import { consolidationTarget } from '../decisions/optionSuggestions';
 import { optionDraftActions, optionDraftLabel, type DraftSystem, type OptionDraftAction } from './optionDraftActions';
 import { isSystemLike } from '../../contracts/elementKinds';
 
@@ -52,14 +53,20 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
         const approach = await getOptionApproachForBranch(supabase, branch.id);
         // A "Use <product>" option carries its product as a saved source: the replacement is that product.
         let product: string | null = null;
+        let keep: string | null = null;
         if (approach === 'buy' || approach === 'use') {
           const option = await getDecisionOptionForBranch(supabase, decision.id, branch.id);
           const sources = option === null ? [] : (await listCatalogueSources(supabase, decision.id)).filter((r) => r.option_id === option.id);
           product = sources.length === 1 ? (sources[0]?.snapshot.product ?? null) : null;
+          // "Consolidate onto X": X is a system already in the model, kept; the others the decision names move to it.
+          if (product === null && approach === 'use' && option !== null) {
+            keep = consolidationTarget(option.title);
+            product = keep;
+          }
         }
         // A system the decision names that itself supports a linked capability: the link a "stop using" edit would remove.
         const supportsLinked = new Set(edges.map((e) => e.from_element_id));
-        return optionDraftActions(approach, concernedSystems, supporterSystems, capabilities.map((c) => c.name), product, concernedSystems.filter((s) => supportsLinked.has(s.id)));
+        return optionDraftActions(approach, concernedSystems, supporterSystems, capabilities.map((c) => c.name), product, concernedSystems.filter((s) => supportsLinked.has(s.id)), keep);
       } catch (e) {
         reportError("Couldn't read what this option's decision concerns.", e);
         throw e;

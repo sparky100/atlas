@@ -23,7 +23,18 @@ export interface OptionSuggestion {
 
 const MAX_SYSTEMS = 5;
 
-export function suggestOptions(capabilityNames: readonly string[], supporters: readonly EstateSupporter[], now: Date = new Date()): OptionSuggestion[] {
+/** The title of a "keep this one, move the others onto it" starting point; `consolidationTarget` reads the system back out of it. */
+export const CONSOLIDATE_PREFIX = 'Consolidate onto ';
+
+/** The system a "Consolidate onto X" option keeps, or `null` for any other title. */
+export function consolidationTarget(title: string): string | null {
+  const trimmed = title.trim();
+  if (!trimmed.toLowerCase().startsWith(CONSOLIDATE_PREFIX.toLowerCase())) return null;
+  const name = trimmed.slice(CONSOLIDATE_PREFIX.length).trim();
+  return name === '' ? null : name;
+}
+
+export function suggestOptions(capabilityNames: readonly string[], supporters: readonly EstateSupporter[], now: Date = new Date(), namedSystems: readonly string[] = []): OptionSuggestion[] {
   const subject = capabilityNames.length === 1 ? (capabilityNames[0] ?? 'this') : 'these capabilities';
   const out: OptionSuggestion[] = [];
   const byName = new Map<string, EstateSupporter>();
@@ -33,6 +44,18 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
     const reason = `${supporter.name} already supports ${subject}.`;
     const reading = readSupporter(supporter, now);
     out.push({ title: `Configure ${supporter.name}`, approach: 'configure', reason, reading, text: `${uncertaintyText(reason, reading)} Configure means changing its settings only, with no new development.` });
+  }
+  // The decision names two or more systems that do this job: one more idea is to keep one and move the rest onto it.
+  // Only the named systems are considered (a decision about one system, on a capability with other supporters, is not about consolidating).
+  // Which one to keep is the person's call, so each is offered; nothing is retired until a change is approved.
+  const named = unique.filter((s) => namedSystems.includes(s.name));
+  if (named.length >= 2) {
+    for (const keep of named.slice(0, MAX_SYSTEMS)) {
+      const others = named.filter((s) => s.name !== keep.name).map((s) => s.name);
+      const reason = `${String(named.length)} systems support ${subject}. Keep ${keep.name} and move ${others.join(' and ')} onto it.`;
+      const reading = readSupporter(keep, now);
+      out.push({ title: `${CONSOLIDATE_PREFIX}${keep.name}`, approach: 'use', reason, reading, text: `${uncertaintyText(reason, reading)} Consolidating retires the others only once a change is approved. Cost, effort and whether ${keep.name} can take the extra work are not estimated.` });
+    }
   }
   const buy = 'Buy a ready-made product instead of building one. We have not checked any product against this need yet. Search the catalogue or research products to compare real ones.';
   const build = 'Develop it ourselves, from scratch or as a custom app or extension on a platform we already use. Nothing we use has been checked for it yet, and cost, effort and skills are not estimated. Add them when you compare.';

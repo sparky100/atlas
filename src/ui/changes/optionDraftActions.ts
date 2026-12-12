@@ -13,6 +13,7 @@ import type { OptionApproach } from '../../contracts/optionApproach';
  *   - buy       : "Add a new system for C" first (a new product need not replace anything), then "Retire X and replace it with a new system" for the system the decision names or the capability's supporter.
  *   - build     : "Add a new system for C" first, then "Add a module to X for C" (a custom app or extension built on a platform we already run: a module of X that supports C, M2/M3; X stays), then "Retire X and replace it with a custom-built app" for the same systems.
  * Buy, use and build also offer "Stop <system> supporting <capability>" for a system the decision names that supports the capability: it removes only that one link (the system stays, and so do its other links), then the person covers the capability another way. It needs the capability and a system that supports it.
+ * A "Consolidate onto X" option (a Use option that names a system already in the model) passes `keep` = X and `product` = X: X is the replacement, and every other system the decision names is offered as "Retire Y and replace it with X".
  * An option whose approach is not decided yet gets nothing rather than a wrong suggestion.
  * Pure, so it is easy to test and never writes anything: each action only opens
  * the existing Retire panel, edit form or add-a-system box on this change.
@@ -50,9 +51,10 @@ function createAction(capabilityName: string | null, product: string | null = nu
   return { kind: 'create', systemId: null, systemName: '', capabilityName, ...(product === null ? {} : { product }), ...(kept.length === 1 && kept[0] !== undefined ? { keeps: kept[0].name } : {}) };
 }
 
-export function optionDraftActions(kind: OptionKind | null, concernedSystems: readonly DraftSystem[], supporters: readonly DraftSystem[], capabilityNames: readonly string[], product: string | null = null, linkedSupporters: readonly DraftSystem[] = []): OptionDraftAction[] {
+export function optionDraftActions(kind: OptionKind | null, concernedSystems: readonly DraftSystem[], supporters: readonly DraftSystem[], capabilityNames: readonly string[], product: string | null = null, linkedSupporters: readonly DraftSystem[] = [], keep: string | null = null): OptionDraftAction[] {
   const capability = capabilityNames[0] ?? null;
-  const unique = (systems: readonly DraftSystem[]) => [...new Map(systems.map((s) => [s.id, s])).values()];
+  // A consolidation option keeps one system (`keep`): it is the replacement, so it is never offered as something to retire or stop.
+  const unique = (systems: readonly DraftSystem[]) => [...new Map(systems.filter((s) => keep === null || s.name !== keep).map((s) => [s.id, s])).values()];
   // The decision already says which system it is about: offer only those. The capability's other
   // supporters are a fallback for a decision that names none (it is about the capability itself).
   // A module of a platform that merely supports the capability is never suggested: replacing it is a

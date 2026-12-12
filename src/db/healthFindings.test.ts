@@ -12,6 +12,7 @@ import {
   findBoundaryCrossingsMissingClassification,
   findBoundaryCrossingsMissingVerb,
   findCapabilitiesWithNoSupporters,
+  findCapabilitiesWithSeveralSupporters,
   findCapabilitiesWithoutOwner,
   findCriticalExposedSystems,
   findCriticalSystemsPastOrNearSupportEnd,
@@ -969,6 +970,64 @@ describe('findCapabilitiesWithNoSupporters (per-item-actions prompt)', () => {
     const other = capability('cap-other');
     const supports = [relationship('r1', 'supports', 'sys-1', 'cap-other', { role: 'secondary' })];
     expect(findCapabilitiesWithNoSupporters([root], [root, other], supports, []).map((c) => c.element_id)).toEqual(['cap-root']);
+  });
+});
+
+describe('findCapabilitiesWithSeveralSupporters', () => {
+  const cap = capability('cap-1');
+  const supports = (id: string, from: string, to = 'cap-1') => relationship(id, 'supports', from, to, { role: 'secondary' });
+  const named = (id: string, name: string): ElementsHeadRow => ({ ...system(id), name });
+
+  it('flags a capability two live systems support, naming both, and leaves out one with a single supporter', () => {
+    const a = named('a', 'Survey A');
+    const b = named('b', 'Survey B');
+    const other = capability('cap-2');
+    const found = findCapabilitiesWithSeveralSupporters([cap, other], [a, b], [supports('r1', 'a'), supports('r2', 'b'), supports('r3', 'a', 'cap-2')]);
+    expect(found.map((f) => f.capability.element_id)).toEqual(['cap-1']);
+    expect(found[0]?.supporters.map((s) => s.name)).toEqual(['Survey A', 'Survey B']);
+  });
+
+  it('does not flag a capability with one supporter, none, or the same system linked twice', () => {
+    const a = named('a', 'Survey A');
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a], [supports('r1', 'a'), supports('r2', 'a')])).toEqual([]);
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a], [])).toEqual([]);
+  });
+
+  it('counts a supporter only when it is in the live list passed in (planned or retired ones are left out by the caller)', () => {
+    const a = named('a', 'Survey A');
+    expect(findCapabilitiesWithSeveralSupporters([cap], [a], [supports('r1', 'a'), supports('r2', 'retired')])).toEqual([]);
+  });
+
+  it('counts a platform and its own modules as one supporter (M3)', () => {
+    const platform = { ...system('p'), name: 'ERP' };
+    const m1 = { ...system('m1'), name: 'Finance', element_type: 'container' as const, parent_id: 'p' };
+    const m2 = { ...system('m2'), name: 'Ledger', element_type: 'container' as const, parent_id: 'p' };
+    expect(findCapabilitiesWithSeveralSupporters([cap], [platform, m1, m2], [supports('r1', 'm1'), supports('r2', 'm2')])).toEqual([]);
+  });
+
+  it('counts modules of different platforms as separate supporters, each named by its platform', () => {
+    const p1 = { ...system('p1'), name: 'ERP One' };
+    const p2 = { ...system('p2'), name: 'ERP Two' };
+    const m1 = { ...system('m1'), name: 'Finance', element_type: 'container' as const, parent_id: 'p1' };
+    const m2 = { ...system('m2'), name: 'Ledger', element_type: 'container' as const, parent_id: 'p2' };
+    const found = findCapabilitiesWithSeveralSupporters([cap], [p1, p2, m1, m2], [supports('r1', 'm1'), supports('r2', 'm2')]);
+    expect(found[0]?.supporters.map((s) => s.name)).toEqual(['ERP One', 'ERP Two']);
+  });
+
+  it('reads a capability\'s own links only: a parent whose children each have a system is not flagged', () => {
+    const root = capability('cap-root');
+    const c1 = capability('cap-c1', 'cap-root');
+    const c2 = capability('cap-c2', 'cap-root');
+    const a = named('a', 'A');
+    const b = named('b', 'B');
+    expect(findCapabilitiesWithSeveralSupporters([root, c1, c2], [a, b], [supports('r1', 'a', 'cap-c1'), supports('r2', 'b', 'cap-c2')])).toEqual([]);
+  });
+
+  it('lists the capability with the most supporters first', () => {
+    const c2 = capability('cap-2');
+    const [a, b, c] = [named('a', 'A'), named('b', 'B'), named('c', 'C')];
+    const found = findCapabilitiesWithSeveralSupporters([cap, c2], [a, b, c], [supports('r1', 'a'), supports('r2', 'b'), supports('r3', 'a', 'cap-2'), supports('r4', 'b', 'cap-2'), supports('r5', 'c', 'cap-2')]);
+    expect(found.map((f) => f.capability.element_id)).toEqual(['cap-2', 'cap-1']);
   });
 });
 

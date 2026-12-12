@@ -37,7 +37,7 @@ import { canEditBranch, canStartProject } from '../orgs/roleGates';
 import { attributeDefinitionToFieldSchema } from '../../contracts/attributeSchema';
 import { useBulkEdit } from '../elements/useBulkEdit';
 import { useAttestation } from '../elements/useAttestation';
-import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromCriticalExposedFinding, prefillFromCriticalSupportEndFinding, prefillFromOutgoingDisposition, projectPrefillFromDecisionPrefill } from '../decisions/decisionPrefill';
+import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromCriticalExposedFinding, prefillFromCriticalSupportEndFinding, prefillFromOutgoingDisposition, prefillFromSeveralSupporters, projectPrefillFromDecisionPrefill } from '../decisions/decisionPrefill';
 import { StartDecisionLink } from '../decisions/StartDecisionLink';
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { SavedReportBar } from '../reports/SavedReportBar';
@@ -65,6 +65,7 @@ const VALID_FILTERS: readonly ElementBrowseFilter[] = [
   'essential-no-technical-owner',
   'critical-support-end',
   'capability-no-supporters',
+  'several-supporters',
   'poor-fit-systems',
   'outgoing-no-retiring-change',
   'lifecycle-date-mismatch',
@@ -240,7 +241,7 @@ export function ElementsPage() {
   // start one (`canStartDecision`, the same role floor every other "Start
   // a decision" entry point already uses).
   const decisionRowAction =
-    canStartDecision(role) && (filter === 'critical-support-end' || filter === 'critical-exposed' || filter === 'capability-no-supporters')
+    canStartDecision(role) && (filter === 'critical-support-end' || filter === 'critical-exposed' || filter === 'capability-no-supporters' || filter === 'several-supporters')
       ? (row: BrowseRow) => {
           const element = { id: row.element.element_id, name: row.element.name };
           const prefill =
@@ -248,7 +249,9 @@ export function ElementsPage() {
               ? prefillFromCriticalSupportEndFinding(element)
               : filter === 'critical-exposed'
                 ? prefillFromCriticalExposedFinding(element)
-                : prefillFromCapabilityNoSupportersFinding(element);
+                : filter === 'several-supporters'
+                  ? prefillFromSeveralSupporters(element, state.status === 'ready' ? (state.supportersByCapabilityId.get(row.element.element_id) ?? []) : [])
+                  : prefillFromCapabilityNoSupportersFinding(element);
           const params = decisionPrefillToSearchParams(prefill).toString();
           const projectParams = decisionPrefillToSearchParams(projectPrefillFromDecisionPrefill(prefill)).toString();
           return (

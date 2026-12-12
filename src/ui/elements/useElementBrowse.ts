@@ -15,6 +15,7 @@ import { moduleDisplayName } from './moduleDisplayName';
 import {
   computeStaleAttributesFinding,
   findCapabilitiesWithNoSupporters,
+  findCapabilitiesWithSeveralSupporters,
   findOutgoingWithoutRetiringChange,
   loadElementsRetiredByOpenChanges,
   findCapabilitiesWithoutOwner,
@@ -114,6 +115,8 @@ export type ElementBrowseFilter =
   | 'critical-support-end'
   /** Per-item-actions prompt: the third decision-shaped finding, `findCapabilitiesWithNoSupporters`'s own filter key (`ArchitectHome.tsx`'s `capability-no-supporters` check). */
   | 'capability-no-supporters'
+  /** Capabilities that two or more live systems support directly (`findCapabilitiesWithSeveralSupporters`). */
+  | 'several-supporters'
   /** Systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
   | 'poor-fit-systems'
   /** F11: systems and modules marked Migrate or Eliminate with no open change retiring them (`findOutgoingWithoutRetiringChange`). */
@@ -155,6 +158,8 @@ export type ElementBrowseState =
       commitId: UUID;
       /** F14: puts the page's own sort/filter controls into a saved report's state in one go. */
       restore: (next: { typeFilter: ElementType | 'all'; dispositionFilter: DispositionFilter; query: string; sortKey: ElementBrowseSortKey; sortDirection: 'asc' | 'desc' }) => void;
+      /** Only for the `several-supporters` filter: each flagged capability's supporting systems (a platform and its modules as one), so a row can start a decision that names them. Empty for every other filter. */
+      supportersByCapabilityId: ReadonlyMap<UUID, readonly { id: UUID; name: string }[]>;
       /** Re-fetches everything (same `reload`-by-token shape `useMainBranch.ts` uses) — the inline supports picker's own `onCreated` calls this, so a just-linked system drops out of the `unlinked-systems` filter immediately rather than staying visible (and re-addable) until the next full page load. */
       reload: () => void;
     };
@@ -449,6 +454,11 @@ export function useElementBrowse(
         const capabilities = elements.filter((e) => e.element_type === 'capability');
         const level1Capabilities = computeCapabilityMapTree(capabilities).l1.map((column) => column.capability);
         ids = new Set(findCapabilitiesWithNoSupporters(level1Capabilities, capabilities, supportsEdges, ownsEdges).map((e) => e.element_id));
+      } else if (filter === 'several-supporters') {
+        const today = new Date();
+        const capabilities = elements.filter((e) => e.element_type === 'capability');
+        const live = elements.filter(isSystemLike).filter((e) => lifecycleStateOf(e, elementsById, today) === 'active');
+        ids = new Set(findCapabilitiesWithSeveralSupporters(capabilities, live, supportsEdgesInForce(supportsEdges, elementsById, today)).map((f) => f.capability.element_id));
       } else if (filter === 'outgoing-no-retiring-change') {
         const retiring = await b.getRetiredByOpenChanges();
         const candidates = elements.filter(isSystemLike);
@@ -506,6 +516,15 @@ export function useElementBrowse(
     return sortDirection === 'asc' ? sorted : sorted.reverse();
   }, [loaded, typeFilter, dispositionFilter, query, sortKey, sortDirection, completenessById]);
 
+  const supportersByCapabilityId = useMemo(() => {
+    if (filter !== 'several-supporters' || !base) return new Map<UUID, readonly { id: UUID; name: string }[]>();
+    const today = new Date();
+    const byId = new Map<UUID, ElementsHeadRow>(base.elements.map((e) => [e.element_id, e]));
+    const live = base.elements.filter(isSystemLike).filter((e) => lifecycleStateOf(e, byId, today) === 'active');
+    const capabilities = base.elements.filter((e) => e.element_type === 'capability');
+    return new Map(findCapabilitiesWithSeveralSupporters(capabilities, live, supportsEdgesInForce(base.supportsEdges, byId, today)).map((f) => [f.capability.element_id, f.supporters] as const));
+  }, [filter, base]);
+
   if (status === 'error') return { status: 'error', message: error ?? 'Failed to load elements.' };
   if (status === 'refNotFound') return { status: 'refNotFound' };
   if (status === 'loading' || !loaded) return { status: 'loading' };
@@ -523,6 +542,7 @@ export function useElementBrowse(
     sortDirection,
     setSort,
     commitId: loaded.commitId,
+    supportersByCapabilityId,
     restore: (next) => {
       setTypeFilter(next.typeFilter);
       setDispositionFilter(next.dispositionFilter);

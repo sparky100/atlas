@@ -3,6 +3,7 @@ import type { UUID } from '../../contracts/delta';
 import { getElementsByIds } from '../../db/elements';
 import { listAllSupportsEdgeRows } from '../../db/landscape';
 import { listAllEnablesEdges } from '../../db/valueStreams';
+import { isSystemLike } from '../../contracts/elementKinds';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
 import { suggestOptions, type OptionSuggestion } from './optionSuggestions';
@@ -20,10 +21,13 @@ const MAX_ELEMENTS = 20;
  */
 export function useStartingPointsFor(mainHeadCommitId: UUID | null, elementIds: readonly UUID[]): OptionSuggestion[] | null {
   const [capabilities, setCapabilities] = useState<readonly { id: UUID; name: string }[] | null>(null);
+  // The systems and modules the decision itself names: only these are offered for "Consolidate onto X".
+  const [namedSystems, setNamedSystems] = useState<readonly string[]>([]);
   const key = elementIds.join(',');
   useEffect(() => {
     if (!mainHeadCommitId || elementIds.length === 0) {
       setCapabilities([]);
+      setNamedSystems([]);
       return undefined;
     }
     const guard = { cancelled: false };
@@ -43,7 +47,10 @@ export function useStartingPointsFor(mainHeadCommitId: UUID | null, elementIds: 
           const element = names.get(id) ?? found.get(id);
           return element ? [{ id: element.element_id, name: element.name }] : [];
         });
-        if (!guard.cancelled) setCapabilities(caps);
+        if (!guard.cancelled) {
+          setNamedSystems(elementIds.flatMap((id) => { const element = found.get(id); return element && isSystemLike(element) ? [element.name] : []; }));
+          setCapabilities(caps);
+        }
       } catch (e) {
         reportError('Could not read what the decision is about, so starting points are not shown.', e);
         if (!guard.cancelled) setCapabilities([]);
@@ -56,7 +63,7 @@ export function useStartingPointsFor(mainHeadCommitId: UUID | null, elementIds: 
   }, [mainHeadCommitId, key]);
   const supporters = useEstateSuggestions(mainHeadCommitId, (capabilities ?? []).map((c) => c.id));
   return useMemo(
-    () => (capabilities === null || capabilities.length === 0 || supporters === null ? (capabilities === null ? null : []) : suggestOptions(capabilities.map((c) => c.name), supporters)),
-    [capabilities, supporters],
+    () => (capabilities === null || capabilities.length === 0 || supporters === null ? (capabilities === null ? null : []) : suggestOptions(capabilities.map((c) => c.name), supporters, new Date(), namedSystems)),
+    [capabilities, supporters, namedSystems],
   );
 }

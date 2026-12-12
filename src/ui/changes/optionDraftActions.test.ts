@@ -104,3 +104,24 @@ describe('optionDraftActions', () => {
     expect(optionDraftActions('buy', [appA], [appA], ['Capability X']).some((a) => a.kind === 'stop-using')).toBe(false);
   });
 });
+
+describe('consolidation: a Use option that keeps one system', () => {
+  const a = sys(1, 'Survey A');
+  const b = sys(2, 'Survey B');
+  const c = sys(3, 'Survey C');
+
+  it('offers "Retire Y and replace it with X" for every other system the decision names, never for X itself', () => {
+    const actions = optionDraftActions('use', [a, b, c], [a, b, c], ['Run surveys'], 'Survey A', [], 'Survey A');
+    expect(actions.map(optionDraftLabel)).toEqual(['Retire Survey B and replace it with Survey A', 'Retire Survey C and replace it with Survey A']);
+    expect(actions.every((x) => x.systemId !== a.id)).toBe(true);
+  });
+
+  it('also offers only a link removal for the others when they still serve other capabilities, but never for the kept system', () => {
+    const actions = optionDraftActions('use', [a, b], [a, b], ['Run surveys'], 'Survey A', [a, b], 'Survey A');
+    expect(actions.map(optionDraftLabel)).toEqual(['Stop Survey B supporting Run surveys (removes only that link)', 'Retire Survey B and replace it with Survey A']);
+  });
+
+  it('is unchanged for a Use option that keeps nothing', () => {
+    expect(optionDraftActions('use', [a], [a], ['Run surveys'], 'Qualtrics').map(optionDraftLabel)).toEqual(['Retire Survey A and replace it with Qualtrics']);
+  });
+});

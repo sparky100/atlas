@@ -99,6 +99,7 @@ Home's checks, in the words the app uses:
 - Critical systems past or near support end
 - Systems rated a poor fit
 - Capabilities with no supporters
+- Capabilities supported by more than one system
 - Planned to move or switch off, nothing retiring it
 
 ## Where things are

@@ -966,6 +966,51 @@ export function findCapabilitiesWithNoSupporters(
   return level1Capabilities.filter((capability) => computeCapabilityRollup(capability, allCapabilities, capabilitiesById, supportsEdges, selfOwnedIds).supportingSystemIds.length === 0);
 }
 
+/** One capability that more than one system supports, with the systems that do (a platform's modules count as the one platform). */
+export interface CapabilityWithSeveralSupporters {
+  capability: ElementsHeadRow;
+  supporters: { id: UUID; name: string }[];
+}
+
+/**
+ * Capabilities that two or more live systems support directly — where the same job is done by more than one
+ * tool, so a person may want to look at consolidating. A worth-a-look list, never a verdict: several supporters
+ * are often deliberate (a main system and a reporting tool), so nothing here says one should go.
+ *
+ * Counts each capability's OWN supports links, not its children's, so a parent capability is not flagged just
+ * because its children each have a system. A platform and its own modules count once (M3: modules support
+ * capabilities, the platform does not double up), named by the platform. Pass the live systems and modules and
+ * the supports links in force (the same inputs the other findings take). Most supporters first, then by name.
+ * Reads no cost, so it is safe to share with the AI.
+ */
+export function findCapabilitiesWithSeveralSupporters(
+  capabilities: readonly ElementsHeadRow[],
+  liveSupporters: readonly ElementsHeadRow[],
+  supportsEdges: readonly RelationshipsHeadRow[],
+): CapabilityWithSeveralSupporters[] {
+  const liveById = new Map(liveSupporters.map((e) => [e.element_id, e]));
+  // A module counts as its platform when that platform is itself live; otherwise as itself.
+  const rootOf = (e: ElementsHeadRow): ElementsHeadRow => (e.parent_id !== null ? liveById.get(e.parent_id) ?? e : e);
+  const rootsByCapability = new Map<UUID, Map<UUID, ElementsHeadRow>>();
+  for (const edge of supportsEdges) {
+    if (edge.relationship_type !== 'supports') continue;
+    const supporter = liveById.get(edge.from_element_id);
+    if (supporter === undefined) continue;
+    const root = rootOf(supporter);
+    const roots = rootsByCapability.get(edge.to_element_id) ?? new Map<UUID, ElementsHeadRow>();
+    roots.set(root.element_id, root);
+    rootsByCapability.set(edge.to_element_id, roots);
+  }
+  return capabilities
+    .flatMap((capability) => {
+      const roots = rootsByCapability.get(capability.element_id);
+      if (roots === undefined || roots.size < 2) return [];
+      const supporters = [...roots.values()].map((e) => ({ id: e.element_id, name: e.name })).sort((a, b) => a.name.localeCompare(b.name));
+      return [{ capability, supporters }];
+    })
+    .sort((a, b) => b.supporters.length - a.supporters.length || a.capability.name.localeCompare(b.capability.name));
+}
+
 export { STALE_AFTER_MONTHS };
 
 /** Phase B ("what would make us reconsider"): a chosen decision whose review date has come. */
