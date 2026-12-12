@@ -91,8 +91,8 @@ test('comment header: an author with no display name shows @handle once, not twi
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/e/${systemId}`);
   await expect(page.getByRole('heading', { name: systemName })).toBeVisible();
 
-  const commentsSection = page.locator('section').filter({ has: page.getByRole('button', { name: /^Comments/ }) });
-  await commentsSection.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^Comments/ }).click();
+  const commentsSection = page.getByRole('complementary', { name: /^Comments on / });
   const body = 'No display name set yet — how does this look?';
   await commentsSection.getByPlaceholder('Write a comment…').fill(body);
   await commentsSection.getByRole('button', { name: 'Post' }).click();
@@ -117,8 +117,8 @@ test('comment header: an author with a display name shows it once, plus @handle 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/e/${systemId}`);
   await expect(page.getByRole('heading', { name: systemName })).toBeVisible();
 
-  const commentsSection = page.locator('section').filter({ has: page.getByRole('button', { name: /^Comments/ }) });
-  await commentsSection.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^Comments/ }).click();
+  const commentsSection = page.getByRole('complementary', { name: /^Comments on / });
   const body = 'Display name is set now — how does this look?';
   await commentsSection.getByPlaceholder('Write a comment…').fill(body);
   await commentsSection.getByRole('button', { name: 'Post' }).click();

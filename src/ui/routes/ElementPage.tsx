@@ -14,7 +14,7 @@ import { Button } from '../components/Button/Button';
 import { BeingChangedSection, BEING_CHANGED_ANCHOR } from '../components/BeingChangedSection/BeingChangedSection';
 import { beingChangedSummary, buildBeingChanged } from '../elements/beingChanged';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
-import { CommentsSection } from '../components/CommentsSection/CommentsSection';
+import { ElementCommentsLauncher } from '../components/ElementCommentsLauncher/ElementCommentsLauncher';
 import { ConvertToModuleAction } from '../components/ConvertToModuleAction/ConvertToModuleAction';
 import { DocumentsSection } from '../components/DocumentsSection/DocumentsSection';
 import { CapabilityGoalsSection } from '../goals/CapabilityGoalsSection';
@@ -515,8 +515,18 @@ export function ElementPage() {
                   : undefined
               }
               startProjectLabel={canStartProjectActive(role) ? undefined : 'Propose a project…'}
+              commentsSlot={<ElementCommentsLauncher key={state.data.element.element_id} orgId={organisation?.id ?? ''} modelId={model.id} userId={userId} role={role} elementId={state.data.element.element_id} elementName={state.data.element.name} branchId={ref.kind === 'branch' ? (editingBranch?.id ?? null) : null} />}
               beingChanged={state.data.secondary === 'ready' ? { summary: beingChangedSummary(beingChangedOf(state.data).counts), href: `#${BEING_CHANGED_ANCHOR}` } : undefined}
             />
+            {/* Why it matters sits right under the header, so the page says why this capability exists next to what it is. */}
+            {state.data.element.element_type === 'capability' && (
+              <Panel>
+                <Text as="h2" size="md">
+                  Why it matters
+                </Text>
+                <CapabilityGoalsSection modelId={model.id} capabilityId={state.data.element.element_id} userId={userId} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} canEdit={canEditGoals(role)} />
+              </Panel>
+            )}
             {problemsNode}
             {state.data.element.element_type === 'capability' && (
               <CapabilitySupportPanel
@@ -959,11 +969,6 @@ export function ElementPage() {
                     )}
                   </CollapsibleSection>
                 )}
-                {elementType === 'capability' && (
-                  <CollapsibleSection title="Why it matters">
-                    <CapabilityGoalsSection modelId={model.id} capabilityId={state.data.element.element_id} userId={userId} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} canEdit={canEditGoals(role)} />
-                  </CollapsibleSection>
-                )}
                 {(state.data.secondary !== 'ready' || pastDecisionsOf(state.data).length > 0) && (
                   <CollapsibleSection title="Past decisions" meta={state.data.secondary === 'ready' ? `(${String(pastDecisionsOf(state.data).length)})` : undefined}>
                     {/* "Why is this here" (prompt pack F3 PR6) — replaces the
@@ -976,17 +981,6 @@ export function ElementPage() {
                     )}
                   </CollapsibleSection>
                 )}
-                <CollapsibleSection title="Comments">
-                  <CommentsSection
-                    orgId={organisation?.id ?? ''}
-                    modelId={model.id}
-                    userId={userId}
-                    role={role}
-                    anchorType="element"
-                    anchorId={state.data.element.element_id}
-                    branchId={ref.kind === 'branch' ? (editingBranch?.id ?? null) : null}
-                  />
-                </CollapsibleSection>
               </div>
             </div>
             {/* Full width, under both columns: stream cards need room, and read as squeezed inside the 62% column. */}

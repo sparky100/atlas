@@ -92,11 +92,9 @@ test('comments: post/resolve/reopen a thread on the element page, then find it v
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/e/${systemId}`);
   await expect(page.getByRole('heading', { name: systemName })).toBeVisible();
 
-  // CollapsibleSection.tsx renders its title inside a disclosure <button>,
-  // not a semantic heading — scope by the section element containing that
-  // button, matched on its own accessible name (title + meta together).
-  const commentsSection = page.locator('section').filter({ has: page.getByRole('button', { name: /^Comments/ }) });
-  await commentsSection.scrollIntoViewIfNeeded();
+  // The element page's Comments button opens the same comments panel the canvases use, as a side sheet.
+  await page.getByRole('button', { name: /^Comments/ }).click();
+  const commentsSection = page.getByRole('complementary', { name: `Comments on ${systemName}` });
   await expect(commentsSection.getByText('Comments are conversation, not governance', { exact: false })).toBeVisible();
 
   const threadBody = 'Should this system stay external-facing after Q3?';
