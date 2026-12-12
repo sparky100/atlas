@@ -10,6 +10,7 @@ import {
   findCriticalSystemsPastOrNearSupportEnd,
   findCriticalSystemsWithoutBusinessOwner,
   findOutgoingWithoutRetiringChange,
+  findSystemsWithPoorFit,
   findPlatformSupportsThatShouldMoveToModule,
   findSystemsSupportingEssentialFunctionWithoutTechnicalOwner,
   findSystemsWithoutCapability,
@@ -55,8 +56,9 @@ export function computeFindings({ snapshot, facts, retiredByOpenChanges, now, st
   out.set('unused-integration-interface', findUnusedIntegrationInterfaces(systems, containers, usesAndFlows));
   out.set('essential-no-technical-owner', findSystemsSupportingEssentialFunctionWithoutTechnicalOwner(systemsAndModules, capabilities, supports, owns));
   out.set('critical-support-end', findCriticalSystemsPastOrNearSupportEnd(systemsAndModules, now));
-  out.set('capability-no-supporters', findCapabilitiesWithNoSupporters(level1, capabilities, supports, owns));
   const elementsById = new Map(elements.map((element) => [element.element_id, element]));
+  out.set('poor-fit-systems', findSystemsWithPoorFit(systemsAndModules.filter((e) => lifecycleStateOf(e, elementsById, now) === 'active'), supportsEdgesInForce(supports, elementsById, now)));
+  out.set('capability-no-supporters', findCapabilitiesWithNoSupporters(level1, capabilities, supports, owns));
   out.set('several-supporters', findCapabilitiesWithSeveralSupporters(capabilities, systemsAndModules.filter((e) => lifecycleStateOf(e, elementsById, now) === 'active'), supportsEdgesInForce(supports, elementsById, now)).map((f) => f.capability));
   if (retiredByOpenChanges !== undefined) {
     out.set('outgoing-no-retiring-change', findOutgoingWithoutRetiringChange(systemsAndModules, retiredByOpenChanges, new Map(elements.map((element) => [element.element_id, element]))));

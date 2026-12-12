@@ -393,7 +393,7 @@ test('S1 item 7: a model with nothing to flag collapses each group to one "N che
   // weak-capability grid, UI-principles §3); ADR-026's unused-interface
   // check makes it 13; two more checks since (including #500's lifecycle status/dates
   // disagreement) made it 15; A1b's own `project-no-capability` check makes
-  // it 16; the decisions-due-for-review check makes it 17; the several-supporters check makes it 18 — all zero here (a brand-new model has no projects or decisions either).
+  // it 16; the decisions-due-for-review check makes it 17 — all zero here (a brand-new model has no projects or decisions either); the poor-fit-systems check makes it 18 (also zero: no systems). The several-supporters check makes it 19 (also zero).
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
   // `exact: true`: this model's own title, "Health Findings Clean Test
   // Model", contains "Health Findings" as a substring, so a non-exact
@@ -404,7 +404,7 @@ test('S1 item 7: a model with nothing to flag collapses each group to one "N che
   // match into a reliable strict-mode violation.
   await expect(page.getByRole('heading', { name: 'Health findings', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
-  const healthClear = page.getByRole('button', { name: '18 checks clear', exact: true });
+  const healthClear = page.getByRole('button', { name: '19 checks clear', exact: true });
   const assuranceClear = page.getByRole('button', { name: '5 checks clear', exact: true });
   await expect(healthClear).toBeVisible();
   await expect(assuranceClear).toBeVisible();
@@ -417,7 +417,7 @@ test('S1 item 7: a model with nothing to flag collapses each group to one "N che
   await expect(page.getByTestId('health-findings-panel').getByText(/duplicates flagged/)).toHaveCount(0);
 
   // Expanding the Health findings group's own line reveals each of its
-  // 18 checks' own "0 X" summary — including ones the panel above never
+  // 19 checks' own "0 X" summary — including ones the panel above never
   // showed a live example of.
   await healthClear.click();
   await expect(page.getByText('0 systems not linked to a capability', { exact: true })).toBeVisible();
@@ -425,6 +425,7 @@ test('S1 item 7: a model with nothing to flag collapses each group to one "N che
   await expect(page.getByText('0 systems planned to move or switch off with no open change retiring them', { exact: true })).toBeVisible();
   await expect(page.getByText('0 projects not tied to a capability', { exact: true })).toBeVisible();
   await expect(page.getByText('0 decisions due to be looked at again', { exact: true })).toBeVisible();
+  await expect(page.getByText('0 capabilities are supported by more than one system', { exact: true })).toBeVisible();
   await expect(page.getByText('0 capabilities are supported by more than one system', { exact: true })).toBeVisible();
   // Assurance's own line is still collapsed — expanding one group doesn't
   // expand the other.

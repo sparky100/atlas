@@ -24,6 +24,7 @@
  * way — and the finding lists only the *highest* unowned ancestor in each
  * unowned subtree, since fixing that one fixes everything under it.
  */
+import { fitForPurposeOf } from '../engine/elementRead/fitAndExposure';
 import { isStale, monthsSince, monthsUntil, STALE_AFTER_MONTHS } from '../contracts/thresholds';
 import { EXISTS_ATTRIBUTE } from '../contracts/delta';
 import type { ElementsHeadRow, FactsRow, RelationshipsHeadRow } from '../contracts/rows';
@@ -752,6 +753,27 @@ export function findCriticalSystemsPastOrNearSupportEnd(systems: readonly Elemen
     if (Number.isNaN(supportEndsAt.getTime())) return false;
     return monthsUntil(supportEndsAt, now) <= STALE_AFTER_MONTHS;
   });
+}
+
+/**
+ * Systems and modules rated a poor fit on at least one capability they
+ * support. Fit is rated on each `supports` link, so this reads the links
+ * (pass those in force, and the live systems). Unrated links are unknown,
+ * never poor. Needs no cost, so it is safe to share with the AI.
+ */
+export function findSystemsWithPoorFit(systems: readonly ElementsHeadRow[], supports: readonly RelationshipsHeadRow[]): ElementsHeadRow[] {
+  const poor = poorFitCapabilityIds(supports);
+  return systems.filter((system) => poor.has(system.element_id));
+}
+
+/** For each supporter, the capabilities it is rated a poor fit for: a system can be poor for one and good for another. */
+export function poorFitCapabilityIds(supports: readonly RelationshipsHeadRow[]): Map<UUID, UUID[]> {
+  const out = new Map<UUID, UUID[]>();
+  for (const edge of supports) {
+    if (edge.relationship_type !== 'supports' || fitForPurposeOf(edge) !== 'poor') continue;
+    out.set(edge.from_element_id, [...(out.get(edge.from_element_id) ?? []), edge.to_element_id]);
+  }
+  return out;
 }
 
 /**

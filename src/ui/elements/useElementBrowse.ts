@@ -27,6 +27,7 @@ import {
   findSystemsSupportingEssentialFunctionWithoutTechnicalOwner,
   findSystemsWithoutCapability,
   findSystemsWithoutTechnicalOwner,
+  findSystemsWithPoorFit,
   findUnusedIntegrationInterfaces,
   findUnusedIntegrationPlatforms,
   listAllOwnsEdges,
@@ -116,6 +117,8 @@ export type ElementBrowseFilter =
   | 'capability-no-supporters'
   /** Capabilities that two or more live systems support directly (`findCapabilitiesWithSeveralSupporters`). */
   | 'several-supporters'
+  /** Systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
+  | 'poor-fit-systems'
   /** F11: systems and modules marked Migrate or Eliminate with no open change retiring them (`findOutgoingWithoutRetiringChange`). */
   | 'outgoing-no-retiring-change'
   /** Systems and modules whose lifecycle status and own dates disagree (`findLifecycleDateMismatches`). */
@@ -443,6 +446,10 @@ export function useElementBrowse(
       } else if (filter === 'critical-support-end') {
         const systems = elements.filter(isSystemLike);
         ids = new Set(findCriticalSystemsPastOrNearSupportEnd(systems).map((e) => e.element_id));
+      } else if (filter === 'poor-fit-systems') {
+        const today = new Date();
+        const live = elements.filter(isSystemLike).filter((e) => lifecycleStateOf(e, elementsById, today) === 'active');
+        ids = new Set(findSystemsWithPoorFit(live, supportsEdgesInForce(supportsEdges, elementsById, today)).map((e) => e.element_id));
       } else if (filter === 'capability-no-supporters') {
         const capabilities = elements.filter((e) => e.element_type === 'capability');
         const level1Capabilities = computeCapabilityMapTree(capabilities).l1.map((column) => column.capability);

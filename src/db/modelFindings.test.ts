@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementsHeadRow, RelationshipsHeadRow } from '../contracts/rows';
+import { poorFitCapabilityIds } from './healthFindings';
 import { computeFindings } from './modelFindings';
 
 // Model rule M2: a module carries its own criticality, planned end and vendor support end, so a critical
@@ -28,6 +29,22 @@ describe('computeFindings includes modules (Model rule M2)', () => {
 
   it('flags a critical module past its vendor support end', () => {
     expect(flagged(computeFindings({ snapshot, facts: [], now }), 'critical-support-end')).toEqual(['unsupported-module']);
+  });
+});
+
+describe('computeFindings poor-fit-systems', () => {
+  const sys = (id: string) => element(id, 'system', {});
+  const cap = (id: string): ElementsHeadRow => ({ ...element(id, 'system', {}), element_type: 'capability' });
+  const link = (id: string, from: string, to: string, fit: string | undefined): RelationshipsHeadRow =>
+    ({ relationship_id: id, relationship_type: 'supports', from_element_id: from, to_element_id: to, attributes: (fit === undefined ? {} : { fitForPurpose: fit }), exists_delta_id: `d-${id}` });
+
+  it('flags a system poor for one capability even when it is good for another, and ignores unrated links', () => {
+    const snapshot = {
+      elements: [sys('mixed'), sys('good'), sys('unrated'), cap('cap-a'), cap('cap-b')],
+      relationships: [link('r1', 'mixed', 'cap-a', 'poor'), link('r2', 'mixed', 'cap-b', 'good'), link('r3', 'good', 'cap-a', 'good'), link('r4', 'unrated', 'cap-a', undefined)],
+    };
+    expect(flagged(computeFindings({ snapshot, facts: [], now }), 'poor-fit-systems')).toEqual(['mixed']);
+    expect(poorFitCapabilityIds(snapshot.relationships)).toEqual(new Map([['mixed', ['cap-a']]]));
   });
 });
 

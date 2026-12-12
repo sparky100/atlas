@@ -146,6 +146,7 @@ export const FINDING_FILTER_OPTIONS: readonly { value: string; label: string }[]
   { value: 'unused-integration-interface', label: 'Unused integration interfaces' },
   { value: 'essential-no-technical-owner', label: 'Essential systems with no technical owner' },
   { value: 'critical-support-end', label: 'Critical systems past or near support end' },
+  { value: 'poor-fit-systems', label: 'Systems rated a poor fit' },
   { value: 'capability-no-supporters', label: 'Capabilities with no supporters' },
   { value: 'several-supporters', label: 'Capabilities supported by more than one system' },
   { value: 'outgoing-no-retiring-change', label: 'Planned to move or switch off, nothing retiring it' },

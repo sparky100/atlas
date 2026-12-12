@@ -66,6 +66,7 @@ const VALID_FILTERS: readonly ElementBrowseFilter[] = [
   'critical-support-end',
   'capability-no-supporters',
   'several-supporters',
+  'poor-fit-systems',
   'outgoing-no-retiring-change',
   'lifecycle-date-mismatch',
 ];
