@@ -31,6 +31,8 @@ import {
   findSystemsSupportingEssentialFunctionWithoutTechnicalOwner,
   findSystemsWithoutCapability,
   findSystemsWithoutTechnicalOwner,
+  findSystemsWithPoorFit,
+  poorFitCapabilityIds,
   findUnlabeledVerbRelationships,
   findUnusedIntegrationInterfaces,
   findUnusedIntegrationPlatforms,
@@ -107,6 +109,10 @@ export interface ArchitectHomeInsightsData {
   boundaryCrossingsMissingClassification: BoundaryCrossing[];
   /** Prompt 7k item 5's third Assurance finding: critical systems past or within `STALE_AFTER_MONTHS` of vendor support end. */
   criticalSystemsPastOrNearSupportEnd: ElementsHeadRow[];
+  /** Live systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
+  systemsWithPoorFit: ElementsHeadRow[];
+  /** Names of the capabilities each of those systems is rated a poor fit for, by system id. */
+  poorFitCapabilityNames: Map<string, string[]>;
   /** F11: systems and modules marked Migrate or Eliminate with no open change retiring them (`findOutgoingWithoutRetiringChange`). */
   outgoingWithoutRetiringChange: ElementsHeadRow[];
   /** F11: the open project whose declared scope includes each element, when there is one — the finding names it. */
@@ -271,6 +277,8 @@ export function useArchitectHomeInsights(modelId: UUID, userId: UUID | null): Ar
             systemsSupportingEssentialFunctionWithoutTechnicalOwner: findSystemsSupportingEssentialFunctionWithoutTechnicalOwner([...liveSystems, ...liveContainers], capabilities, liveSupports, ownsEdges),
             boundaryCrossingsMissingClassification: findBoundaryCrossingsMissingClassification(liveUsesAndFlowsTo, usesAndFlowsToEndpointsById),
             criticalSystemsPastOrNearSupportEnd: findCriticalSystemsPastOrNearSupportEnd(notPlannedSystems),
+            systemsWithPoorFit: findSystemsWithPoorFit([...liveSystems, ...liveContainers], liveSupports),
+            poorFitCapabilityNames: new Map([...poorFitCapabilityIds(liveSupports)].map(([id, caps]) => [id, caps.map((c) => elementsById.get(c)?.name ?? 'a capability')])),
             outgoingWithoutRetiringChange: findOutgoingWithoutRetiringChange([...systems, ...containers], retiringElementIds, new Map(systems.map((el) => [el.element_id, el]))),
             projectByElementId: new Map(projectScope.map((scope) => [scope.elementId, scope])),
             projectsWithoutCapability: findProjectsWithoutCapability(projectScope, elementsById),

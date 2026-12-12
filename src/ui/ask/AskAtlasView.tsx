@@ -155,6 +155,9 @@ function refusalText(reason: 'disabled' | 'not_found' | 'empty_model' | 'invalid
   return message || 'That question could not be sent.';
 }
 
+/** Where each kind of cited item lives, under the model's base path. */
+const RECORD_PATH = { element: 'e', project: 'projects', decision: 'decisions', change: 'changes' } as const;
+
 function Answer({ result, basePath }: { result: AskResult; basePath: string }) {
   const blocks = answerBlocks(result.answer);
   const renderParts = (parts: AnswerPart[]) =>
@@ -162,8 +165,8 @@ function Answer({ result, basePath }: { result: AskResult; basePath: string }) {
       part.kind === 'text' ? (
         <span key={i}>{part.text}</span>
       ) : (
-        <Link key={i} to={`${basePath}/e/${part.id}`}>
-          {result.citationNames[part.id] ?? 'element'}
+        <Link key={i} to={`${basePath}/${RECORD_PATH[part.of]}/${part.id}`}>
+          {result.citationNames[part.id] ?? part.of}
         </Link>
       ),
     );

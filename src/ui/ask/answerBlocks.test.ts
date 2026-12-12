@@ -7,7 +7,7 @@ describe('answerBlocks', () => {
   it('splits paragraphs and bullet lines and pulls citations out of the text', () => {
     const blocks = answerBlocks(`Two systems matter.\n\n- CRM [[element:${ID}]] is critical\n- Nothing else`);
     expect(blocks.map((b) => b.kind)).toEqual(['paragraph', 'item', 'item']);
-    expect(blocks[1]?.parts).toEqual([{ kind: 'text', text: 'CRM ' }, { kind: 'citation', id: ID }, { kind: 'text', text: ' is critical' }]);
+    expect(blocks[1]?.parts).toEqual([{ kind: 'text', text: 'CRM ' }, { kind: 'citation', of: 'element', id: ID }, { kind: 'text', text: ' is critical' }]);
   });
 
   it('keeps anything that looks like HTML or a link as plain text', () => {
@@ -22,5 +22,13 @@ describe('answerBlocks', () => {
 
   it('returns nothing for an empty answer', () => {
     expect(answerBlocks('  ')).toEqual([]);
+  });
+});
+
+describe('answerBlocks records', () => {
+  it('pulls a project, decision or change citation out as its own kind', () => {
+    const id = '00000000-0000-4000-8000-000000000020';
+    const blocks = answerBlocks(`- [[project:${id}]] and [[decision:${id}]] and [[change:${id}]]`);
+    expect(blocks[0]?.parts.flatMap((p) => (p.kind === 'citation' ? [p.of] : []))).toEqual(['project', 'decision', 'change']);
   });
 });

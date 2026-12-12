@@ -515,6 +515,15 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
       ...(canStartDecision(role) ? { singleItemAction: (item: HealthFindingItem) => startDecisionAction(prefillFromCriticalSupportEndFinding({ id: item.id, name: item.label })) } : {}),
     },
     {
+      // A business action: a poor fit means the system is not doing its job for a capability.
+      key: 'poor-fit-systems',
+      count: insightsData.systemsWithPoorFit.length,
+      summary: `${String(insightsData.systemsWithPoorFit.length)} ${plural(insightsData.systemsWithPoorFit.length, 'system', 'systems')} rated a poor fit for a capability`,
+      items: insightsData.systemsWithPoorFit.map((el) => ({ id: el.element_id, label: `${el.name}: poor for ${(insightsData.poorFitCapabilityNames.get(el.element_id) ?? []).join(', ')}`, elementId: el.element_id })),
+      severity: 'high',
+      browseHref: browseHref('poor-fit-systems'),
+    },
+    {
       key: 'external-interfaces-missing-classification',
       count: insightsData.externalInterfacesMissingClassification.length,
       summary: `${String(insightsData.externalInterfacesMissingClassification.length)} external interface${insightsData.externalInterfacesMissingClassification.length === 1 ? '' : 's'} with no data classification`,

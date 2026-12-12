@@ -97,6 +97,7 @@ Home's checks, in the words the app uses:
 - Unused integration interfaces
 - Essential systems with no technical owner
 - Critical systems past or near support end
+- Systems rated a poor fit
 - Capabilities with no supporters
 - Planned to move or switch off, nothing retiring it
 

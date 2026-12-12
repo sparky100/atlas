@@ -2,15 +2,15 @@
  * ADR-028 §5: turns the assistant's answer into blocks of plain text and
  * verified citations. The text is only ever rendered as text, never as HTML
  * or as a link the model wrote, so the only links on the page are the
- * element links this builds from ids the server has already checked.
+ * links this builds from ids the server has already checked.
  */
-export type AnswerPart = { kind: 'text'; text: string } | { kind: 'citation'; id: string };
+export type AnswerPart = { kind: 'text'; text: string } | { kind: 'citation'; id: string; of: 'element' | 'project' | 'decision' | 'change' };
 export interface AnswerBlock {
   kind: 'paragraph' | 'item';
   parts: AnswerPart[];
 }
 
-const CITATION = /\[\[element:([0-9a-f-]{36})\]\]/g;
+const CITATION = /\[\[(element|project|decision|change):([0-9a-f-]{36})\]\]/g;
 
 function partsOf(line: string): AnswerPart[] {
   const parts: AnswerPart[] = [];
@@ -18,7 +18,7 @@ function partsOf(line: string): AnswerPart[] {
   for (const match of line.matchAll(CITATION)) {
     const index = match.index;
     if (index > last) parts.push({ kind: 'text', text: line.slice(last, index) });
-    parts.push({ kind: 'citation', id: match[1] ?? '' });
+    parts.push({ kind: 'citation', of: (match[1] ?? 'element') as 'element' | 'project' | 'decision' | 'change', id: match[2] ?? '' });
     last = index + match[0].length;
   }
   if (last < line.length) parts.push({ kind: 'text', text: line.slice(last) });
