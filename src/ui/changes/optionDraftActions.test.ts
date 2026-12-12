@@ -22,9 +22,9 @@ describe('optionDraftActions', () => {
   it('buy: Smallworld GIS decision offers only Smallworld GIS, though other systems support the capability', () => {
     const smallworld = sys(3, 'Smallworld GIS');
     const others = [sys(4, 'Utility Network'), sys(5, 'DIgSILENT PowerFactory')];
-    expect(labels('buy', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Add a module to Smallworld GIS for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
+    expect(labels('buy', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
     expect(labels('configure', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Extend Smallworld GIS to cover Network Mapping']);
-    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a custom-built app']);
+    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Add a module to Smallworld GIS for Network Mapping', 'Retire Smallworld GIS and replace it with a custom-built app']);
   });
 
   it('buy: a decision about a capability, naming no system, offers the capability\'s supporters', () => {

@@ -30,9 +30,9 @@ export function suggestOptions(capabilityNames: readonly string[], supporters: r
   for (const s of supporters) if (!byName.has(s.name)) byName.set(s.name, s);
   const unique = [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
   for (const supporter of unique.slice(0, MAX_SYSTEMS)) {
-    const reason = `${supporter.name} already supports ${subject}. Configure means changing its settings only, with no new development.`;
+    const reason = `${supporter.name} already supports ${subject}.`;
     const reading = readSupporter(supporter, now);
-    out.push({ title: `Configure ${supporter.name}`, approach: 'configure', reason, reading, text: uncertaintyText(reason, reading) });
+    out.push({ title: `Configure ${supporter.name}`, approach: 'configure', reason, reading, text: `${uncertaintyText(reason, reading)} Configure means changing its settings only, with no new development.` });
   }
   const buy = 'Buy a ready-made product instead of building one. We have not checked any product against this need yet. Search the catalogue or research products to compare real ones.';
   const build = 'Develop it ourselves, from scratch or as a custom app or extension on a platform we already use. Nothing we use has been checked for it yet, and cost, effort and skills are not estimated. Add them when you compare.';
