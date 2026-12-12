@@ -1,3 +1,5 @@
+import { canMoveChangeTargetDate } from './changeDateMove';
+import { MoveChangeDate } from './MoveChangeDate';
 import { cancelReasonText } from './cancelReasonText';
 import { Loading } from '../components/Loading/Loading';
 import { useState, type ReactNode } from 'react';
@@ -70,6 +72,8 @@ export interface ChangeViewProps {
   aiEnabled?: boolean;
   /** Where the change came from and which project it belongs to, drawn first under "about this change". */
   aboutExtras?: ReactNode;
+  /** Called after a save that may have moved the target date, so the page's Date history re-reads. */
+  onDateMoved?: () => void;
 }
 
 /**
@@ -113,7 +117,7 @@ export interface ChangeViewProps {
 /** How many subjects to show in "Edits on this change" before collapsing behind "View more" — same pattern as CaptureJobListView.tsx's own PAGE_SIZE, for the identical reason: a capture-driven change can carry hundreds of edits. */
 const EDITED_SUBJECTS_PAGE_SIZE = 20;
 
-export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role, canEdit, heading, aboutExtras, aiEnabled = false }: ChangeViewProps) {
+export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role, canEdit, heading, aboutExtras, aiEnabled = false, onDateMoved }: ChangeViewProps) {
   const { userId } = useAuth();
   const { status, branch, error, updateMetadata, reload } = useChange(branchId);
   const summaryState = useChangeSummary(modelId, branch);
@@ -326,6 +330,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
                 Edit title and description
               </Button>
             )}
+            {canEdit && canMoveChangeTargetDate(branch) && <MoveChangeDate current={branch.target_date} saving={status === 'saving'} onSave={(date) => updateMetadata({ targetDate: date }).then(() => { onDateMoved?.(); })} />}
             {canCancelChange(role, branch, userId) && !cancelling && (
               <Button
                 variant="destructive"
@@ -461,6 +466,7 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
                     ...(dateFieldLabel !== null ? { targetDate: targetDate.trim().length > 0 ? targetDate.trim() : null } : {}),
                   }).then(() => {
                     setEditing(false);
+                    onDateMoved?.();
                   });
                 }}
               >

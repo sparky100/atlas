@@ -139,6 +139,7 @@ export function ChangePage() {
             role={role}
             canEdit={canEdit}
             aiEnabled={organisation?.ai_assistant_enabled === true}
+            onDateMoved={reloadBranch}
             heading={branch ? intentHeaderLine(branch) : 'Change'}
             aboutExtras={
               branch ? (
