@@ -78,4 +78,17 @@ describe('optionDraftActions', () => {
     expect(labels('buy', [utilityNetwork], [smallworld, utilityNetwork], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire the Utility Network module and replace it with a new system']);
     expect(labels('configure', [utilityNetwork], [], ['Network Mapping'])).toEqual(['Extend the Utility Network module to cover Network Mapping']);
   });
+
+  it('buy: a poor fit for one capability offers to remove just that link, before retiring the whole system', () => {
+    const appA = sys(6, 'App A');
+    const out = optionDraftActions('buy', [appA], [appA], ['Capability X'], null, [appA]);
+    expect(out.map(optionDraftLabel)).toEqual(['Add a new system for Capability X', 'Stop App A supporting Capability X (removes only that link)', 'Retire App A and replace it with a new system']);
+    expect(out[1]).toMatchObject({ kind: 'stop-using', systemId: appA.id });
+  });
+
+  it('keep, configure and no change never offer to remove the link; nor does a system that does not support the capability', () => {
+    const appA = sys(6, 'App A');
+    for (const kind of ['keep', 'configure', 'no_change'] as const) expect(optionDraftActions(kind, [appA], [appA], ['Capability X'], null, [appA]).some((a) => a.kind === 'stop-using')).toBe(false);
+    expect(optionDraftActions('buy', [appA], [appA], ['Capability X']).some((a) => a.kind === 'stop-using')).toBe(false);
+  });
 });

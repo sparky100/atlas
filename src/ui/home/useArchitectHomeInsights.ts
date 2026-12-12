@@ -52,7 +52,8 @@ import { listAllElements } from '../../db/elementBrowse';
 import { listActorsForLandscape, listSystemsForLandscape } from '../../db/landscape';
 import { listAllSupportsEdges, listDeltasForCommits, listRecentCommits } from '../../db/modelHome';
 import { listProfilesByIds } from '../../db/profiles';
-import { edgesInForce, lifecycleStateOf, replacedElementIds, supportsEdgesInForce } from '../../engine/elementRead/fitAndExposure';
+import { attributesRecord } from '../../engine/elementRead/attributesRecord';
+import { edgesInForce, fitForPurposeOf, lifecycleStateOf, replacedElementIds, supportsEdgesInForce } from '../../engine/elementRead/fitAndExposure';
 import { findLifecycleDateMismatches, type LifecycleMismatch } from '../../engine/elementRead/lifecycleDateMismatch';
 import type { ProfileRow } from '../../db/types';
 import { envelopeSubjects } from '../../engine/describeEnvelope';
@@ -111,8 +112,8 @@ export interface ArchitectHomeInsightsData {
   criticalSystemsPastOrNearSupportEnd: ElementsHeadRow[];
   /** Live systems and modules rated a poor fit on a capability they support (`findSystemsWithPoorFit`). */
   systemsWithPoorFit: ElementsHeadRow[];
-  /** Names of the capabilities each of those systems is rated a poor fit for, by system id. */
-  poorFitCapabilityNames: Map<string, string[]>;
+  /** One entry per poor-fit link: the system, the capability, and the reason on the link (empty when none is recorded). A system poor for one capability and good for another appears once, for the poor one. */
+  poorFitLinks: { systemId: string; systemName: string; capabilityId: string; capabilityName: string; reason: string }[];
   /** F11: systems and modules marked Migrate or Eliminate with no open change retiring them (`findOutgoingWithoutRetiringChange`). */
   outgoingWithoutRetiringChange: ElementsHeadRow[];
   /** F11: the open project whose declared scope includes each element, when there is one — the finding names it. */
@@ -278,7 +279,15 @@ export function useArchitectHomeInsights(modelId: UUID, userId: UUID | null): Ar
             boundaryCrossingsMissingClassification: findBoundaryCrossingsMissingClassification(liveUsesAndFlowsTo, usesAndFlowsToEndpointsById),
             criticalSystemsPastOrNearSupportEnd: findCriticalSystemsPastOrNearSupportEnd(notPlannedSystems),
             systemsWithPoorFit: findSystemsWithPoorFit([...liveSystems, ...liveContainers], liveSupports),
-            poorFitCapabilityNames: new Map([...poorFitCapabilityIds(liveSupports)].map(([id, caps]) => [id, caps.map((c) => elementsById.get(c)?.name ?? 'a capability')])),
+            poorFitLinks: [...poorFitCapabilityIds(liveSupports)].flatMap(([systemId, capabilityIds]) => {
+              const system = [...liveSystems, ...liveContainers].find((e) => e.element_id === systemId);
+              if (!system) return [];
+              return capabilityIds.map((capabilityId) => {
+                const edge = liveSupports.find((e) => e.from_element_id === systemId && e.to_element_id === capabilityId && fitForPurposeOf(e) === 'poor');
+                const note = attributesRecord(edge?.attributes ?? null).fitForPurposeNotes;
+                return { systemId, systemName: system.name, capabilityId, capabilityName: elementsById.get(capabilityId)?.name ?? 'a capability', reason: typeof note === 'string' ? note : '' };
+              });
+            }),
             outgoingWithoutRetiringChange: findOutgoingWithoutRetiringChange([...systems, ...containers], retiringElementIds, new Map(systems.map((el) => [el.element_id, el]))),
             projectByElementId: new Map(projectScope.map((scope) => [scope.elementId, scope])),
             projectsWithoutCapability: findProjectsWithoutCapability(projectScope, elementsById),

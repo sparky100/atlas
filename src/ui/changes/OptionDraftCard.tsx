@@ -57,7 +57,9 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
           const sources = option === null ? [] : (await listCatalogueSources(supabase, decision.id)).filter((r) => r.option_id === option.id);
           product = sources.length === 1 ? (sources[0]?.snapshot.product ?? null) : null;
         }
-        return optionDraftActions(approach, concernedSystems, supporterSystems, capabilities.map((c) => c.name), product);
+        // A system the decision names that itself supports a linked capability: the link a "stop using" edit would remove.
+        const supportsLinked = new Set(edges.map((e) => e.from_element_id));
+        return optionDraftActions(approach, concernedSystems, supporterSystems, capabilities.map((c) => c.name), product, concernedSystems.filter((s) => supportsLinked.has(s.id)));
       } catch (e) {
         reportError("Couldn't read what this option's decision concerns.", e);
         throw e;
@@ -105,7 +107,7 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
         {actions.map((action) => (
           <LinkButton
             key={`${action.kind}-${action.systemId ?? 'new'}`}
-            to={action.systemId === null ? `${base}?${ref}&add=system` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
+            to={action.systemId === null ? `${base}?${ref}&add=system` : action.kind === 'stop-using' ? `${base}/e/${action.systemId}?${ref}#relationships` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
             variant="secondary"
           >
             {optionDraftLabel(action)}

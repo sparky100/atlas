@@ -23,6 +23,7 @@ import {
   prefillFromCriticalExposedFinding,
   prefillFromSystemWithoutCapability,
   prefillFromCriticalSupportEndFinding,
+  prefillFromPoorFitSystems,
   prefillFromOutgoingDisposition,
   projectPrefillFromDecisionPrefill,
   type DecisionPrefill,
@@ -517,11 +518,20 @@ export function ArchitectHome({ data, modelId, mainCommitIdHint, insights, role,
     {
       // A business action: a poor fit means the system is not doing its job for a capability.
       key: 'poor-fit-systems',
-      count: insightsData.systemsWithPoorFit.length,
-      summary: `${String(insightsData.systemsWithPoorFit.length)} ${plural(insightsData.systemsWithPoorFit.length, 'system', 'systems')} rated a poor fit for a capability`,
-      items: insightsData.systemsWithPoorFit.map((el) => ({ id: el.element_id, label: `${el.name}: poor for ${(insightsData.poorFitCapabilityNames.get(el.element_id) ?? []).join(', ')}`, elementId: el.element_id })),
+      count: insightsData.poorFitLinks.length,
+      summary: `${String(insightsData.poorFitLinks.length)} ${plural(insightsData.poorFitLinks.length, 'system is', 'systems are')} rated a poor fit for a capability (${plural(insightsData.poorFitLinks.length, 'one link', 'link by link')})`,
+      items: insightsData.poorFitLinks.map((l) => ({ id: `${l.systemId}|${l.capabilityId}`, label: `${l.systemName} is a poor fit for ${l.capabilityName}`, elementId: l.systemId })),
       severity: 'high',
       browseHref: browseHref('poor-fit-systems'),
+      // Fix this: the capability page's own pre-fill (the app, the capability and the recorded reason), so nothing is retyped.
+      ...(canStartDecision(role)
+        ? {
+            singleItemAction: (item: HealthFindingItem) => {
+              const link = insightsData.poorFitLinks.find((l) => `${l.systemId}|${l.capabilityId}` === item.id);
+              return link === undefined ? { href: browseHref('poor-fit-systems'), label: 'View all →' } : { ...startDecisionAction(prefillFromPoorFitSystems({ id: link.capabilityId, name: link.capabilityName }, [{ id: link.systemId, name: link.systemName, reason: link.reason }])), label: 'Fix this →' };
+            },
+          }
+        : {}),
     },
     {
       key: 'external-interfaces-missing-classification',

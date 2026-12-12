@@ -21,7 +21,7 @@ export interface AskAtlasViewProps {
   isOwner: boolean;
 }
 
-const STARTERS = ['Which systems are critical?', 'Which systems are past or near the end of support?', 'What data-quality findings need attention?'];
+const STARTERS = ['Which systems are critical?', 'Which systems are past or near the end of support?', 'What data-quality findings need attention?', 'Which systems are a poor fit for a capability?'];
 
 /** ADR-028 §8: the Ask Atlas page body. The conversation is in memory only; reloading clears it. */
 export function AskAtlasView({ modelId, basePath, orgSlug, enabled, isOwner }: AskAtlasViewProps) {
