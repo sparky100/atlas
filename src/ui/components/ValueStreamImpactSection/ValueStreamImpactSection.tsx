@@ -11,25 +11,25 @@ export interface ValueStreamImpactSectionProps {
   affected: readonly AffectedValueStream[];
 }
 
-/** Cards shown before "Show all". */
-export const VALUE_STREAM_CARDS_VISIBLE = 6;
+/** Streams shown before "Show all". */
+export const VALUE_STREAM_ROWS_VISIBLE = 6;
 
 /**
- * The element page's "Value streams this reaches" section (F6/ADR-023, system/container/capability pages): one card
+ * The element page's "Value streams this reaches" section (F6/ADR-023, system/container/capability pages): one row
  * per affected value stream, its reached stages as small links, and the capabilities that enable them. Laid out as a
- * grid across the full page width (UX rule 14), so a long stream or stage name wraps in a card, never squeezed in a
- * narrow column.
+ * full-width row per stream (UX rule 14): the stream name on the left, its stages in a wrapping line beside it, so one
+ * stream or twenty read the same and nothing is squeezed into a narrow column.
  */
 export function ValueStreamImpactSection({ orgSlug, modelSlug, affected }: ValueStreamImpactSectionProps) {
   const [showAll, setShowAll] = useState(false);
   if (affected.length === 0) return null;
-  const shown = showAll ? affected : affected.slice(0, VALUE_STREAM_CARDS_VISIBLE);
+  const shown = showAll ? affected : affected.slice(0, VALUE_STREAM_ROWS_VISIBLE);
 
   return (
     <>
-      <ul className={styles.grid}>
+      <ul className={styles.rows}>
         {shown.map(({ stream, stages }) => (
-          <li key={stream.element_id} className={styles.card}>
+          <li key={stream.element_id} className={styles.streamRow}>
             <div className={styles.subjectTitle}>
               <ElementTypeGlyph type="value_stream" />
               <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${stream.element_id}`}>
@@ -38,7 +38,7 @@ export function ValueStreamImpactSection({ orgSlug, modelSlug, affected }: Value
             </div>
             <ul className={styles.stageList}>
               {stages.map(({ stage, viaCapabilities }) => (
-                <li key={stage.element_id}>
+                <li key={stage.element_id} className={styles.stage}>
                   <Link to={`/o/${orgSlug}/m/${modelSlug}/e/${stage.element_id}`}>
                     <Text as="span" size="sm">
                       {stage.name}
@@ -55,7 +55,7 @@ export function ValueStreamImpactSection({ orgSlug, modelSlug, affected }: Value
           </li>
         ))}
       </ul>
-      {affected.length > VALUE_STREAM_CARDS_VISIBLE && (
+      {affected.length > VALUE_STREAM_ROWS_VISIBLE && (
         <button
           type="button"
           onClick={() => {

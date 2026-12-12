@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { beingChangedSummary } from '../../elements/beingChanged';
 import type { BeingChanged, BeingChangedRow } from '../../elements/beingChanged';
 import { branchStatusTone } from '../../changes/branchStatus';
 import { todayIsoDate } from '../../landscape/asAt';
@@ -73,9 +72,6 @@ export function BeingChangedSection({ data, orgSlug, modelSlug, startProjectHref
 
   return (
     <div data-testid="being-changed">
-      <Text as="p" tone="muted" size="sm">
-        {beingChangedSummary(data.counts)}
-      </Text>
       {GROUPS.map(({ group, label }) => {
         const rows = shown.filter((r) => r.group === group);
         if (rows.length === 0) return null;

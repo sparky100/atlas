@@ -1,32 +1,49 @@
-.grid {
+.rows {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.card {
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--radius-md, 8px);
-  padding: var(--space-3);
+.streamRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 3fr;
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+  border-top: var(--border-width) solid var(--border);
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.streamRow:first-child {
+  border-top: 0;
 }
 
 .subjectTitle {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-bottom: var(--space-1);
 }
 
 .stageList {
   list-style: none;
   margin: 0;
-  padding-left: var(--space-4);
+  padding: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5, 24px);
+}
+
+.stage {
+  min-width: 0;
+}
+
+@media (max-width: 700px) {
+  .streamRow {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
 }
