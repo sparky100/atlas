@@ -38,7 +38,21 @@
   margin: 0 0 var(--space-2);
 }
 .answer ul {
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
+}
+.answer li ul {
+  margin: var(--space-1) 0 var(--space-1);
+}
+.answer li + li {
+  margin-top: var(--space-1);
+}
+.sectionHeading {
+  margin: var(--space-4) 0 var(--space-1);
+  font-size: var(--text-md-size);
+  font-weight: 600;
+}
+.answer > .sectionHeading:first-child {
+  margin-top: 0;
 }
 .chips {
   display: flex;
@@ -47,7 +61,7 @@
 }
 .steps {
   margin: 0;
-  padding-left: var(--space-5);
+  padding-left: var(--space-6);
 }
 .stepDetail {
   display: block;
