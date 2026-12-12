@@ -896,16 +896,6 @@ export function ElementPage() {
                     )}
                   </CollapsibleSection>
                 )}
-                {isImpactEligible && (valueStreamImpact.status !== 'ready' || valueStreamImpact.affected.length > 0) && (
-                  <CollapsibleSection title="Impact" meta={valueStreamImpact.status === 'ready' ? `(${String(valueStreamImpact.affected.length)})` : undefined}>
-                    {valueStreamImpact.status === 'loading' && (
-                      <Text as="p" tone="muted" size="sm">
-                        Loading…
-                      </Text>
-                    )}
-                    {valueStreamImpact.status === 'ready' && <ValueStreamImpactSection orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} affected={valueStreamImpact.affected} />}
-                  </CollapsibleSection>
-                )}
                 {/* system-only: a platform is a whole system; a module is never a platform. */}
                 {state.data.element.element_type === 'system' && isPlatform(state.data.element) && (state.data.children.length > 0 || canAddRelationship) && (
                   <CollapsibleSection title="Modules" meta={`(${String(state.data.children.length)})`}>
@@ -999,6 +989,17 @@ export function ElementPage() {
                 </CollapsibleSection>
               </div>
             </div>
+            {/* Full width, under both columns: stream cards need room, and read as squeezed inside the 62% column. */}
+            {isImpactEligible && (valueStreamImpact.status !== 'ready' || valueStreamImpact.affected.length > 0) && (
+              <CollapsibleSection title="Value streams this reaches" meta={valueStreamImpact.status === 'ready' ? `(${String(valueStreamImpact.affected.length)})` : undefined}>
+                {valueStreamImpact.status === 'loading' && (
+                  <Text as="p" tone="muted" size="sm">
+                    Loading…
+                  </Text>
+                )}
+                {valueStreamImpact.status === 'ready' && <ValueStreamImpactSection orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} affected={valueStreamImpact.affected} />}
+              </CollapsibleSection>
+            )}
           </>
         )}
         </main>
