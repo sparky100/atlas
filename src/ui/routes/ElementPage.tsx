@@ -11,8 +11,8 @@ import { AttributeEditRow } from '../components/AttributeEditRow/AttributeEditRo
 import { AttributeRow } from '../components/AttributeRow/AttributeRow';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
 import { Button } from '../components/Button/Button';
-import { ProjectsAffectingSection } from '../components/ProjectsAffectingSection/ProjectsAffectingSection';
-import { ChangesTouchingSection } from '../components/ChangesTouchingSection/ChangesTouchingSection';
+import { BeingChangedSection, BEING_CHANGED_ANCHOR } from '../components/BeingChangedSection/BeingChangedSection';
+import { beingChangedSummary, buildBeingChanged } from '../elements/beingChanged';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { CommentsSection } from '../components/CommentsSection/CommentsSection';
 import { ConvertToModuleAction } from '../components/ConvertToModuleAction/ConvertToModuleAction';
@@ -64,6 +64,7 @@ import { refLabelOf, refParamOf, refQueryParam } from '../../db/ref';
 import { elementBreadcrumbSegments } from '../nav/elementBreadcrumbSegments';
 import { ALIAS_TYPE_LABELS, aliasAsFact } from '../elements/aliasLabels';
 import { useElementPage } from '../elements/useElementPage';
+import type { ElementPageData } from '../elements/useElementPage';
 import { useElementEditor, type DraftValue } from '../elements/useElementEditor';
 import { useAttestation } from '../elements/useAttestation';
 import { useElementRename } from '../elements/useElementRename';
@@ -109,6 +110,16 @@ import { isSystemLikeType } from '../../contracts/elementKinds';
  * decision) and say so plainly rather than rendering SPEC's designed
  * empty-state copy for a feature that doesn't exist yet.
  */
+/** What is acting on this element now, from the rows the page already loaded (no extra read). */
+function beingChangedOf(data: Pick<ElementPageData, 'projectsAffecting' | 'elementDecisions' | 'inFlightBranches' | 'projectTitles'>) {
+  return buildBeingChanged(data.projectsAffecting, data.elementDecisions, data.inFlightBranches, data.projectTitles);
+}
+
+/** Decisions that are chosen or closed: history. Proposed ones are in "Being changed". */
+function pastDecisionsOf(data: Pick<ElementPageData, 'elementDecisions'>) {
+  return data.elementDecisions.filter((e) => e.decision.status !== 'proposed');
+}
+
 /** What a lower-right section shows while its data is still loading, or if loading it failed — never the empty value. */
 function SecondaryPlaceholder({ status }: { status: 'loading' | 'error' }) {
   return status === 'error' ? <Text tone="muted">Couldn't load this section. Reload the page to try again.</Text> : <Loading />;
@@ -504,6 +515,7 @@ export function ElementPage() {
                   : undefined
               }
               startProjectLabel={canStartProjectActive(role) ? undefined : 'Propose a project…'}
+              beingChanged={state.data.secondary === 'ready' ? { summary: beingChangedSummary(beingChangedOf(state.data).counts), href: `#${BEING_CHANGED_ANCHOR}` } : undefined}
             />
             {problemsNode}
             {state.data.element.element_type === 'capability' && (
@@ -926,16 +938,22 @@ export function ElementPage() {
               </div>
               <div className={styles.rightColumn}>
                 {/* These three load just after the rest of the page (`ElementPageData.secondary`): until then show "loading", never their empty value as if it were the answer. */}
-                {(state.data.secondary !== 'ready' || state.data.projectsAffecting.length > 0) && (
-                  <CollapsibleSection title="Projects affecting this">
-                    {state.data.secondary === 'ready' ? <ProjectsAffectingSection rows={state.data.projectsAffecting} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} /> : <SecondaryPlaceholder status={state.data.secondary} />}
+                {/* One "Being changed" panel replaces the separate projects / changes sections. It stays when empty and says so; until the secondary data loads it shows "loading", never the empty answer. */}
+                <div id={BEING_CHANGED_ANCHOR}>
+                  <CollapsibleSection title="Being changed" meta={state.data.secondary === 'ready' ? beingChangedSummary(beingChangedOf(state.data).counts) || undefined : undefined}>
+                    {state.data.secondary === 'ready' ? (
+                      <BeingChangedSection
+                        data={beingChangedOf(state.data)}
+                        orgSlug={organisation?.slug ?? ''}
+                        modelSlug={model.slug}
+                        startProjectHref={canStartProject(role) && (state.data.element.element_type === 'capability' || isSystemLikeType(state.data.element.element_type)) ? startProjectFromElementHref(`/o/${orgSlug ?? ''}/m/${model.slug}/projects`, { id: state.data.element.element_id, name: state.data.element.name, type: state.data.element.element_type }) : undefined}
+                        startDecisionHref={canStartDecision(role) && (state.data.element.element_type === 'capability' || isSystemLikeType(state.data.element.element_type)) ? startDecisionFromElementHref(`/o/${orgSlug ?? ''}/m/${model.slug}/decisions`, { id: state.data.element.element_id, name: state.data.element.name }) : undefined}
+                      />
+                    ) : (
+                      <SecondaryPlaceholder status={state.data.secondary} />
+                    )}
                   </CollapsibleSection>
-                )}
-                {(state.data.secondary !== 'ready' || state.data.inFlightBranches.length > 0) && (
-                  <CollapsibleSection title="Changes touching this">
-                    {state.data.secondary === 'ready' ? <ChangesTouchingSection inFlightBranches={state.data.inFlightBranches} projectTitles={state.data.projectTitles} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} /> : <SecondaryPlaceholder status={state.data.secondary} />}
-                  </CollapsibleSection>
-                )}
+                </div>
                 {(state.data.secondary !== 'ready' || state.data.history.length > 0) && (
                   <CollapsibleSection title="History">
                     {state.data.secondary === 'ready' ? (
@@ -956,13 +974,13 @@ export function ElementPage() {
                     <CapabilityGoalsSection modelId={model.id} capabilityId={state.data.element.element_id} userId={userId} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} canEdit={canEditGoals(role)} />
                   </CollapsibleSection>
                 )}
-                {(state.data.secondary !== 'ready' || state.data.elementDecisions.length > 0) && (
-                  <CollapsibleSection title="Decisions" meta={state.data.secondary === 'ready' ? `(${String(state.data.elementDecisions.length)})` : undefined}>
+                {(state.data.secondary !== 'ready' || pastDecisionsOf(state.data).length > 0) && (
+                  <CollapsibleSection title="Past decisions" meta={state.data.secondary === 'ready' ? `(${String(pastDecisionsOf(state.data).length)})` : undefined}>
                     {/* "Why is this here" (prompt pack F3 PR6) — replaces the
                         hardcoded EmptyState Prompt 7h bug B6 left here before
                         the decisions schema existed at all. */}
                     {state.data.secondary === 'ready' ? (
-                      <ElementDecisionsSection entries={state.data.elementDecisions} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} />
+                      <ElementDecisionsSection entries={pastDecisionsOf(state.data)} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} />
                     ) : (
                       <SecondaryPlaceholder status={state.data.secondary} />
                     )}

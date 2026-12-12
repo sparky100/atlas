@@ -136,6 +136,8 @@ export interface ElementHeaderProps {
   interfacePlatform?: { name: string; href: string; typeLabel: string | null } | undefined;
   /** Planned (not live yet) or retired, by the element's own dates: draws the shared tag beside the name. Omit for an active element. */
   lifecycleTag?: LifecycleTagProps | undefined;
+  /** Set when something is in flight on this element: the one-line summary ("2 projects · 1 decision") and the in-page link to the Being changed panel. Omitted when nothing is, or while loading. */
+  beingChanged?: { summary: string; href: string } | undefined;
   /** "4 of 6 recorded" and what is missing, drawn beside the name; omitted where the element has no key facts. */
   completeness?: ReactNode | undefined;
   /**
@@ -190,7 +192,10 @@ export interface ElementHeaderProps {
  * and adds "Retire…" (`onRetire`, system only) — both live in this same
  * overflow menu, not a standalone row.
  */
-export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref }: ElementHeaderProps) {
+/** The type said in words above the name; an icon alone does not say what this is. A container is a module (M2). */
+const ELEMENT_TYPE_WORD: Record<string, string> = { capability: 'Capability', system: 'System', container: 'Module', actor: 'Actor', value_stream: 'Value stream' };
+
+export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref, beingChanged }: ElementHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -226,9 +231,15 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
   const externalOrganisation = typeof attrs.externalOrganisation === 'string' ? attrs.externalOrganisation : null;
 
   const renaming = rename !== undefined && rename.status !== 'idle';
+  const typeWord = interfacePlatform ? 'Interface' : ELEMENT_TYPE_WORD[element.element_type];
 
   return (
     <header className={styles.header}>
+      {typeWord !== undefined && (
+        <Text as="p" tone="muted" size="xs" className={styles.typeWord ?? ''}>
+          {typeWord}
+        </Text>
+      )}
       <div className={styles.titleRow}>
         <ElementTypeGlyph type={element.element_type} external={isExternal} />
         {renaming ? (
@@ -306,6 +317,11 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
           <Text as="span" tone="muted" size="sm">
             managed by <Link to={interfacePlatform.href}>{interfacePlatform.name}</Link>
           </Text>
+        )}
+        {beingChanged !== undefined && beingChanged.summary !== '' && (
+          <a className={styles.beingChanged} href={beingChanged.href} data-testid="being-changed-link">
+            <Chip tone="info">Being changed: {beingChanged.summary} ↓</Chip>
+          </a>
         )}
         {isExternal && <Chip tone="neutral">{externalOrganisation ? `external (${externalOrganisation})` : 'external'}</Chip>}
       </div>
