@@ -37,7 +37,7 @@ export function atlasVocabularyForAi(options: { runCost?: 'share' | 'exclude' } 
     '',
     'Decisions, options and impact',
     '- Outcome: what will be better, for whom, by when. A project holds the overall outcome; each decision holds its own.',
-    '- An option is a candidate way to meet the need. It changes nothing in the model until the decision chooses it and its change is approved. Its kind is Keep, Use, Configure, Buy or Build, or No change for the baseline "Stay as we are", which is always an option.',
+    '- An option is a candidate way to meet the need. It changes nothing in the model until the decision chooses it and its change is approved. Its kind is Keep, Use, Configure, Buy or Build (Configure is settings only on a system we already run; Build is our own development, from scratch or as a custom app or extension on a platform we already use), or No change for the baseline "Stay as we are", which is always an option.',
     '- Key stakeholders of a project are whoever the model records as owning something in its scope; they are worked out, never typed in.',
     '- A change\'s impact comes in three groups: directly affected (in scope, or edited by the change), also affected not directly (reached only because a changed system also supports them), and possible impact through connections (other systems linked by uses or flows to, not edited).',
     '',

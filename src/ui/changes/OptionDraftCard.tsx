@@ -78,7 +78,7 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
       </Text>
       {data.some((a) => a.kind === 'create') && (
         <Text as="p" size="sm" tone="muted">
-          A new product does not have to replace anything: add it as a new system, or retire the one it replaces.
+          A new product or app does not have to replace anything: add it as a new system, add it as a module of a platform we already run, or retire the one it replaces.
         </Text>
       )}
       {buys.length > 0 && (
@@ -104,8 +104,8 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
       <div>
         {actions.map((action) => (
           <LinkButton
-            key={`${action.kind}-${action.systemId ?? 'new'}`}
-            to={action.systemId === null ? `${base}?${ref}&add=system` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
+            key={`${action.kind}-${action.custom === true ? 'custom' : 'std'}-${action.systemId ?? 'new'}`}
+            to={action.systemId === null ? `${base}?${ref}&add=system` : action.kind === 'add-module' ? `${base}?${ref}&add=module&platform=${action.systemId}&platformName=${encodeURIComponent(action.systemName)}` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
             variant="secondary"
           >
             {optionDraftLabel(action)}
