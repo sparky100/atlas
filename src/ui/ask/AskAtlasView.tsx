@@ -158,23 +158,18 @@ function refusalText(reason: 'disabled' | 'not_found' | 'empty_model' | 'invalid
 /** Where each kind of cited item lives, under the model's base path. */
 const RECORD_PATH = { element: 'e', project: 'projects', decision: 'decisions', change: 'changes' } as const;
 
-function Answer({ result, basePath }: { result: AskResult; basePath: string }) {
+export function Answer({ result, basePath }: { result: AskResult; basePath: string }) {
   const blocks = answerBlocks(result.answer);
   const renderParts = (parts: AnswerPart[]) =>
     parts.map((part, i) =>
       part.kind === 'text' ? (
-        <span key={i}>{part.text}</span>
+        part.bold === true ? <strong key={i}>{part.text}</strong> : <span key={i}>{part.text}</span>
       ) : (
         <Link key={i} to={`${basePath}/${RECORD_PATH[part.of]}/${part.id}`}>
           {result.citationNames[part.id] ?? part.of}
         </Link>
       ),
     );
-  const items = (start: number) => {
-    const out: AnswerPart[][] = [];
-    for (let i = start; i < blocks.length && blocks[i]?.kind === 'item'; i += 1) out.push(blocks[i]?.parts ?? []);
-    return out;
-  };
 
   const rendered: React.ReactNode[] = [];
   for (let i = 0; i < blocks.length; i += 1) {
@@ -182,16 +177,36 @@ function Answer({ result, basePath }: { result: AskResult; basePath: string }) {
     if (!block) continue;
     if (block.kind === 'paragraph') {
       rendered.push(<p key={i}>{renderParts(block.parts)}</p>);
+    } else if (block.kind === 'heading') {
+      rendered.push(<h3 key={i} className={styles.sectionHeading}>{renderParts(block.parts)}</h3>);
     } else {
-      const list = items(i);
+      // One list: each top-level bullet with the nested bullets that follow it.
+      const entries: { parts: AnswerPart[]; children: AnswerPart[][] }[] = [];
+      let end = i;
+      for (; end < blocks.length && blocks[end]?.kind === 'item'; end += 1) {
+        const item = blocks[end];
+        if (!item) continue;
+        const last = entries[entries.length - 1];
+        if (item.depth === 1 && last) last.children.push(item.parts);
+        else entries.push({ parts: item.parts, children: [] });
+      }
       rendered.push(
         <ul key={i}>
-          {list.map((parts, j) => (
-            <li key={j}>{renderParts(parts)}</li>
+          {entries.map((entry, j) => (
+            <li key={j}>
+              {renderParts(entry.parts)}
+              {entry.children.length > 0 && (
+                <ul>
+                  {entry.children.map((child, k) => (
+                    <li key={k}>{renderParts(child)}</li>
+                  ))}
+                </ul>
+              )}
+            </li>
           ))}
         </ul>,
       );
-      i += list.length - 1;
+      i = end - 1;
     }
   }
 

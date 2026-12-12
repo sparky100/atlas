@@ -119,7 +119,7 @@ test('a Buy option offers to retire only the system the decision names, not the 
   await homeSearchResult(page, 'Quote Tool').click();
   await expect(page.getByRole('heading', { name: 'Quote Tool' }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Element actions' }).click();
-  await page.getByRole('link', { name: 'Start a decision…' }).click();
+  await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a decision…' }).click();
   // The decision is about the system and the capability it supports, as one started from a capability page and a finding is.
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('Connect a new customer');
   await page.getByRole('button', { name: /Connect a new customer/ }).click();
