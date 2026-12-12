@@ -2,6 +2,8 @@ import type { ElementsHeadRow, FactsRow, RelationshipsHeadRow } from '../../../c
 import type { UUID } from '../../../contracts/delta';
 import type { BranchRow } from '../../../db/types';
 import { useElementRemoveFromModel } from '../../elements/useElementRemoveFromModel';
+import { useSystemsLeftSupportingNothing } from '../../elements/useSystemsLeftSupportingNothing';
+import { moduleDisplayName } from '../../elements/moduleDisplayName';
 import { INBOUND_VERB, OUTBOUND_VERB } from '../../elements/relationshipVerbs';
 import { Button } from '../Button/Button';
 import { Text } from '../Text/Text';
@@ -58,6 +60,8 @@ export function RemoveFromModelAction({
     onRemoved,
   });
 
+  // A capability no longer needed: say which systems this would leave supporting nothing, before the person confirms.
+  const leftSupportingNothing = useSystemsLeftSupportingNothing(element.element_type === 'capability', expectedHeadCommitId, element.element_id, relationships, relationshipEndpoints);
   return (
     <div className={styles.panel}>
       <Text as="p" size="sm">
@@ -86,6 +90,25 @@ export function RemoveFromModelAction({
           );
         })}
       </ul>
+      {leftSupportingNothing !== null && leftSupportingNothing.length > 0 && (
+        <div role="note">
+          <Text as="p" size="sm">
+            {leftSupportingNothing.length === 1 ? '1 system supports only this capability and would be left supporting nothing:' : `${String(leftSupportingNothing.length)} systems support only this capability and would be left supporting nothing:`}
+          </Text>
+          <ul className={styles.goesList}>
+            {leftSupportingNothing.map((system) => (
+              <li key={system.element_id}>
+                <Text as="span" size="sm">
+                  {moduleDisplayName(system, relationshipEndpoints.get(system.parent_id ?? '') ?? null)}
+                </Text>
+              </li>
+            ))}
+          </ul>
+          <Text as="p" tone="muted" size="sm">
+            Nothing happens to them now. Afterwards they show under Systems not linked to a capability on Overview, where you can start a decision about each one.
+          </Text>
+        </div>
+      )}
       <div className={styles.actions}>
         <Button variant="destructive" onClick={() => void remove()} disabled={status === 'removing'}>
           {status === 'removing' ? 'Removing…' : 'Remove from model'}
