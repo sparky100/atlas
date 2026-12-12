@@ -56,8 +56,10 @@ test('My work lists the decisions and projects you own, each opening its own pag
   const myProjects = page.getByRole('list', { name: 'My projects' });
   await expect(myDecisions.getByRole('link', { name: decisionTitle })).toBeVisible();
   const projectRow = myProjects.getByRole('listitem').filter({ hasText: projectTitle });
-  await expect(projectRow.getByText(/target .*2027/)).toBeVisible();
-  await expect(projectRow.getByText(/0 open changes · 0 merged · 0 open decisions · 0 decided/)).toBeVisible();
+  await expect(projectRow.getByText(/Target .*2027/)).toBeVisible();
+  await expect(projectRow.getByText('Active', { exact: true })).toBeVisible();
+  await expect(projectRow.getByText(/Project manager/)).toBeVisible();
+  await expect(projectRow.getByText(/open changes/)).toHaveCount(0);
 
   // Each opens its own page.
   await myDecisions.getByRole('link', { name: decisionTitle }).click();
