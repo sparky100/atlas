@@ -113,8 +113,8 @@ test('comment on a branch-only element, merge the change, see the comment on mai
   // 2. Comment on it from the branch's own view, mentioning bob.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/e/${draftSystemId}?ref=branch:${branchId}`);
   await expect(page.getByRole('heading', { name: draftSystemName })).toBeVisible();
-  const commentsSection = page.locator('section').filter({ has: page.getByRole('button', { name: /^Comments/ }) });
-  await commentsSection.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^Comments/ }).click();
+  const commentsSection = page.getByRole('complementary', { name: /^Comments on / });
   // Trailing text after the mention, not the comment's very last word —
   // `activeMentionQuery` (src/ui/comments/mentionAutocomplete.ts) treats a
   // cursor sitting right at the end of an `@handle` as still mid-mention,
@@ -163,8 +163,8 @@ test('comment on a branch-only element, merge the change, see the comment on mai
   // 5. Now on main: the same element, the same comment, still there.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/e/${draftSystemId}`);
   await expect(page.getByRole('heading', { name: draftSystemName })).toBeVisible();
-  const mainCommentsSection = page.locator('section').filter({ has: page.getByRole('button', { name: /^Comments/ }) });
-  await mainCommentsSection.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^Comments/ }).click();
+  const mainCommentsSection = page.getByRole('complementary', { name: /^Comments on / });
   await expect(mainCommentsSection.getByText(commentBody)).toBeVisible();
 
   await bobContext.close();
