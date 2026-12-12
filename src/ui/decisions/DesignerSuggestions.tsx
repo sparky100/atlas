@@ -311,8 +311,8 @@ export function DesignerSuggestions({ orgId, userId, modelId, elementId, brief, 
         </div>
       )}
       <div className={styles.actions}>
-        <Button type="button" variant={mode === 'start' && cards.length === 0 && earlier.length === 0 ? 'primary' : 'secondary'} disabled={state === 'running' || briefText === '' || tooLong || trialSpent} onClick={() => { void run(); }}>
-          {state === 'running' ? 'Suggesting options…' : cards.length > 0 || earlier.length > 0 ? 'Suggest again' : mode === 'start' ? 'Suggest options with the Designer' : 'Suggest options'}
+        <Button type="button" variant={cards.length === 0 && earlier.length === 0 ? 'primary' : 'secondary'} disabled={state === 'running' || briefText === '' || tooLong || trialSpent} onClick={() => { void run(); }}>
+          {state === 'running' ? 'Suggesting options…' : cards.length > 0 || earlier.length > 0 ? 'Suggest again' : 'Suggest options with the Designer'}
         </Button>
         {state === 'running' && (
           <Button type="button" variant="secondary" onClick={stop}>
