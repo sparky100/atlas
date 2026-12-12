@@ -59,6 +59,6 @@ test('convert a system into a module of an existing platform, carrying its relat
   await goToModelHome(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Freight Tracker');
-  await page.getByRole('link', { name: /SAP · FT\b/ }).click();
+  await page.getByRole('link', { name: /SAP · FT\b/ }).first().click();
   await expect(page.getByRole('heading', { name: 'FT' })).toBeVisible();
 });

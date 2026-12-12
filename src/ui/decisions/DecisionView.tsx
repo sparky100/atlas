@@ -1002,29 +1002,6 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   <Button variant="ghost" onClick={() => { setAddedNotice(null); }}>Dismiss</Button>
                 </div>
               )}
-              {availableStartingPoints.length > 0 && (
-                <StartingPointCards
-                  suggestions={availableStartingPoints}
-                  action={{
-                    pick: 'tick',
-                    savedWhenAdded: true,
-                    busy: addingTicked || optionsState.status === 'adding',
-                    stateOf: startingPointState,
-                    onAdd: (suggestion) => { setTickedStarting((prev) => new Set(prev).add(suggestion.title)); },
-                    onUndo: (suggestion) => { setTickedStarting((prev) => { const next = new Set(prev); next.delete(suggestion.title); return next; }); },
-                    onAddAll: (all) => { setTickedStarting((prev) => new Set([...prev, ...all.map((s) => s.title)])); },
-                    onUndoAll: (all) => { setTickedStarting((prev) => { const next = new Set(prev); for (const s of all) next.delete(s.title); return next; }); },
-                  }}
-                />
-              )}
-              <AddYourOwnOption
-                busy={optionsState.status === 'adding'}
-                onAdd={(title) => {
-                  void optionsState.addOption({ decisionId, title, approach: null, userId }).then((added) => {
-                    if (added !== null) setAddedNotice(`Added “${title}” to the comparison.`);
-                  });
-                }}
-              />
               {firstConcernElementId !== undefined && (
                 designerOffered ? (
                   <div data-testid="saved-designer">
@@ -1042,6 +1019,38 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                   To get suggested options, add what this decision is about (a capability or a system) under Scope. You can also add an option by hand.
                 </Text>
               )}
+              {availableStartingPoints.length > 0 && (() => {
+                const cards = (
+                  <StartingPointCards
+                    suggestions={availableStartingPoints}
+                    action={{
+                      pick: 'tick',
+                      savedWhenAdded: true,
+                      busy: addingTicked || optionsState.status === 'adding',
+                      stateOf: startingPointState,
+                      onAdd: (suggestion) => { setTickedStarting((prev) => new Set(prev).add(suggestion.title)); },
+                      onUndo: (suggestion) => { setTickedStarting((prev) => { const next = new Set(prev); next.delete(suggestion.title); return next; }); },
+                      onAddAll: (all) => { setTickedStarting((prev) => new Set([...prev, ...all.map((s) => s.title)])); },
+                      onUndoAll: (all) => { setTickedStarting((prev) => { const next = new Set(prev); for (const s of all) next.delete(s.title); return next; }); },
+                    }}
+                  />
+                );
+                // The Designer leads when it is offered; the no-AI starting points sit under it, folded away if unwanted.
+                return designerOffered && firstConcernElementId !== undefined ? (
+                  <details open className={styles.startingDetails} data-testid="starting-points-details">
+                    <summary>Or add from these (no AI)</summary>
+                    {cards}
+                  </details>
+                ) : cards;
+              })()}
+              <AddYourOwnOption
+                busy={optionsState.status === 'adding'}
+                onAdd={(title) => {
+                  void optionsState.addOption({ decisionId, title, approach: null, userId }).then((added) => {
+                    if (added !== null) setAddedNotice(`Added “${title}” to the comparison.`);
+                  });
+                }}
+              />
               {pickedCount > 0 && (
                 <div data-testid="add-picked-options">
                   <Text as="p" size="sm" tone="muted">Saved at once. Each one appears as a card above, and you can remove it from its card.</Text>

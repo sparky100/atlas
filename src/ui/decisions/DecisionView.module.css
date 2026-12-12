@@ -389,3 +389,10 @@
   color: var(--text);
   font: inherit;
 }
+
+/* The no-AI starting points sit under the Designer button, folded away if the person wants them out of the way. */
+.startingDetails > summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: var(--space-2);
+}
