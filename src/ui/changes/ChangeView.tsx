@@ -262,9 +262,9 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
             </div>
           </div>
           <div className={styles.headerActions}>
-            {isOption && canEdit && branch.status === 'draft' && (
+            {isOption && canEdit && branch.status === 'draft' && hasEdits && (
               <LinkButton to={editInLandscapeHref} variant={isSelected ? 'primary' : 'secondary'}>
-                {hasEdits ? 'Carry on editing' : "Draft this option's changes"}
+                Carry on editing
               </LinkButton>
             )}
             {!isOption && canEdit && branch.status === 'draft' && (
@@ -589,10 +589,18 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
                 </>
               )}
               <OptionDraftCard branch={branch} mainHeadCommitId={branch.head_commit_id} orgSlug={orgSlug} modelSlug={modelSlug} />
+              <div data-testid="edit-by-hand">
+                <Text as="h2" size="md">
+                  Make the edits yourself
+                </Text>
+                <Text as="p" tone="muted" size="sm">
+                  Open the landscape and edit any system.
+                </Text>
+                <LinkButton to={editInLandscapeHref} variant="secondary">
+                  Edit by hand in the landscape
+                </LinkButton>
+              </div>
               <DraftOptionEdits branch={branch} orgId={orgId} modelId={modelId} userId={userId} orgSlug={orgSlug} modelSlug={modelSlug} aiEnabled={aiEnabled} />
-              <LinkButton to={editInLandscapeHref} variant={isSelected ? 'primary' : 'secondary'}>
-                {isSelected ? 'Carry on editing' : 'Open the landscape to edit'}
-              </LinkButton>
             </div>
           )}
           {summaryState.status === 'ready' && summaryState.summary.subjects.length > 0 && (

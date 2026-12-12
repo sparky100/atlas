@@ -66,15 +66,18 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
   });
   if (!data || data.length === 0) return null;
   // Only a bought product has a name to give; a custom build or an extension does not.
-  const buys = data.filter((a) => a.kind === 'retire-and-replace' && a.custom !== true);
+  const buys = data.filter((a) => (a.kind === 'retire-and-replace' || a.kind === 'create') && a.custom !== true);
   const product = (typedProduct ?? buys[0]?.product ?? '').trim().slice(0, 200);
-  const actions: OptionDraftAction[] = data.map((a) => (a.kind === 'retire-and-replace' && a.custom !== true && product !== '' ? { ...a, product } : a));
+  const actions: OptionDraftAction[] = data.map((a) => ((a.kind === 'retire-and-replace' || a.kind === 'create') && a.custom !== true && product !== '' ? { ...a, product } : a));
   const base = `/o/${orgSlug}/m/${modelSlug}`;
   const ref = refQueryParam({ kind: 'branch', branchId: branch.id }, false);
   return (
     <div data-testid="option-draft-card">
+      <Text as="h2" size="md">
+        Start from the obvious edit
+      </Text>
       <Text as="p" size="sm">
-        Start with the obvious edit (suggested from what this decision concerns, no AI). You choose the details before anything is saved.
+        Suggested from what this decision concerns, no AI. You choose the details before anything is saved.
       </Text>
       {data.some((a) => a.kind === 'create') && (
         <Text as="p" size="sm" tone="muted">
