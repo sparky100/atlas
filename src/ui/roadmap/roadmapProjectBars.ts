@@ -21,6 +21,8 @@ export interface RoadmapProjectBar {
   start: string | undefined;
   /** `target_date`; `undefined` when not recorded (no right edge). */
   target: string | undefined;
+  /** The capabilities in this project's scope that sit under this domain, by name, so the bar says which part of the domain it is about. */
+  capabilityNames: string[];
 }
 
 export interface RoadmapUnplacedProject {
@@ -42,13 +44,17 @@ export interface ProjectBarsInput {
 
 export function attachProjectBars(groups: readonly RoadmapGroup[], input: ProjectBarsInput): { groups: RoadmapGroup[]; unplaced: RoadmapUnplacedProject[] } {
   const { projects, scope, capabilitiesById, elementHref, projectHref } = input;
-  const domainsByProject = new Map<UUID, Set<UUID>>();
+  // project -> domain -> names of the scope capabilities under that domain
+  const domainsByProject = new Map<UUID, Map<UUID, Set<string>>>();
   for (const link of scope) {
-    const l1 = capabilitiesById.has(link.elementId) ? l1AncestorOf(link.elementId, capabilitiesById) : null;
-    if (l1 === null) continue;
-    const set = domainsByProject.get(link.projectId) ?? new Set<UUID>();
-    set.add(l1.element_id);
-    domainsByProject.set(link.projectId, set);
+    const capability = capabilitiesById.get(link.elementId);
+    const l1 = capability === undefined ? null : l1AncestorOf(link.elementId, capabilitiesById);
+    if (capability === undefined || l1 === null) continue;
+    const byDomain = domainsByProject.get(link.projectId) ?? new Map<UUID, Set<string>>();
+    const names = byDomain.get(l1.element_id) ?? new Set<string>();
+    names.add(capability.name);
+    byDomain.set(l1.element_id, names);
+    domainsByProject.set(link.projectId, byDomain);
   }
 
   const barsByDomain = new Map<UUID, RoadmapProjectBar[]>();
@@ -65,8 +71,8 @@ export function attachProjectBars(groups: readonly RoadmapGroup[], input: Projec
       unplaced.push({ projectId: project.id, title: project.title, href, reason: 'no-dates' });
       continue;
     }
-    const bar: RoadmapProjectBar = { projectId: project.id, title: project.title, href, start: project.start_date ?? undefined, target: project.target_date ?? undefined };
-    for (const domainId of domains) {
+    for (const [domainId, names] of domains) {
+      const bar: RoadmapProjectBar = { projectId: project.id, title: project.title, href, start: project.start_date ?? undefined, target: project.target_date ?? undefined, capabilityNames: [...names].sort((a, b) => a.localeCompare(b)) };
       const list = barsByDomain.get(domainId) ?? [];
       list.push(bar);
       barsByDomain.set(domainId, list);

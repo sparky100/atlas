@@ -20,7 +20,7 @@ describe('attachProjectBars (plan A3)', () => {
     expect(unplaced).toEqual([]);
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({ key: 'connect', label: 'Cap connect', bars: [] });
-    expect(groups[0]?.projectBars).toEqual([{ projectId: 'p1', title: 'Project p1', href: '/p/p1', start: '2026-12-01', target: '2027-03-01' }]);
+    expect(groups[0]?.projectBars).toEqual([{ projectId: 'p1', title: 'Project p1', href: '/p/p1', start: '2026-12-01', target: '2027-03-01', capabilityNames: ['Cap quote'] }]);
   });
 
   it('shows one project on every domain it serves, and once per domain when it names two capabilities there', () => {

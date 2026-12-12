@@ -1,3 +1,5 @@
+import { projectDateNote } from '../projects/projectDateNote';
+import { todayIsoDate } from '../landscape/asAt';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { LandscapeFind, type LandscapeFindOption } from '../landscape/LandscapeFind';
@@ -120,12 +122,13 @@ function RoadmapRow({ bar, events, range, todayPct, now, showPast, orgSlug, mode
 }
 
 /** Plan A3: one open project on a capability domain — an outlined bar (a different shape from a system's filled one, so it never borrows a colour's meaning), start to target. */
-function ProjectPlanRow({ bar, range, todayPct }: { bar: RoadmapProjectBar; range: RoadmapTimelineRange; todayPct: number | undefined }) {
+function ProjectPlanRow({ bar, range, todayPct, now }: { bar: RoadmapProjectBar; range: RoadmapTimelineRange; todayPct: number | undefined; now: Date }) {
   const startPct = percentAtIso(bar.start, range);
   const endPct = percentAtIso(bar.target, range);
   const left = startPct ?? 0;
   const width = (endPct ?? 100) - left;
-  const caption = `${bar.start !== undefined ? `From ${bar.start}` : 'Start date not recorded'} ${bar.target !== undefined ? `to ${bar.target}` : '— no target date'}`;
+  const caption = projectDateNote({ start_date: bar.start ?? null, target_date: bar.target ?? null }, todayIsoDate(now)).text;
+  const about = bar.capabilityNames.length > 0 ? ` · ${bar.capabilityNames.join(', ')}` : '';
   return (
     <div className={styles.row} data-project-id={bar.projectId}>
       <Link to={bar.href} className={styles.rowName} title={bar.title}>
@@ -133,7 +136,7 @@ function ProjectPlanRow({ bar, range, todayPct }: { bar: RoadmapProjectBar; rang
           {bar.title}
         </Text>
         <Text as="span" size="xs" tone="muted" className={styles.rowCaption}>
-          Project · {caption}
+          Project · {caption}{about}
         </Text>
       </Link>
       <div className={styles.track}>
@@ -287,7 +290,7 @@ export function RoadmapView({ groupsLabel = 'Capability domains', groups, branch
                   <div role="list" aria-label={`${group.label} projects`}>
                     {group.projectBars?.map((bar) => (
                       <div key={bar.projectId} role="listitem">
-                        <ProjectPlanRow bar={bar} range={range} todayPct={todayPct} />
+                        <ProjectPlanRow bar={bar} range={range} todayPct={todayPct} now={now} />
                       </div>
                     ))}
                   </div>
