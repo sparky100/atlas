@@ -70,6 +70,8 @@ test('comment on an element from a change\'s view, mention a member, see it in t
   await commentsSection.getByRole('button', { name: 'Post' }).click();
   await expect(commentsSection.getByText('worth a look before we merge this.')).toBeVisible();
   await expect(commentsSection.getByText(`on change: ${changeTitle}`)).toBeVisible();
+  // On a phone the panel is a full-screen sheet over the page, so close it before going on.
+  await commentsSection.getByRole('button', { name: 'Close comments panel' }).click();
 
   // Bob's own tray, in his own session, sees the mention.
   await bobPage.getByRole('button', { name: /Notifications/ }).click({ timeout: 15_000 });
