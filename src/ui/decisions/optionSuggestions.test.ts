@@ -45,7 +45,7 @@ describe('estate uncertainty', () => {
     expect(out.map((o) => o.approach)).toEqual(['configure', 'buy', 'build']);
     expect(out[1]?.reading).toBeNull();
     expect(out[1]?.text).toContain('We have not checked any product against this need yet.');
-    expect(out[2]?.text).toContain('Nothing we use covers it');
+    expect(out[2]?.text).toContain('Nothing we use has been checked for it yet');
   });
 });
 

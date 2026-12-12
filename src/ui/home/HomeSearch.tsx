@@ -46,6 +46,8 @@ export interface HomeSearchProps {
   autoFocus?: boolean;
   /** Bumped by the Get started checklist's "Add application" button: switch the create type to system, focus the box and say what to do. 0 = never asked. */
   addApplicationRequest?: number;
+  /** From an option's "Add a module to <platform>" starter: Add application opens as a module of this platform, already chosen. */
+  startAsModuleOf?: { id: UUID; name: string } | null;
 }
 
 /**
@@ -76,14 +78,14 @@ export interface HomeSearchProps {
  * contributor at main) applies to every type this control creates, not
  * system alone.
  */
-export function HomeSearch({ modelId, orgId, userId, role, searchCommitId, activeRef, editingBranch, orgSlug, modelSlug, autoFocus, addApplicationRequest = 0 }: HomeSearchProps) {
+export function HomeSearch({ modelId, orgId, userId, role, searchCommitId, activeRef, editingBranch, orgSlug, modelSlug, autoFocus, addApplicationRequest = 0, startAsModuleOf = null }: HomeSearchProps) {
   const navigate = useNavigate();
   // Folds and overlays `editingBranch`'s own head onto the main-scoped pool
   // (`useHomeSearch`'s own `branchCommitId` doc comment) — an element added
   // or edited earlier in *this* change is findable again from Home search
   // without waiting for a merge.
   const search = useHomeSearch(searchCommitId, modelId, editingBranch?.kind === 'change' ? editingBranch.head_commit_id : null);
-  const [createType, setCreateType] = useState<ElementType>('system');
+  const [createType, setCreateType] = useState<ElementType>(addApplicationRequest > 0 && startAsModuleOf !== null ? 'container' : 'system');
   const [sheetOpen, setSheetOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [addingApplication, setAddingApplication] = useState(addApplicationRequest > 0);
@@ -91,7 +93,7 @@ export function HomeSearch({ modelId, orgId, userId, role, searchCommitId, activ
   // A new request from the checklist's button: adjust state during render (not in an effect), then move focus below.
   if (seenRequest !== addApplicationRequest) {
     setSeenRequest(addApplicationRequest);
-    setCreateType('system');
+    setCreateType(startAsModuleOf !== null ? 'container' : 'system');
     setAddingApplication(true);
   }
 
@@ -105,7 +107,7 @@ export function HomeSearch({ modelId, orgId, userId, role, searchCommitId, activ
   // Blank means "not an AI agent" (the attribute is simply left off, never stored as an empty value).
   const [aiAutonomy, setAiAutonomy] = useState<AiAutonomy | ''>('');
   const [aiUse, setAiUse] = useState<AiUse | ''>('');
-  const [platform, setPlatform] = useState<{ id: UUID; name: string } | null>(null);
+  const [platform, setPlatform] = useState<{ id: UUID; name: string } | null>(addApplicationRequest > 0 ? startAsModuleOf : null);
   const [proposedBranch, setProposedBranch] = useState<BranchRow | null>(null);
   // Bug fix: this used to hardcode `?ref=main` — a result found by search
   // is almost always on main (search itself doesn't vary with the ref for
