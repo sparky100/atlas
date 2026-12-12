@@ -11,6 +11,7 @@ import { AttributeEditRow } from '../components/AttributeEditRow/AttributeEditRo
 import { AttributeRow } from '../components/AttributeRow/AttributeRow';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
 import { Button } from '../components/Button/Button';
+import { ProjectsAffectingSection } from '../components/ProjectsAffectingSection/ProjectsAffectingSection';
 import { ChangesTouchingSection } from '../components/ChangesTouchingSection/ChangesTouchingSection';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { CommentsSection } from '../components/CommentsSection/CommentsSection';
@@ -925,6 +926,11 @@ export function ElementPage() {
               </div>
               <div className={styles.rightColumn}>
                 {/* These three load just after the rest of the page (`ElementPageData.secondary`): until then show "loading", never their empty value as if it were the answer. */}
+                {(state.data.secondary !== 'ready' || state.data.projectsAffecting.length > 0) && (
+                  <CollapsibleSection title="Projects affecting this">
+                    {state.data.secondary === 'ready' ? <ProjectsAffectingSection rows={state.data.projectsAffecting} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} /> : <SecondaryPlaceholder status={state.data.secondary} />}
+                  </CollapsibleSection>
+                )}
                 {(state.data.secondary !== 'ready' || state.data.inFlightBranches.length > 0) && (
                   <CollapsibleSection title="Changes touching this">
                     {state.data.secondary === 'ready' ? <ChangesTouchingSection inFlightBranches={state.data.inFlightBranches} projectTitles={state.data.projectTitles} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} /> : <SecondaryPlaceholder status={state.data.secondary} />}
