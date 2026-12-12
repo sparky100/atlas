@@ -14,6 +14,7 @@ import navStyles from '../components/ModelNav/ModelNav.module.css';
 import { ChangeOrigin } from '../changes/ChangeOrigin';
 import { ChangeView } from '../changes/ChangeView';
 import { intentHeaderLine } from '../changes/branchIntent';
+import { DateHistory } from '../projects/DateHistory';
 import { ChangeProjectAssignment } from '../projects/ChangeProjectAssignment';
 import { useChange } from '../changes/useChange';
 import { useAuth } from '../auth/useAuth';
@@ -144,6 +145,7 @@ export function ChangePage() {
                 <>
                   <ChangeOrigin branch={branch} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
                   <ChangeProjectAssignment branch={branch} modelId={model.id} orgSlug={orgSlug ?? ''} modelSlug={model.slug} canEdit={canEdit} onMoved={reloadBranch} />
+                  <DateHistory orgId={organisation?.id ?? ''} subjectId={branch.id} refreshKey={branch.target_date ?? ''} />
                 </>
               ) : null
             }
