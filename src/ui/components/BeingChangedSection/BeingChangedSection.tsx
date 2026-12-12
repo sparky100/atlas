@@ -11,8 +11,8 @@ import { Text } from '../Text/Text';
 import styles from './BeingChangedSection.module.css';
 
 export const BEING_CHANGED_ANCHOR = 'being-changed';
-/** Rows shown before "Show all": the first five, in the fixed order projects, decisions, changes. */
-export const BEING_CHANGED_VISIBLE = 5;
+/** Rows shown per group before "Show all": three each, so a long list of one kind cannot push the others out or unbalance the page. */
+export const BEING_CHANGED_PER_GROUP = 3;
 
 export interface BeingChangedSectionProps {
   data: BeingChanged;
@@ -43,8 +43,15 @@ function projectStatusLabel(status: string): string {
 export function BeingChangedSection({ data, orgSlug, modelSlug, startProjectHref, startDecisionHref, todayIso = todayIsoDate() }: BeingChangedSectionProps) {
   const [showAll, setShowAll] = useState(false);
   const base = `/o/${orgSlug}/m/${modelSlug}`;
-  const shown = showAll ? data.rows : data.rows.slice(0, BEING_CHANGED_VISIBLE);
   const total = data.rows.length;
+  const taken: Record<string, number> = {};
+  const shown = showAll
+    ? data.rows
+    : data.rows.filter((r) => {
+        const n = (taken[r.group] ?? 0) + 1;
+        taken[r.group] = n;
+        return n <= BEING_CHANGED_PER_GROUP;
+      });
 
   if (total === 0) {
     return (
@@ -92,10 +99,7 @@ export function BeingChangedSection({ data, orgSlug, modelSlug, startProjectHref
                         <Chip tone={row.status === 'on_hold' ? 'warn' : 'ok'}>{projectStatusLabel(row.status)}</Chip>
                       </div>
                       <Text as="span" tone="muted" size="sm">
-                        {projectDateNote({ start_date: row.startDate, target_date: row.targetDate }, todayIso).text}
-                      </Text>
-                      <Text as="span" tone="muted" size="sm">
-                        {row.reasons.join('; ')}
+                        {projectDateNote({ start_date: row.startDate, target_date: row.targetDate }, todayIso).text} · {row.reasons.join('; ')}
                       </Text>
                     </>
                   )}
@@ -137,7 +141,7 @@ export function BeingChangedSection({ data, orgSlug, modelSlug, startProjectHref
           </div>
         );
       })}
-      {total > BEING_CHANGED_VISIBLE && (
+      {total > shown.length || showAll ? (
         <button
           type="button"
           onClick={() => {
@@ -147,7 +151,7 @@ export function BeingChangedSection({ data, orgSlug, modelSlug, startProjectHref
         >
           {showAll ? 'Show fewer' : `Show all ${String(total)}`}
         </button>
-      )}
+      ) : null}
     </div>
   );
 }
