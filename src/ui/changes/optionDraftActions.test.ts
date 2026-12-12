@@ -24,7 +24,7 @@ describe('optionDraftActions', () => {
     const others = [sys(4, 'Utility Network'), sys(5, 'DIgSILENT PowerFactory')];
     expect(labels('buy', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a new system']);
     expect(labels('configure', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Extend Smallworld GIS to cover Network Mapping']);
-    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Retire Smallworld GIS and replace it with a custom-built app']);
+    expect(labels('build', [smallworld], [smallworld, ...others], ['Network Mapping'])).toEqual(['Add a new system for Network Mapping', 'Add a module to Smallworld GIS for Network Mapping', 'Retire Smallworld GIS and replace it with a custom-built app']);
   });
 
   it('buy: a decision about a capability, naming no system, offers the capability\'s supporters', () => {
@@ -40,7 +40,14 @@ describe('optionDraftActions', () => {
   });
 
   it('build: retire the existing system and replace it with a custom-built app', () => {
-    expect(labels('build', [], [quote], ['Connection Quotations'])).toEqual(['Add a new system for Connection Quotations', 'Retire Quote Tool and replace it with a custom-built app']);
+    expect(labels('build', [], [quote], ['Connection Quotations'])).toEqual(['Add a new system for Connection Quotations', 'Add a module to Quote Tool for Connection Quotations', 'Retire Quote Tool and replace it with a custom-built app']);
+  });
+
+  it('build on a platform we keep: offers a module of that platform, and never one for a module', () => {
+    const module = { id: 'm1' as never, name: 'Billing', module: true };
+    const actions = optionDraftActions('build', [quote], [], ['C']);
+    expect(actions[1]).toMatchObject({ kind: 'add-module', systemId: quote.id, systemName: 'Quote Tool' });
+    expect(optionDraftActions('build', [module], [], ['C']).map((a) => a.kind)).toEqual(['create', 'retire-and-replace']);
   });
 
   it('build: with no existing system known, only the add-a-new-system start is offered', () => {

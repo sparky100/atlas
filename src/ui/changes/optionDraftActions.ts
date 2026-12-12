@@ -11,7 +11,7 @@ import type { OptionApproach } from '../../contracts/optionApproach';
  *   - configure : "Extend X to cover C" for a system that supports (or is named by) the decision.
  *   - use       : the same first edit as buy: the replacement is a system or module already in the model, found first in the Retire panel.
  *   - buy       : "Add a new system for C" first (a new product need not replace anything), then "Retire X and replace it with a new system" for the system the decision names or the capability's supporter.
- *   - build     : "Add a new system for C" first, then "Retire X and replace it with a custom-built app" for the same systems.
+ *   - build     : "Add a new system for C" first, then "Add a module to X for C" (a custom app or extension built on a platform we already run: a module of X that supports C, M2/M3; X stays), then "Retire X and replace it with a custom-built app" for the same systems.
  * An option whose approach is not decided yet gets nothing rather than a wrong suggestion.
  * Pure, so it is easy to test and never writes anything: each action only opens
  * the existing Retire panel, edit form or add-a-system box on this change.
@@ -19,7 +19,7 @@ import type { OptionApproach } from '../../contracts/optionApproach';
 export type OptionKind = OptionApproach;
 
 export interface OptionDraftAction {
-  kind: 'retire-and-replace' | 'extend' | 'create';
+  kind: 'retire-and-replace' | 'extend' | 'create' | 'add-module';
   /** The system an action opens; `null` for "create", which opens the add-a-system box. */
   systemId: UUID | null;
   systemName: string;
@@ -63,7 +63,7 @@ export function optionDraftActions(kind: OptionKind | null, concernedSystems: re
     case 'configure':
       return capability === null ? [] : candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'extend', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability }));
     case 'build':
-      return [createAction(capability), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, custom: true }))];
+      return [createAction(capability), ...candidates().filter((s) => s.module !== true).slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'add-module', systemId: s.id, systemName: s.name, capabilityName: capability })), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, custom: true }))];
     case 'keep':
     case 'no_change':
     case null:
@@ -77,6 +77,8 @@ export function optionDraftLabel(action: OptionDraftAction): string {
       return `Retire ${action.module === true ? 'the ' : ''}${action.systemName}${action.module === true ? ' module' : ''} and replace it with ${action.product ?? (action.custom ? 'a custom-built app' : 'a new system')}`;
     case 'extend':
       return `Extend ${action.module === true ? 'the ' : ''}${action.systemName}${action.module === true ? ' module' : ''} to cover ${action.capabilityName ?? 'this'}`;
+    case 'add-module':
+      return `Add a module to ${action.systemName} for ${action.capabilityName ?? 'this'}`;
     case 'create':
       return action.capabilityName === null ? 'Add a new system' : `Add a new system for ${action.capabilityName}`;
   }
