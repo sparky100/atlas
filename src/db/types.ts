@@ -609,6 +609,20 @@ export interface DecisionOptionMarkRow {
   created_at: string;
 }
 
+/** The literal shape of a row in `date_changes` (`20261212090000_date_changes.sql`). Written only by a trigger. */
+export interface DateChangeRow {
+  id: UUID;
+  org_id: UUID;
+  model_id: UUID;
+  subject_type: 'project' | 'change';
+  subject_id: UUID;
+  field: 'start_date' | 'target_date';
+  old_value: string | null;
+  new_value: string | null;
+  changed_by: UUID | null;
+  changed_at: string;
+}
+
 /** D2 PR 4: a question an AI reviewer drafted that a person kept on a decision (`20261121120000_decision_agent_notes.sql`). Insert-only. */
 export interface DecisionAgentNoteRow {
   id: UUID;

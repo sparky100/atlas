@@ -43,6 +43,7 @@ import {
 import { loadProjectPack } from '../exports/loadProjectPack';
 import { markdownToPdfBytes } from '../exports/markdownPdf';
 import { buildProjectPackMarkdown, projectPackFilename } from '../exports/projectPack';
+import { DateHistory } from './DateHistory';
 import { changeDateFit, changeDateFitLine, changesOutsideWindow } from './projectDateWindow';
 import { downloadBlob, exportDate } from '../exports/viewExport';
 import { findingLabel } from '../decisions/findingLabels';
@@ -140,6 +141,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
       <Panel>
         <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} changes={changes} base={base} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
         {!editingProject && <ProjectHeader project={project} ownerName={nameOfUser(project.owner_id)} managerName={project.project_manager_id ? nameOfUser(project.project_manager_id) : project.project_manager_name} proposalHistory={proposalHistoryLines(project, nameOfUser)} />}
+        {!editingProject && <DateHistory orgId={orgId} subjectId={project.id} refreshKey={`${project.start_date ?? ''}|${project.target_date ?? ''}`} />}
         {!editingProject && canEdit && <ProjectStatusPanel project={project} changes={changes} decisions={decisions} optionLinks={optionLinks} base={base} isProposer={userId !== null && userId === project.created_by} acceptance={acceptance} onChanged={reload} />}
         {!isOpen && (
           <Text as="p">
