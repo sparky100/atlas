@@ -43,6 +43,7 @@ import {
 import { loadProjectPack } from '../exports/loadProjectPack';
 import { markdownToPdfBytes } from '../exports/markdownPdf';
 import { buildProjectPackMarkdown, projectPackFilename } from '../exports/projectPack';
+import { changeDateFit, changeDateFitLine, changesOutsideWindow } from './projectDateWindow';
 import { downloadBlob, exportDate } from '../exports/viewExport';
 import { findingLabel } from '../decisions/findingLabels';
 import { suggestDecisionTitle } from '../decisions/optionSuggestions';
@@ -137,7 +138,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
     <div className={[styles.page, layoutStyles.page].join(' ')}>
       {started !== null && <ProjectStartedBanner summary={started} canEditScope={canEdit} />}
       <Panel>
-        <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
+        <div className={styles.sectionHeading}><Text as="h2" size="lg">Project details</Text>{canEdit && <ProjectEditPanel project={project} changes={changes} base={base} members={members.map((m) => ({ id: m.member.user_id, label: profileLabel(m.profile) }))} onSaved={reload} onEditingChange={setEditingProject} />}</div>
         {!editingProject && <ProjectHeader project={project} ownerName={nameOfUser(project.owner_id)} managerName={project.project_manager_id ? nameOfUser(project.project_manager_id) : project.project_manager_name} proposalHistory={proposalHistoryLines(project, nameOfUser)} />}
         {!editingProject && canEdit && <ProjectStatusPanel project={project} changes={changes} decisions={decisions} optionLinks={optionLinks} base={base} isProposer={userId !== null && userId === project.created_by} acceptance={acceptance} onChanged={reload} />}
         {!isOpen && (
@@ -304,7 +305,7 @@ export function ProjectView({ data, modelName, orgId, modelId, orgSlug, modelSlu
           {standaloneChanges.length > 0 && <section className={styles.standalone} aria-label="Other project changes">
             <Text as="h3" size="md">Other project changes</Text>
             <Text as="p" size="sm" tone="muted">Changes recorded directly against this project, outside its decisions.</Text>
-            <ul className={styles.scopeGrid}>{standaloneChanges.map((c) => <ChangeLine key={c.id} change={c} href={`${base}/changes/${c.id}`} />)}</ul>
+            <ul className={styles.scopeGrid}>{standaloneChanges.map((c) => <ChangeLine key={c.id} change={c} project={project} href={`${base}/changes/${c.id}`} />)}</ul>
           </section>}
       </section>
 
@@ -447,7 +448,8 @@ function ProjectHeader({ project, ownerName, managerName, proposalHistory }: { p
   );
 }
 
-function ChangeLine({ change, href }: { change: BranchRow; href: string }) {
+function ChangeLine({ change, project, href }: { change: BranchRow; project: ProjectRow; href: string }) {
+  const fitLine = changeDateFitLine(project, changeDateFit(project, change));
   return (
     <li className={styles.scopeCard}>
       <div>
@@ -465,6 +467,7 @@ function ChangeLine({ change, href }: { change: BranchRow; href: string }) {
             </Text>
           )}
         </div>
+        {fitLine !== null && <Text as="p" size="xs" tone="muted" data-testid="change-date-fit">{fitLine}</Text>}
       </div>
     </li>
   );
@@ -598,7 +601,7 @@ function EvidenceForm({ project, userId, onAdded }: { project: ProjectRow; userI
 }
 
 /** §4: edit the project's own fields — its creator or owner, or an org owner/architect, while open. */
-function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { project: ProjectRow; members: { id: UUID; label: string }[]; onSaved: () => void; onEditingChange: (editing: boolean) => void }) {
+function ProjectEditPanel({ project, changes, base, members, onSaved, onEditingChange }: { project: ProjectRow; changes: BranchRow[]; base: string; members: { id: UUID; label: string }[]; onSaved: () => void; onEditingChange: (editing: boolean) => void }) {
   const [editing, setEditing] = useState(false);
   const [fields, setFields] = useState<ProjectFieldValues>(() => ({
     purpose: project.purpose,
@@ -610,6 +613,8 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
     targetDate: project.target_date ?? '',
   }));
   const [error, setError] = useState<string | null>(null);
+  // Changes left outside the new dates after a save: a list to look at, never an edit.
+  const [outside, setOutside] = useState<BranchRow[]>([]);
   if (!editing) {
     return (
       <div>
@@ -621,6 +626,13 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
         >
           ✎ Edit project
         </Button>
+        {outside.length > 0 && (
+          <div data-testid="dates-outside-notice" role="status">
+            <Text as="p" size="sm">{outside.length === 1 ? '1 change now falls outside these dates' : `${String(outside.length)} changes now fall outside these dates`}:</Text>
+            <ul>{outside.map((c) => <li key={c.id}><Link to={`${base}/changes/${c.id}`}>{c.title ?? c.name}</Link></li>)}</ul>
+            <Button variant="ghost" onClick={() => { setOutside([]); }}>Dismiss</Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -648,6 +660,7 @@ function ProjectEditPanel({ project, members, onSaved, onEditingChange }: { proj
             targetDate: fields.targetDate === '' ? null : fields.targetDate,
           }).then(
             () => {
+              setOutside(changesOutsideWindow({ ...project, start_date: fields.startDate === '' ? null : fields.startDate, target_date: fields.targetDate === '' ? null : fields.targetDate }, changes));
               setEditing(false);
               onEditingChange(false);
               onSaved();

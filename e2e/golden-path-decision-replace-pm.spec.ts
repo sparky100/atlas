@@ -38,8 +38,8 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
 
   await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  // An option leads with "Draft this option's changes", which opens the landscape on this option (it becomes the editing ref).
-  await page.getByRole('link', { name: "Draft this option's changes" }).click();
+  // An option leads with "Edit by hand in the landscape", which opens the landscape on this option (it becomes the editing ref).
+  await page.getByRole('link', { name: 'Edit by hand in the landscape' }).click();
   await expect(page).toHaveURL(/landscape/);
 
   // On the option's own branch: create Hana equivalent (the replacement

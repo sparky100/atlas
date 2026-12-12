@@ -1,3 +1,5 @@
+import { projectsAffectingElement, type ProjectAffecting } from './projectsAffecting';
+import { listOpenProjectScopeForModel } from '../../db/healthFindings';
 import { useEffect, useState } from 'react';
 import type { ElementsHeadRow, FactsRow, RelationshipsHeadRow } from '../../contracts/rows';
 import type { UUID } from '../../contracts/delta';
@@ -71,6 +73,8 @@ export interface ElementPageData {
   inFlightBranches: BranchRow[];
   /** Project id → title, for the projects the in-flight changes belong to (so the element page can link each change's project). */
   projectTitles: Map<string, string>;
+  /** Open projects affecting this element (in scope, or with an open change touching it), read live with each project's current dates. */
+  projectsAffecting: ProjectAffecting[];
   /**
    * The page shows its element, facts, relationships, modules and flows as soon as those arrive; history, in-flight
    * changes and decisions (the three lower-right sections, which nothing above depends on) load straight after and
@@ -412,6 +416,7 @@ export function useElementPage(
           history: [],
           inFlightBranches: [],
           projectTitles: new Map(),
+          projectsAffecting: [],
           flowsViaThisPlatform: flowsVia.flows,
           flowsViaThisPlatformEndpoints: flowsVia.endpoints,
           moduleSupportsEdges: moduleSupports.edges,
@@ -435,10 +440,10 @@ export function useElementPage(
         const [elementDecisions, history, inFlightBranches] = await Promise.all([loadDecisions(), historyPromise, listInFlightBranchesTouchingSubject(supabase, modelId, elementId)]);
         const { relationshipEndpoints, retractedElementNames } = await loadHistoryEndpoints(liveEndpoints, history);
         const projectTitles = new Map<string, string>();
-        if (inFlightBranches.some((b) => b.project_id !== null)) {
-          for (const project of await listProjectsForModel(supabase, modelId)) projectTitles.set(project.id, project.title);
-        }
-        applySecondary({ elementDecisions, history, inFlightBranches, projectTitles, relationshipEndpoints, retractedElementNames, secondary: 'ready' });
+        const [allProjects, openScope] = await Promise.all([listProjectsForModel(supabase, modelId), listOpenProjectScopeForModel(supabase, modelId)]);
+        for (const project of allProjects) projectTitles.set(project.id, project.title);
+        const projectsAffecting = projectsAffectingElement(elementId, allProjects, openScope, inFlightBranches);
+        applySecondary({ elementDecisions, history, inFlightBranches, projectTitles, projectsAffecting, relationshipEndpoints, retractedElementNames, secondary: 'ready' });
       } catch (e: unknown) {
         reportError("Couldn't load this element's history, changes and decisions.", e);
         applySecondary({ secondary: 'error' });

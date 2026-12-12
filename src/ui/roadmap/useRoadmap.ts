@@ -12,6 +12,7 @@ import { loadMainCommittedRoadmapEventsForModel, loadRoadmapChangeEventsForModel
 import { listAllEnablesEdges } from '../../db/valueStreams';
 import { reportError } from '../errors/errorBannerStore';
 import { isRoadmapEligibleBranch } from './roadmapEligibility';
+import { attachSystemProjects, projectsBySystem } from './roadmapProjectBars';
 import { groupBarsByProject, groupBarsByValueStream, groupRoadmapLifecycleBars, type RoadmapGroup, type RoadmapProjectRef } from './roadmapLifecycleRows';
 import { listProjectsForModel } from '../../db/projects';
 import { listOpenProjectScopeForModel } from '../../db/healthFindings';
@@ -114,8 +115,15 @@ export function useRoadmap(
       const allBranchEvents = [...branchEvents, ...mainCommittedEvents];
       const projectsById = new Map<UUID, RoadmapProjectRef>(projects.map((p) => [p.id, { id: p.id, title: p.title, href: `/o/${orgSlug}/m/${modelSlug}/projects/${p.id}` }]));
       const projectGroups = groupBarsByProject(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, allBranchEvents, projectsById);
+      const openProjectsById = new Map<UUID, RoadmapProjectRef>();
+      for (const p of projects) {
+        const ref = projectsById.get(p.id);
+        if (ref !== undefined && (p.status === 'active' || p.status === 'on_hold')) openProjectsById.set(p.id, ref);
+      }
+      // Not on the "By project" grouping: there every group already is a project, so a tag would only repeat the header.
+      const bySystem = projectsBySystem(openProjectsById, projectScope, allBranchEvents);
 
-      if (!cancelled) setState({ status: 'ready', data: { commitId, groups, valueStreamGroups, projectGroups, branchEvents: allBranchEvents, capabilitiesById, ownerActorsById, unplacedProjects } });
+      if (!cancelled) setState({ status: 'ready', data: { commitId, groups: attachSystemProjects(groups, bySystem), valueStreamGroups: attachSystemProjects(valueStreamGroups, bySystem), projectGroups, branchEvents: allBranchEvents, capabilitiesById, ownerActorsById, unplacedProjects } });
     }
 
     load().catch((e: unknown) => {

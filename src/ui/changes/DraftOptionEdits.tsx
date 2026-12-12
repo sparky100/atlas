@@ -1,3 +1,4 @@
+import { Text } from '../components/Text/Text';
 import { useQuery } from '@tanstack/react-query';
 import type { UUID } from '../../contracts/delta';
 import { getDecision, getDecisionForOption, listDecisionLinksForDecision } from '../../db/decisions';
@@ -66,6 +67,13 @@ export function DraftOptionEdits({ branch, orgId, modelId, userId, orgSlug, mode
   const { input, initialName, decisionTitle } = data;
   const build = (name: string) => buildOptionBrief({ ...input, newName: name });
   return (
+    <div data-testid="draft-with-ai-route">
+      <Text as="h2" size="md">
+        Or have the Designer draft them
+      </Text>
+      <Text as="p" tone="muted" size="sm">
+        Marked as drafted by the Designer. Filled in from this option; you review and edit before anything is saved.
+      </Text>
     <DraftWithAi
       modelId={modelId}
       orgId={orgId}
@@ -73,5 +81,6 @@ export function DraftOptionEdits({ branch, orgId, modelId, userId, orgSlug, mode
       basePath={`/o/${orgSlug}/m/${modelSlug}`}
       prefill={{ title: input.optionTitle.trim().slice(0, 100), build, nameLabel: optionNameLabel(input.approach), initialName, intoBranchId: branch.id, heading: `${input.optionTitle.trim()} (option of "${decisionTitle}")` }}
     />
+    </div>
   );
 }

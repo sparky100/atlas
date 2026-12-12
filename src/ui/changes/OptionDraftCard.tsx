@@ -68,19 +68,22 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
   });
   if (!data || data.length === 0) return null;
   // Only a bought product has a name to give; a custom build or an extension does not.
-  const buys = data.filter((a) => a.kind === 'retire-and-replace' && a.custom !== true);
+  const buys = data.filter((a) => (a.kind === 'retire-and-replace' || a.kind === 'create') && a.custom !== true);
   const product = (typedProduct ?? buys[0]?.product ?? '').trim().slice(0, 200);
-  const actions: OptionDraftAction[] = data.map((a) => (a.kind === 'retire-and-replace' && a.custom !== true && product !== '' ? { ...a, product } : a));
+  const actions: OptionDraftAction[] = data.map((a) => ((a.kind === 'retire-and-replace' || a.kind === 'create') && a.custom !== true && product !== '' ? { ...a, product } : a));
   const base = `/o/${orgSlug}/m/${modelSlug}`;
   const ref = refQueryParam({ kind: 'branch', branchId: branch.id }, false);
   return (
     <div data-testid="option-draft-card">
+      <Text as="h2" size="md">
+        Start from the obvious edit
+      </Text>
       <Text as="p" size="sm">
-        Start with the obvious edit (suggested from what this decision concerns, no AI). You choose the details before anything is saved.
+        Suggested from what this decision concerns, no AI. You choose the details before anything is saved.
       </Text>
       {data.some((a) => a.kind === 'create') && (
         <Text as="p" size="sm" tone="muted">
-          A new product does not have to replace anything: add it as a new system, or retire the one it replaces.
+          A new product or app does not have to replace anything: add it as a new system, add it as a module of a platform we already run, or retire the one it replaces.
         </Text>
       )}
       {buys.length > 0 && (
@@ -106,8 +109,8 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
       <div>
         {actions.map((action) => (
           <LinkButton
-            key={`${action.kind}-${action.systemId ?? 'new'}`}
-            to={action.systemId === null ? `${base}?${ref}&add=system` : action.kind === 'stop-using' ? `${base}/e/${action.systemId}?${ref}#relationships` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
+            key={`${action.kind}-${action.custom === true ? 'custom' : 'std'}-${action.systemId ?? 'new'}`}
+            to={action.systemId === null ? `${base}?${ref}&add=system` : action.kind === 'add-module' ? `${base}?${ref}&add=module&platform=${action.systemId}&platformName=${encodeURIComponent(action.systemName)}` : action.kind === 'stop-using' ? `${base}/e/${action.systemId}?${ref}#relationships` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
             variant="secondary"
           >
             {optionDraftLabel(action)}

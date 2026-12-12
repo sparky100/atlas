@@ -119,7 +119,10 @@ export function ModelHome() {
   const [settingsMenuOpen, setSettingsMenuOpen] = useState(false);
   // `?add=system` (from an option's "Create a new system" starter) opens Home as if "Add application" had been pressed.
   const [searchParams] = useSearchParams();
-  const [addApplicationRequest, setAddApplicationRequest] = useState(() => (searchParams.get('add') === 'system' ? 1 : 0));
+  const [addApplicationRequest, setAddApplicationRequest] = useState(() => (['system', 'module'].includes(searchParams.get('add') ?? '') ? 1 : 0));
+  // `?add=module&platform=<id>&platformName=<name>` (an option's "Add a module to <platform>" starter) opens it as a module of that platform.
+  const platformParam = searchParams.get('platform');
+  const startAsModuleOf = searchParams.get('add') === 'module' && platformParam !== null && /^[0-9a-f-]{36}$/i.test(platformParam) ? { id: platformParam, name: (searchParams.get('platformName') ?? '').trim().slice(0, 200) } : null;
   const settingsMenuId = useId();
 
   // Handoff — Flow: Add a system, decision 5: the search box's create
@@ -219,6 +222,7 @@ export function ModelHome() {
               // eslint-disable-next-line jsx-a11y/no-autofocus -- HomeSearch's own input carries the real disable comment; this is a plain boolean prop being forwarded to it, opt-in per door.
               autoFocus={homeMode === 'architect'}
               addApplicationRequest={addApplicationRequest}
+              startAsModuleOf={startAsModuleOf}
             />
           ) : (
             <EmptyState>Only an owner, architect, or contributor can add elements from here.</EmptyState>

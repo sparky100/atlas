@@ -70,7 +70,7 @@ Import and spreadsheets carry two of these as relationships (uses, flows to). Su
 | **Outcome** | What will be better, for whom, by when, in one plain sentence. A project holds the overall outcome; each decision inside it holds its own. |
 | **Scope** | The capabilities and systems a project or decision is about. Never called "concerns" or "links" to people. |
 | **Key stakeholders** | Whoever the live model records as owning something in a project's scope. Worked out from ownership, never typed in. |
-| **Option** | One candidate way to meet the need. It changes nothing in the model until the decision chooses it and its change is approved. Its kind is **Keep**, **Use**, **Configure**, **Buy** or **Build**, or **No change** for the baseline, or **Not decided yet**. |
+| **Option** | One candidate way to meet the need. It changes nothing in the model until the decision chooses it and its change is approved. Its kind is **Keep**, **Use**, **Configure**, **Buy** or **Build** (**Configure** is settings only on a system we already run; **Build** is our own development, from scratch or as a custom app or extension on a platform we already use), or **No change** for the baseline, or **Not decided yet**. |
 | **Stay as we are** | The baseline option: change nothing. It is always there and the other options are compared against it. |
 | **Starting point** | An option Atlas suggests from what it already holds (no AI), before anyone adds it to the comparison. |
 | **Directly affected** | A capability named in the scope, or edited by the change itself. |
