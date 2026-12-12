@@ -101,7 +101,7 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
     if (prefill) {
       return (
         <Button
-          variant="primary"
+          variant="secondary"
           onClick={() => {
             setTemplate(null);
             setValues({});

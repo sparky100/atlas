@@ -63,7 +63,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
 
   // 4. One option, then select it as the session's editing ref (the
-  // exact "Draft this option's changes" mechanism, reused rather than reinvented
+  // exact "Edit by hand in the landscape" mechanism, reused rather than reinvented
   // — decision-side-completion item 5).
   const optionTitle = 'Remove the crossing';
   await page.getByLabel('Add your own option').fill(optionTitle);
@@ -72,8 +72,8 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
 
   await optionCard(page, optionTitle).getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  // An option leads with "Draft this option's changes", which opens the landscape on this option (it becomes the editing ref).
-  await page.getByRole('link', { name: "Draft this option's changes" }).click();
+  // An option leads with "Edit by hand in the landscape", which opens the landscape on this option (it becomes the editing ref).
+  await page.getByRole('link', { name: 'Edit by hand in the landscape' }).click();
   await expect(page).toHaveURL(/landscape/);
 
   // 5. On the option's own branch: remove the uses edge (the crossing

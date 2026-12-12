@@ -152,7 +152,7 @@ test('working on a Use <product> option offers to retire the current system and 
   await expect(product.getByText('Added a new option: Use Salesforce Energy and Utilities Cloud.')).toBeVisible();
   await optionCard(page, 'Use Salesforce Energy and Utilities Cloud').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
+  const draftLink = page.getByRole('link', { name: 'Edit by hand in the landscape' });
   if (await draftLink.count() > 0) await draftLink.click();
 
   const card = page.getByTestId('option-draft-card');
@@ -186,7 +186,7 @@ test('a different product can be typed on the change and the Retire panel opens 
   await addOwnOption(page, 'Replace with a product', 'buy');
   await optionCard(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
+  const draftLink = page.getByRole('link', { name: 'Edit by hand in the landscape' });
   if (await draftLink.count() > 0) await draftLink.click();
 
   const card = page.getByTestId('option-draft-card');
@@ -242,7 +242,7 @@ test('a product that is already a module of a platform is found and chosen as th
 
   await optionCard(page, 'Replace with a product').getByRole('button', { name: 'Work on this option' }).click();
   await expect(page).toHaveURL(/\/changes\//);
-  const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
+  const draftLink = page.getByRole('link', { name: 'Edit by hand in the landscape' });
   if (await draftLink.count() > 0) await draftLink.click();
 
   const card = page.getByTestId('option-draft-card');

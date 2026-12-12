@@ -31,6 +31,8 @@ export interface OptionDraftAction {
   custom?: boolean;
   /** The product the option names (from its saved catalogue source); the replacement is created with this name. */
   product?: string;
+  /** For "create": the one system the decision names, which stays; the label says so. */
+  keeps?: string;
 }
 
 export interface DraftSystem {
@@ -43,8 +45,8 @@ export interface DraftSystem {
 const MAX_PER_KIND = 3;
 
 /** Opens the add-a-system box on this change: it searches names first (I1) and asks which capability the system supports (M4). Retires nothing. */
-function createAction(capabilityName: string | null): OptionDraftAction {
-  return { kind: 'create', systemId: null, systemName: '', capabilityName };
+function createAction(capabilityName: string | null, product: string | null = null, kept: readonly DraftSystem[] = []): OptionDraftAction {
+  return { kind: 'create', systemId: null, systemName: '', capabilityName, ...(product === null ? {} : { product }), ...(kept.length === 1 && kept[0] !== undefined ? { keeps: kept[0].name } : {}) };
 }
 
 export function optionDraftActions(kind: OptionKind | null, concernedSystems: readonly DraftSystem[], supporters: readonly DraftSystem[], capabilityNames: readonly string[], product: string | null = null): OptionDraftAction[] {
@@ -57,7 +59,7 @@ export function optionDraftActions(kind: OptionKind | null, concernedSystems: re
   const candidates = () => unique(concernedSystems.length > 0 ? concernedSystems : supporters.filter((s) => s.module !== true));
   switch (kind) {
     case 'buy':
-      return [createAction(capability), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, ...(product === null ? {} : { product }) }))];
+      return [createAction(capability, product, concernedSystems), ...candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, ...(product === null ? {} : { product }) }))];
     case 'use':
       return candidates().slice(0, MAX_PER_KIND).map((s): OptionDraftAction => ({ kind: 'retire-and-replace', systemId: s.id, systemName: s.name, ...(s.module === true ? { module: true } : {}), capabilityName: capability, ...(product === null ? {} : { product }) }));
     case 'configure':
@@ -80,6 +82,7 @@ export function optionDraftLabel(action: OptionDraftAction): string {
     case 'add-module':
       return `Add a module to ${action.systemName} for ${action.capabilityName ?? 'this'}`;
     case 'create':
+      if (action.product !== undefined && action.product !== '') return `Add ${action.product} as a new system${action.keeps === undefined ? '' : ` (keeps ${action.keeps})`}`;
       return action.capabilityName === null ? 'Add a new system' : `Add a new system for ${action.capabilityName}`;
   }
 }

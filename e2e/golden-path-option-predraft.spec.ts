@@ -27,7 +27,7 @@ async function openOptionDraft(page: Page, title: string, kind: 'Keep and tidy u
   // A candidate has no branch until Work on this option creates one.
   await page.getByRole('button', { name: 'Work on this option' }).first().click();
   await expect(page).toHaveURL(/\/changes\//);
-  const draftLink = page.getByRole('link', { name: "Draft this option's changes" });
+  const draftLink = page.getByRole('link', { name: 'Edit by hand in the landscape' });
   if (await draftLink.count() > 0) await draftLink.click();
 }
 
@@ -39,7 +39,7 @@ test('an empty Buy option offers to retire the system the decision concerns', as
   // The option page leads with what the option is and one way to start; review waits until there are edits.
   await expect(page.getByRole('heading', { name: 'Replace with a product' })).toBeVisible();
   await expect(page.getByText('The model does not change unless the decision chooses this option')).toBeVisible();
-  await expect(page.getByRole('link', { name: "Draft this option's changes" })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit by hand in the landscape' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove this option…' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Submit for review' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'View this change' })).toHaveCount(0);
