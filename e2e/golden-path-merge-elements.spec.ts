@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test';
 import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult } from './fixtures/goldenPath';
 
-test('merge two near-duplicate systems, undo, then merge again and find the old name by search', async ({ page }) => {
+test('merge two near-duplicate systems, undo, then find a merged duplicate's old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-merge');
 
   // The survivor — the canonical system these two duplicates both describe.
@@ -36,14 +36,17 @@ test('merge two near-duplicate systems, undo, then merge again and find the old 
   await homeSearchResult(page, 'Customer Billing Systm').click();
   await expect(page.getByRole('heading', { name: 'Customer Billing Systm' })).toBeVisible();
 
-  // Merge again: "Old name found by search" — the loser's own former name is
-  // now a real alias of the survivor, so searching it from Home surfaces the
-  // survivor, not an empty result or a "Create…" offer for something that
-  // already exists under a different name.
+  // "Old name found by search": a third, differently named duplicate is merged
+  // into the survivor, and its own former name is now a real alias of the
+  // survivor, so searching it from Home surfaces the survivor, not an empty
+  // result or a "Create…" offer for something that already exists under a
+  // different name.
+  await goToModelHome(page);
+  await addSystemFromHome(page, { name: 'CBS Legacy Billing', description: 'Another duplicate of the billing system.' });
   await mergeElementInto(page, 'Customer Billing System', 'Same real system — this is a duplicate created by mistake.');
   await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
   await goToModelHome(page);
-  await searchBox.fill('Customer Billing Systm');
+  await searchBox.fill('CBS Legacy Billing');
   await homeSearchResult(page, 'Customer Billing System').click();
   await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
 });
