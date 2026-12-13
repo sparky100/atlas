@@ -347,6 +347,8 @@ export async function goToModelHome(page: Page): Promise<void> {
   const toastDismiss = page.getByTestId('add-system-toast').getByRole('button', { name: 'Dismiss' });
   if (await toastDismiss.isVisible().catch(() => false)) await toastDismiss.click();
   await clickNavItem(page, 'Portfolio');
+  // On a phone the search box sits behind "Views and filters"; open it so a caller can search at once.
+  await openPortfolioControls(page);
 }
 
 /**
@@ -412,5 +414,6 @@ export async function openPortfolioControls(page: Page): Promise<void> {
 /** On a phone the Portfolio page's links and "Make this my start page" sit behind a "More actions" button; opens it if closed. Does nothing at desktop width. */
 export async function openPortfolioMenu(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'More actions' });
+  await button.or(page.getByRole('link', { name: 'Browse all elements' })).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
   if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }
