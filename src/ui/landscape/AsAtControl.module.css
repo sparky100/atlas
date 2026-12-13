@@ -27,6 +27,14 @@
   color: var(--accent-contrast, #fff);
 }
 
+/* The label and its date box stay together on one line, so on a phone the words never wrap away from the box they name. */
+.pick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  white-space: nowrap;
+}
+
 .date {
   font: inherit;
   padding: 0.25rem 0.5rem;

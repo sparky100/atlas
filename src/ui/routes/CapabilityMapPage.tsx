@@ -480,7 +480,6 @@ export function CapabilityMapPage() {
               ) : wholeMap && hasContent ? (
                 <CapabilityWholeMapView
                   tree={state.data.tree}
-                  colourBy={colourBy}
                   supportsEdges={state.data.supportsEdges}
                   systemsById={state.data.systemsById}
                   replacedIds={state.data.replacedIds}

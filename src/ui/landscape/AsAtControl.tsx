@@ -45,21 +45,23 @@ export function AsAtControl({ asAt, todayIso, highlightChanges, onChange, onHigh
           );
         })}
       </div>
-      <label htmlFor={dateId}>
-        <Text as="span" size="sm" tone="muted">
-          or pick a date
-        </Text>
-      </label>
-      <input
-        id={dateId}
-        className={styles.date}
-        type="date"
-        min={nextDay(todayIso)}
-        value={asAt ?? ''}
-        onChange={(e) => {
-          onChange(parseAsAtParam(e.target.value, todayIso));
-        }}
-      />
+      <div className={styles.pick}>
+        <label htmlFor={dateId}>
+          <Text as="span" size="sm" tone="muted">
+            Pick a date
+          </Text>
+        </label>
+        <input
+          id={dateId}
+          className={styles.date}
+          type="date"
+          min={nextDay(todayIso)}
+          value={asAt ?? ''}
+          onChange={(e) => {
+            onChange(parseAsAtParam(e.target.value, todayIso));
+          }}
+        />
+      </div>
       {asAt !== null && (
         <label className={styles.compare}>
           <input

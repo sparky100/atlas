@@ -7,6 +7,8 @@ import type { ElementsHeadRow } from '../../contracts/rows';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb, type BreadcrumbSegment } from '../components/Breadcrumb/Breadcrumb';
 import { MakeStartPageButton } from '../profile/MakeStartPageButton';
+import { areaFlags, sumFlags, type AreaFlags } from '../landscape/landscapeAreaFlags';
+import { PhoneMoreMenu } from '../portfolio/PhoneMoreMenu';
 import { domainCoverageSummary } from '../capabilityMap/domainSummary';
 import { Chip } from '../components/Chip/Chip';
 import { Button } from '../components/Button/Button';
@@ -324,9 +326,9 @@ export function LandscapePage() {
 
   // Sprint U4-1 E1: see this component's own module comment.
   const narrow = useIsNarrowViewport(768);
-  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  // Phone only: the date and other controls sit behind one "Views and filters" button, like Portfolio's phone top.
+  const [phoneControlsOpen, setPhoneControlsOpen] = useState(false);
   const navigate = useNavigate();
-  const addMenuId = useId();
 
   // Sprint M1b (`docs/HANDOFF-M1b-comments.md`'s Canvas section, direction
   // 5a): the panel is scoped to one system at a time, opened by clicking a
@@ -432,6 +434,21 @@ export function LandscapePage() {
   // which would need to know the map's own scroll position).
   const capabilityHref = (capabilityId: string) => `/o/${orgSlug ?? ''}/m/${model.slug}/e/${capabilityId}?${refQuery}`;
 
+  // The landscape picture's PNG and PDF buttons: in the title row's "⋯" menu on a phone, in their own row on a wide screen.
+  const exportViewButtons =
+    state.status === 'ready' && displayState.status === 'ready' ? (
+      <ExportViewButtons
+        what="landscape"
+        build={() => {
+          const stamp = { modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() };
+          return {
+            plan: landscapeExportPlan({ layout: displayState.display.layout, systemsById: state.data.systemsById, actorsById: state.data.actorsById, colourBy, stamp }),
+            stamp: { ...stamp, viewLabel: landscapeViewLabel(colourBy) },
+          };
+        }}
+      />
+    ) : null;
+
   // Shared between the >=768px inline row and the <768px "+ Add" menu
   // (E1) — same two controls, a different wrapper around them.
   const addControls = canAdd && (
@@ -476,6 +493,12 @@ export function LandscapePage() {
   // canvas *can* render at this viewport width. Item 13: never on mobile —
   // the list renders inside the ordinary column, full-width treatment is a
   // canvas-specific need this content doesn't have.
+  // Phone only: what is wrong in each area, from the same facts as the capability map (retired, retiring with nothing replacing it, weak fit).
+  const phoneAreaFlags: ReadonlyMap<string, AreaFlags> | undefined = (() => {
+    if (!narrow || state.status !== 'ready' || displayState.status !== 'ready') return undefined;
+    const now = new Date();
+    return new Map(displayState.display.groups.groups.map((group) => [group.key, areaFlags(group, state.data.supportsEdges, state.data.l1AncestorByCapabilityId, state.data.replacedIds, now)]));
+  })();
   const hasContent = displayState.status === 'ready' && (displayState.display.layout.nodes.length > 0 || displayState.display.layout.actorNodes.length > 0);
   const showCanvas = hasContent && !narrow;
   const showMatrix = showCanvas && matrixRequested && capabilityId === null;
@@ -517,7 +540,15 @@ export function LandscapePage() {
           <Text as="h1" size="2xl" className={styles.title}>
             {capability ? `Systems supporting ${capability.name}${capabilityLandscapeState.status === 'ready' ? ` (${String(capabilityLandscapeState.data.rows.count)})` : ''}` : 'Landscape'}
           </Text>
-          {!capability && <MakeStartPageButton page="landscape" />}
+          {!capability && !narrow && <MakeStartPageButton page="landscape" />}
+          {/* Phone: one "⋯" menu for what sat in separate rows (start page, the two exports, + Add), like Portfolio's phone top. */}
+          {!capability && narrow && state.status === 'ready' && (
+            <PhoneMoreMenu>
+              <MakeStartPageButton page="landscape" />
+              {displayState.status === 'ready' && hasContent && exportViewButtons}
+              {addControls}
+            </PhoneMoreMenu>
+          )}
           {/* Capability rollup: the same "N/M supported" fraction and owner-coverage badge every level-1 tile surface shows — see `capabilityRollup.ts`'s own module comment. Shown only once the rollup is known and only while genuinely scoped to a real capability (never for the ordinary lane-based Landscape). */}
           {capability && capabilityLandscapeState.status === 'ready' && (
             <div className={styles.actions}>
@@ -558,20 +589,7 @@ export function LandscapePage() {
           )}
           {capabilityExport.error !== null && <Text as="p">{capabilityExport.error}</Text>}
           {/* F13 step 1: a stamped picture of the landscape as laid out — every member, desktop and mobile alike (the layout is computed either way). Not for the flat capability-filtered list, which has its own CSV/XLSX export above. */}
-          {!capability && state.status === 'ready' && displayState.status === 'ready' && hasContent && (
-            <div className={styles.actions}>
-              <ExportViewButtons
-                what="landscape"
-                build={() => {
-                  const stamp = { modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() };
-                  return {
-                    plan: landscapeExportPlan({ layout: displayState.display.layout, systemsById: state.data.systemsById, actorsById: state.data.actorsById, colourBy, stamp }),
-                    stamp: { ...stamp, viewLabel: landscapeViewLabel(colourBy) },
-                  };
-                }}
-              />
-            </div>
-          )}
+          {!capability && !narrow && state.status === 'ready' && displayState.status === 'ready' && hasContent && <div className={styles.actions}>{exportViewButtons}</div>}
           {/* Prompt 7k item 1: the landscape's own colour-by mode — desktop canvas only, same scoping as the comments-only filter beside it. */}
           {state.status === 'ready' && showCanvas && (
             <div className={styles.actions}>
@@ -610,6 +628,11 @@ export function LandscapePage() {
                   setCentreRequest({ elementId });
                 }}
               />
+              {narrow && capabilityId === null && ref.kind === 'main' && (
+                <Button variant="secondary" aria-expanded={phoneControlsOpen} aria-controls="landscape-phone-controls" onClick={() => { setPhoneControlsOpen((o) => !o); }}>
+                  Views and filters
+                </Button>
+              )}
             </div>
           )}
           {state.status === 'ready' && showCanvas && (
@@ -629,26 +652,6 @@ export function LandscapePage() {
             </div>
           )}
           {state.status === 'ready' && !narrow && addControls && <div className={styles.actions}>{addControls}</div>}
-          {state.status === 'ready' && narrow && canAdd && (
-            <div className={styles.actions}>
-              <div className={styles.menuWrapper}>
-                <button
-                  type="button"
-                  className={styles.menuToggle}
-                  aria-expanded={addMenuOpen}
-                  aria-controls={addMenuId}
-                  onClick={() => {
-                    setAddMenuOpen((o) => !o);
-                  }}
-                >
-                  <Text as="span">+ Add</Text>
-                </button>
-                <div id={addMenuId} className={[styles.menu, addMenuOpen ? styles.open : ''].filter(Boolean).join(' ')}>
-                  {addControls}
-                </div>
-              </div>
-            </div>
-          )}
         </div>
 
         {!narrow && capabilityId === null && state.status === 'ready' && (
@@ -694,7 +697,8 @@ export function LandscapePage() {
             </Button>
           </div>
         )}
-        {ref.kind === 'main' && capabilityId === null && (
+        {ref.kind === 'main' && capabilityId === null && (!narrow || phoneControlsOpen) && (
+          <div id="landscape-phone-controls">
           <AsAtControl
             asAt={asAt}
             todayIso={todayIso}
@@ -716,6 +720,7 @@ export function LandscapePage() {
               });
             }}
           />
+          </div>
         )}
         {asAt !== null && state.status === 'ready' && state.data.future !== null && <FutureSummary future={state.data.future} asAt={asAt} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />}
         {asAt !== null && highlightChanges && state.status === 'ready' && <DiffLegend note={LANDSCAPE_DIFF_NOTE} />}
@@ -822,7 +827,9 @@ export function LandscapePage() {
             {/* Item 13: <768px renders the list, never the canvas — same `state.data`. S1 item 12 adds comment markers/panel here too, the same `threadCounts` map the canvas already computes — no viewport-fit math needed, this list has no pixels to lay out. */}
             {state.status === 'ready' && displayState.status === 'ready' && hasContent && narrow && (
               <>
+                <AreaSummaryLine groups={displayState.display.groups.groups} flagsByKey={phoneAreaFlags} />
                 <LandscapeMobileList
+                  flagsByKey={phoneAreaFlags}
                   groups={displayState.display.groups}
                   elementHref={elementHref}
                   contextHref={nodeHref}
@@ -1002,4 +1009,16 @@ function findOptionsFromGroups(groups: { actors: readonly ElementsHeadRow[]; gro
   for (const actor of groups.actors) byId.set(actor.element_id, { elementId: actor.element_id, name: actor.name, detail: 'actor' });
   for (const group of groups.groups) for (const { system } of group.members) byId.set(system.element_id, { elementId: system.element_id, name: system.name, detail: system.element_type });
   return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name) || a.elementId.localeCompare(b.elementId));
+}
+
+/** One line above the area cards: how much is flagged and in how many areas, in the capability map's words. Says "Nothing flagged" rather than staying silent, so an empty line never reads as "not checked". */
+function AreaSummaryLine({ groups, flagsByKey }: { groups: readonly { key: string }[]; flagsByKey: ReadonlyMap<string, AreaFlags> | undefined }) {
+  if (flagsByKey === undefined) return null;
+  const total = sumFlags(groups.map((group) => flagsByKey.get(group.key) ?? { retired: 0, retiring: 0, weakFit: 0 }));
+  const parts = [total.retired > 0 ? `${String(total.retired)} retired` : null, total.retiring > 0 ? `${String(total.retiring)} retiring` : null, total.weakFit > 0 ? `${String(total.weakFit)} weak fit` : null].filter((part): part is string => part !== null);
+  return (
+    <Text as="p" size="sm" tone="muted" data-testid="landscape-area-summary">
+      {parts.length === 0 ? 'Nothing flagged: no system is retired or retiring and none has a weak fit.' : `${parts.join(' · ')}, in ${String(total.areas)} ${total.areas === 1 ? 'area' : 'areas'}. Tap an area to see them.`}
+    </Text>
+  );
 }
