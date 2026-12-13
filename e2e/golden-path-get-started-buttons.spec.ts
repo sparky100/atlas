@@ -22,6 +22,8 @@ test('Get started: Add application checks names first, and Import inventory open
   await searchBox.fill('Northgate');
   await expect(page.getByRole('button', { name: 'Create system "Northgate"' })).toBeVisible();
 
+  // Add application went to the Portfolio; Import inventory is on the capability map's Get started.
+  await clickNavItem(page, 'Capability map');
   await page.getByRole('link', { name: 'Import inventory' }).click();
   await expect(page).toHaveURL(/\/capture/);
 });

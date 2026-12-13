@@ -389,7 +389,16 @@ export async function openProblemsView(page: Page): Promise<void> {
 /** Opens Portfolio's Health view (Home's old Health findings and Assurance), from anywhere in the model, at any width. */
 export async function openHealthView(page: Page): Promise<void> {
   await clickNavItem(page, 'Portfolio');
-  await page.getByRole('button', { name: 'Health', exact: true }).click();
+  const healthButton = page.getByRole('button', { name: 'Health', exact: true });
+  await healthButton.or(page.getByRole('heading', { name: 'Portfolio' })).first().waitFor();
+  if ((await healthButton.count()) === 0) {
+    // Inside an open change the Portfolio reads that change, which has no Health view: Health is the live model's, so go there.
+    const base = /^(.*?\/o\/[^/]+\/m\/[^/?#]+)/.exec(page.url())?.[1];
+    if (base === undefined) throw new Error(`openHealthView: not inside a model: ${page.url()}`);
+    await page.goto(`${base}/portfolio?view=health`);
+  } else {
+    await healthButton.click();
+  }
   await expect(page.getByTestId('health-findings-panel')).toBeVisible();
 }
 
