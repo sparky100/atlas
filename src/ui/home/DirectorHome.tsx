@@ -1,5 +1,5 @@
 import { HomeViewLink } from './HomeViewLink';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { BlueprintFrame } from '../components/BlueprintFrame/BlueprintFrame';
 import { Button } from '../components/Button/Button';
@@ -245,6 +245,8 @@ export interface WhereToFocusProps {
   mainCommitIdHint: UUID | null;
   /** Home links across to My work; the capability map's Problems view has no such link. */
   onShowMyWork?: () => void;
+  /** A link across to where the model-quality findings live, in place of the My work link (the capability map's Problems view points to Portfolio's Health view). */
+  crossLink?: ReactNode;
   /** Home links to the capability map; the Problems view is already on it. Defaults to true. */
   showMapLink?: boolean;
 }
@@ -252,7 +254,7 @@ export interface WhereToFocusProps {
 /**
  * "Where to focus": the weak capabilities, with counters that filter them and a Start a project button on each. Shared by Home (Overview) and the capability map's Problems view while Home is being retired (proposals/home-three-lenses, step 1).
  */
-export function WhereToFocus({ data, modelId, role, orgSlug, modelSlug, mainCommitIdHint, onShowMyWork, showMapLink = true }: WhereToFocusProps) {
+export function WhereToFocus({ data, modelId, role, orgSlug, modelSlug, mainCommitIdHint, onShowMyWork, crossLink, showMapLink = true }: WhereToFocusProps) {
   const capabilityMapHref = `/o/${orgSlug}/m/${modelSlug}/capability-map`;
   // F6 Step 6 (ADR-023 "Views" item 2): the director door's own "By
   // capability / By outcome" toggle — plain unpersisted component state
@@ -296,7 +298,7 @@ export function WhereToFocus({ data, modelId, role, orgSlug, modelSlug, mainComm
           )}
         </div>
         {/* UI-principles §3: model-quality findings are My work's to show, not repeated here. */}
-        {onShowMyWork && <HomeViewLink onClick={onShowMyWork}>Missing owners, links, labels and stale values are on My work →</HomeViewLink>}
+        {crossLink ?? (onShowMyWork && <HomeViewLink onClick={onShowMyWork}>Missing owners, links, labels and stale values are on My work →</HomeViewLink>)}
         <div className={styles.viewToggle} role="group" aria-label="Weakness view">
           <Button variant={weaknessView === 'capability' ? 'primary' : 'ghost'} onClick={() => { setWeaknessView('capability'); }} aria-pressed={weaknessView === 'capability'}>
             By capability

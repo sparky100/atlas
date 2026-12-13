@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import type { MemberRole } from '../../db/types';
 import { Loading } from '../components/Loading/Loading';
@@ -26,5 +27,5 @@ export function CapabilityProblemsView({
   const state = useDirectorHome(modelId, orgId, mainCommitIdHint);
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <Text as="p">{state.message}</Text>;
-  return <WhereToFocus data={state.data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} showMapLink={false} />;
+  return <WhereToFocus data={state.data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} showMapLink={false} crossLink={<Link to={`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`}>Missing owners, links, labels and stale values are on Portfolio, Health →</Link>} />;
 }
