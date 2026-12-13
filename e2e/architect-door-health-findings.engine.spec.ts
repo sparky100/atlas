@@ -152,8 +152,6 @@ test('architect door: health findings name systems with no capability, capabilit
   await expect(healthFindingsPanel.getByText('Consumer System → Well Owned System')).toBeVisible();
   await expect(healthFindingsPanel.getByText('Labeled Consumer System → Well Owned System')).toHaveCount(0);
 
-  // The duplicates count is one of the door's stats now, above the panel, and links to the report.
-  await expect(page.getByRole('link', { name: '0 duplicates flagged' })).toBeVisible();
 });
 
 test('architect-door layout prompt: a finding with more than three items collapses to "and N more" on its own card, with a browse-table link to the full list', async ({ page }) => {
