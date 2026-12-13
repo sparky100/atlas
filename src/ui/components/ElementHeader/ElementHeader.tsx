@@ -300,7 +300,6 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
           </Text>
         )}
         {lifecycleTag && <LifecycleTag {...lifecycleTag} />}
-        {completeness}
         {/* The tag already says planned or retired; the chip would repeat it. */}
         {lifecycleStatus !== null && lifecycleTone !== undefined && lifecycleStatus !== lifecycleTag?.state && <Chip tone={lifecycleTone}>{lifecycleStatus}</Chip>}
         {/* Plain text, not a Chip: version is free text in whatever scheme
@@ -331,6 +330,7 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
             <Chip tone="info">Being changed: {beingChanged.summary} ↓</Chip>
           </a>
         )}
+        {completeness}
         {isExternal && <Chip tone="neutral">{externalOrganisation ? `external (${externalOrganisation})` : 'external'}</Chip>}
       </div>
       <div className={styles.metaRow}>
