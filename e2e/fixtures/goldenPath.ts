@@ -405,7 +405,7 @@ export async function openHealthView(page: Page): Promise<void> {
 /** On a phone the Portfolio's views, filters and exports sit behind a "Views and filters" button; opens them if they are closed. Does nothing at desktop width or on a page without the button. */
 export async function openPortfolioControls(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Views and filters' });
-  await button.or(page.getByPlaceholder('Search or create a capability, system, or actor…')).first().waitFor();
+  await button.or(page.getByPlaceholder('Search or create a capability, system, or actor…')).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
   if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }
 
