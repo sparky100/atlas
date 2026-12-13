@@ -76,13 +76,13 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports, ad
     return [...groups].map(([label, views]) => ({ label, views }));
   }, [data.rows]);
 
-  // Asking for the Module kind is asking to see modules, so the "Include containers (modules)" box does not also have to be ticked (it hid every module before).
-  const showContainers = includeContainers || filters.kind === 'module';
+  // Find narrows the list itself by name as you type (Simon, 2026-12-13); it never searches the rest of the model or jumps to a page.
+  const [findText, setFindText] = useState('');
+  // Asking for the Module kind, or typing a name, is asking to see modules too, so the "Include containers (modules)" box does not also have to be ticked (it hid every module before).
+  const showContainers = includeContainers || filters.kind === 'module' || findText.trim() !== '';
   const visibleRows = useMemo(() => visiblePortfolioRows(data.rows, showContainers, lifecycleStates), [data.rows, showContainers, lifecycleStates]);
   const lifecycleCounts = useMemo(() => portfolioLifecycleCounts(data.rows, showContainers), [data.rows, showContainers]);
   const notEntered = useMemo(() => countAnnualRunCosts(visibleRows.map((row) => row.cost)).notEntered, [visibleRows]);
-  // Find narrows the list itself by name as you type (Simon, 2026-12-13); it never searches the rest of the model or jumps to a page.
-  const [findText, setFindText] = useState('');
   const filteredRows = useMemo(() => {
     const byFilters = filterPortfolioRows(visibleRows, filters);
     const needle = findText.trim().toLowerCase();
