@@ -9,6 +9,9 @@ import { ModelNav } from '../components/ModelNav/ModelNav';
 import navStyles from '../components/ModelNav/ModelNav.module.css';
 import { PageIntro } from '../components/PageIntro/PageIntro';
 import { Text } from '../components/Text/Text';
+import { NeedsYouStrip } from '../work/NeedsYouStrip';
+import { useAuth } from '../auth/useAuth';
+import { useMembership } from '../orgs/useMembership';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
 import { useBranchLabel } from '../branches/useBranchLabel';
 import { useSelectedRef } from '../branches/useSelectedRef';
@@ -43,6 +46,8 @@ export function WorkPage() {
   const model = models.find((m) => m.slug === modelSlug);
   const waiting = useReviewQueueCount(model?.id ?? null);
   const lists = useWorkLists(model?.id ?? null);
+  const { userId } = useAuth();
+  const { role } = useMembership(organisation?.id ?? null, userId);
 
   if (orgLoading || modelsLoading || !model) {
     return (
@@ -80,6 +85,7 @@ export function WorkPage() {
             </Text>
           </div>
           <PageIntro>What needs doing, and what is being done.</PageIntro>
+          <NeedsYouStrip modelId={model.id} orgId={organisation?.id ?? null} userId={userId} role={role} modelHref={base} />
           <section aria-label="Start something" className={workStyles.start}>
             <Text as="h2" size="lg">
               Start something

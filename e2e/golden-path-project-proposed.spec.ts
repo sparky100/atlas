@@ -24,6 +24,9 @@ test('a project can be proposed and then accepted by an owner', async ({ page })
   await expect(page.getByText('Proposed', { exact: true }).first()).toBeVisible();
 
   // The proposal is not invisible: Projects says it is waiting (this person is the only owner, so can accept their own).
+  // The same strip tops Work overview, the phone bar's Work item.
+  await clickNavItem(page, 'Work overview');
+  await expect(page.getByTestId('needs-you')).toContainText('1 project is waiting for you to accept it');
   await clickNavItem(page, 'Projects');
   await expect(page.getByTestId('needs-you')).toContainText('1 project is waiting for you to accept it');
   await page.getByTestId('needs-you').getByRole('link').first().click();
