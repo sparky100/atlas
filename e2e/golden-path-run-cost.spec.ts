@@ -23,7 +23,7 @@ const HELP_TEXT = "Annual cost that stops if this is retired. Not a share of the
 async function openElementFromHome(page: Page, name: string): Promise<void> {
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill(name);
-  await page.getByRole('link', { name, exact: true }).first().click();
+  await page.getByRole('link', { name: new RegExp(`${name}.*relationship`) }).first().click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
