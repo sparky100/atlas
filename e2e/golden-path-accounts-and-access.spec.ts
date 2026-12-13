@@ -74,6 +74,8 @@ test('accounts and access: invite, accept, assign a role, then share a model rea
   await page.getByRole('link', { name: 'Atlas', exact: true }).click();
   await page.getByRole('link', { name: orgName }).click();
   await page.getByRole('link', { name: modelName }).click();
+  // The model opens on the start page (Capability map); Model actions live on Home until step 4b.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: 'Model actions' }).click();
   await page.getByRole('link', { name: 'Model settings' }).click();
   await expandAllSettingsSections(page);
