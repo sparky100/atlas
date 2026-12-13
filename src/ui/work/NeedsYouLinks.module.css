@@ -1,0 +1,29 @@
+/* One row of links: what is waiting on you. Wraps on a phone, never truncates, and every link is a 44px target. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.strip {
+  border: var(--border-width) solid var(--border);
+  border-left: 4px solid var(--status-warn);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  padding: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.strip .line {
+  margin: 0;
+}

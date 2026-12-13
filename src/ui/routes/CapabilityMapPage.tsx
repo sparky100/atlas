@@ -15,6 +15,8 @@ import { MakeStartPageButton } from '../profile/MakeStartPageButton';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
 import { ViewingBranchBanner } from '../branches/ViewingBranchBanner/ViewingBranchBanner';
 import { CapabilityProblemsView } from '../capabilityMap/CapabilityProblemsView';
+import { CapabilityProblemsProvider } from '../capabilityMap/CapabilityProblemsProvider';
+import { LensSummaryLine } from '../capabilityMap/LensSummaryLine';
 import { hintedModelId, useMainBranch } from '../branches/useMainBranch';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { isViewingMode } from '../branches/viewingMode';
@@ -434,9 +436,12 @@ export function CapabilityMapPage() {
         )}
         {state.status === 'ready' && (() => {
           const reorderCapability = canEdit && mainBranch ? { modelId: model.id, orgId: organisation?.id ?? '', userId, branch: mainBranch, expectedHeadCommitId: state.data.commitId, onReordered: reloadAll } : undefined;
-          return (
+          const mapBlock = (
             <div className={hasContent ? styles.mapRow : undefined}>
               <div className={styles.mapColumn}>
+              {hasContent && canShowProblems && (
+                <LensSummaryLine modelId={model.id} orgId={organisation?.id ?? ''} userId={userId} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} onShowProblems={() => { setLayout('problems'); }} />
+              )}
               {hasContent && (
                 <div className={styles.layoutToggle} role="group" aria-label="Map layout">
                   <Button variant={!wholeMap && !problemsView ? 'secondary' : 'ghost'} aria-pressed={!wholeMap && !problemsView} onClick={() => { setLayout('list'); }}>
@@ -453,7 +458,7 @@ export function CapabilityMapPage() {
                 </div>
               )}
               {problemsView && hasContent ? (
-                <CapabilityProblemsView modelId={model.id} orgId={organisation?.id ?? ''} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} mainCommitIdHint={mainBranch?.head_commit_id ?? null} />
+                <CapabilityProblemsView modelId={model.id} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} mainCommitIdHint={mainBranch?.head_commit_id ?? null} />
               ) : wholeMap && hasContent ? (
                 <CapabilityWholeMapView
                   tree={state.data.tree}
@@ -525,6 +530,14 @@ export function CapabilityMapPage() {
                 </Inspector>
               )}
             </div>
+          );
+          // The weak-capability read is shared by the summary line and the Problems view, and is only made on the live model.
+          return hasContent && canShowProblems ? (
+            <CapabilityProblemsProvider modelId={model.id} orgId={organisation?.id ?? ''} mainCommitIdHint={mainBranch?.head_commit_id ?? null}>
+              {mapBlock}
+            </CapabilityProblemsProvider>
+          ) : (
+            mapBlock
           );
         })()}
         {commentsPanelCapabilityId && (

@@ -71,6 +71,24 @@ test('capability map: Problems view lists weak capabilities with a Start a proje
     // The map is the default; Problems is one click away, next to List and Whole map.
     const layout = page.getByRole('group', { name: 'Map layout' });
     await expect(layout.getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+
+    // The glance above the map: problems, what needs you, health findings. It wraps and never cuts a part off.
+    const glance = page.getByTestId('lens-summary');
+    await expect(glance.getByRole('button', { name: '2 problems' })).toBeVisible();
+    await expect(glance.getByRole('link', { name: /^0 need you$/ })).toBeVisible();
+    await expect(glance.getByRole('link', { name: /health findings?$/ })).toBeVisible();
+    for (const part of await glance.locator('a, button').all()) {
+      const box = await part.boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    const glanceClipped = await glance.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(glanceClipped).toBeLessThanOrEqual(0);
+    // Pressing the problems part opens the Problems view.
+    await glance.getByRole('button', { name: '2 problems' }).click();
+    await expect(page).toHaveURL(/layout=problems/);
+    await layout.getByRole('button', { name: 'List' }).click();
+    await expect(page).not.toHaveURL(/layout=problems/);
+
     await layout.getByRole('button', { name: 'Problems' }).click();
     await expect(layout.getByRole('button', { name: 'Problems' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/layout=problems/);
@@ -92,6 +110,11 @@ test('capability map: Problems view lists weak capabilities with a Start a proje
     await expect(page).not.toHaveURL(/layout=problems/);
     await expect(page.getByRole('heading', { name: 'Where to focus' })).toHaveCount(0);
   }
+
+  // Nothing waits on the person here, so the Projects page shows no "Needs you" strip.
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/projects`);
+  await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
+  await expect(page.getByTestId('needs-you')).toHaveCount(0);
 
   // Problems reads the live model only: a past date hides the choice.
   await page.setViewportSize({ width: 1280, height: 900 });
