@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 import { expandAllSettingsSections } from './fixtures/settings';
 
 test('enable Draft with AI and send a change brief to capture review', async ({ page }) => {
@@ -20,6 +20,7 @@ test('enable Draft with AI and send a change brief to capture review', async ({ 
   await clickNavItem(page, 'Changes');
   await expect(page.getByRole('heading', { name: 'Changes', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Describe your own' })).toHaveCount(0);
+  await openStartForm(page);
   await expect(page.getByText('Draft with AI is off for this organisation.')).toBeVisible();
 
   await clickNavItem(page, 'Ask Atlas');
@@ -40,6 +41,7 @@ test('enable Draft with AI and send a change brief to capture review', async ({ 
     await route.fulfill({ json: { status: 'noop', jobStatus: 'pending' } });
   });
   await expect(page.getByText('Draft with AI is off for this organisation.')).toHaveCount(0);
+  await openStartForm(page);
   await expect(page.getByRole('button', { name: 'Add an integration' })).toBeVisible();
   await page.getByRole('button', { name: 'Describe your own' }).click();
   await page.getByLabel('Change title').fill('Replace the CRM');

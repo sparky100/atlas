@@ -5,7 +5,7 @@
  * Click-only from the nav.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 test('Get started: Add application checks names first, and Import inventory opens Import', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'getstartedbuttons');
@@ -17,6 +17,7 @@ test('Get started: Add application checks names first, and Import inventory open
   await expect(page.getByText(/Atlas checks the applications and modules you already have/)).toBeVisible();
 
   // Typing a name offers to create it (nothing with that name exists yet).
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeFocused();
   await searchBox.fill('Northgate');

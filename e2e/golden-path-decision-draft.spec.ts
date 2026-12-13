@@ -22,6 +22,7 @@ test('a decision you started typing is offered back after a refresh, and is gone
   await clickNavItem(page, 'Decisions');
 
   const title = `Same-day connection quotes ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days. We want them the same day.');
@@ -42,6 +43,7 @@ test('a decision you started typing is offered back after a refresh, and is gone
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page);
   await expect(page.getByPlaceholder(TITLE_PLACEHOLDER)).toBeVisible();
   await expect(page.getByTestId('decision-draft-restore')).toHaveCount(0);
 });
@@ -51,6 +53,7 @@ test('a draft can be discarded, and a frozen pack reads as a document with the o
   await signUpCreateOrgAndModel(page, 'decisionpackdoc');
   await clickNavItem(page, 'Decisions');
 
+  await openStartForm(page);
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill('Half-written idea');
   await page.reload();
   await page.getByTestId('decision-draft-restore').getByRole('button', { name: 'Discard it' }).click();

@@ -5,7 +5,7 @@
  * says so as a visible gap.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 test('a capability shows its supporting systems as a picture, and says when it has none', async ({ page }) => {
   test.slow();
@@ -48,6 +48,7 @@ test('a capability shows its supporting systems as a picture, and says when it h
 
   // A capability nothing supports says so as a visible gap, with the next step.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Handle a fault');
   await homeSearchResult(page, 'Handle a fault').click();
   await expect(page.getByRole('heading', { name: 'Handle a fault' })).toBeVisible();

@@ -13,6 +13,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await addCapability(page, 'Connection Quotations');
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByText('Nothing is saved until you press Start project. Cancel discards it.')).toBeVisible();
   // Every field has a visible name, in the decision form's order.
@@ -28,6 +29,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote.');
   await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by March 2027.');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Same-day connection quotes');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Connection');
@@ -41,6 +43,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
 
   // Cancel discards everything.
   await page.getByRole('button', { name: 'Cancel' }).click();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('');
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations from what it covers' })).toHaveCount(0);
@@ -48,6 +51,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote.');
   await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by March 2027.');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Same-day connection quotes');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Connection');

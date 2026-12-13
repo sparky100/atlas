@@ -5,7 +5,7 @@
  * URL construction.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult, openAddApplication } from './fixtures/goldenPath';
 
 test('merge two near-duplicate systems, undo, then find a merged duplicate old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-merge');
@@ -31,6 +31,7 @@ test('merge two near-duplicate systems, undo, then find a merged duplicate old n
 
   // The loser is back under its own real name, reachable by search again.
   await goToModelHome(page);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Customer Billing Systm');
   await homeSearchResult(page, 'Customer Billing Systm').click();

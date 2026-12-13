@@ -6,7 +6,7 @@
  * says why; naming a capability through the scope picker unblocks it.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('a project must name a capability before it can be started', async ({ page }) => {
   test.slow();
@@ -17,9 +17,11 @@ test('a project must name a capability before it can be started', async ({ page 
 
   await clickNavItem(page, 'Projects');
   await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
 
   // Fill the basics but name no capability yet.
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Repairs improvement');
   await page.getByLabel('Architect').selectOption({ index: 1 });
 

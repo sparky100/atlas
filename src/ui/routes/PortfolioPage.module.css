@@ -17,3 +17,16 @@
   gap: var(--space-2);
   margin-bottom: var(--space-4);
 }
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.healthAdd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}

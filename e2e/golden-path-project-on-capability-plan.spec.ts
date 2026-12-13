@@ -5,7 +5,7 @@
  * plan rather than hidden. Click-only from Home at 1280 and 390.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 function isoDateDaysFromNow(days: number): string {
   const d = new Date();
@@ -15,7 +15,9 @@ function isoDateDaysFromNow(days: number): string {
 
 async function startProject(page: Page, title: string, capability: string, dates: { start?: string; target?: string }): Promise<void> {
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('Project title').fill(title);
   await page.getByLabel('Architect').selectOption({ index: 1 });
   if (dates.start) await page.getByLabel('Start date').fill(dates.start);

@@ -28,7 +28,9 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
 
   // 1. Start a project from the finding: the form opens already filled in.
   await page.getByRole('link', { name: 'Start a project →' }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue(PROJECT_TITLE);
   await expect(page.getByRole('button', { name: 'Remove Housing Repairs' })).toBeVisible();
   await page.getByLabel('Architect').selectOption({ index: 1 });
@@ -54,7 +56,6 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(nextStep.getByPlaceholder(/Search capabilities or systems in scope/)).toHaveCount(0);
   await expect(nextStep.getByText('Which capabilities does this concern?')).toHaveCount(0);
   // Item 3: the outcome the business wants goes with the need.
-  await openStartForm(page);
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
   // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
   await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until you start the decision');

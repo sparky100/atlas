@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { acceptInviteViaSignUp, addCapability, clickNavItem, inviteMemberFromHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addCapability, clickNavItem, inviteMemberFromHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
@@ -21,6 +21,7 @@ test('a contributor proposes a project, sees who decides, and the owner accepts 
 
   // The owner may start a project outright or propose it.
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByLabel('Start as a proposal')).toBeVisible();
 
@@ -35,6 +36,7 @@ test('a contributor proposes a project, sees who decides, and the owner accepts 
 
   // The contributor can only propose: no choice, and the form says who decides.
   await clickNavItem(sam, 'Projects');
+  await openStartForm(sam);
   await expect(sam.getByRole('heading', { name: 'Propose a project' })).toBeVisible();
   await expect(sam.getByLabel('Start as a proposal')).toHaveCount(0);
   await expect(sam.getByTestId('project-proposal-note')).toContainText('an owner or architect decides');

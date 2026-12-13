@@ -15,6 +15,7 @@ test('start a project from the problem: the matching capability is suggested, th
   await goToModelHome(page);
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   // The problem comes first, in the person's own words.
   await openStartForm(page);
@@ -26,7 +27,9 @@ test('start a project from the problem: the matching capability is suggested, th
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
 
   // The title is the person's own words; nothing is filled in for them.
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Same-day connection quotes');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start project' }).click();
@@ -70,12 +73,13 @@ test('start a decision from the problem; the project form does not suggest a dec
 
   // The decision form takes the same problem, with the capability added from the suggestions.
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page, 'Start a decision');
   await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
-  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(problem);
   await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
 
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('How do we quote connections the same day?');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'How do we quote connections the same day?', level: 1 })).toBeVisible();

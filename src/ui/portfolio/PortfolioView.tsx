@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { UUID } from '../../contracts/delta';
 import { Button } from '../components/Button/Button';
 import { Text } from '../components/Text/Text';
@@ -33,6 +33,8 @@ export interface PortfolioViewProps {
   exportStamp?: Omit<ExportStamp, 'viewLabel'> | undefined;
   /** F14: who is looking, so the saved-reports strip can offer Save. Omitted = no strip. */
   savedReports?: { modelId: UUID; orgId: UUID; userId: UUID | null; role: MemberRole | null } | undefined;
+  /** The "+ Add application" button (and the panel it opens), shown at the end of the top row; omitted for someone who cannot add. */
+  addSlot?: ReactNode;
 }
 
 /** Same breakpoint every other table/canvas → mobile-card swap in this app uses (`ElementBrowseTable.tsx`, `ValueStreamsPage.tsx`). */
@@ -50,7 +52,7 @@ const MOBILE_BREAKPOINT_PX = 768;
  * loaded rows, the same shape `useElementBrowse.ts`'s own table owns its
  * sort/filter state.
  */
-export function PortfolioView({ data, elementHref, exportStamp, savedReports }: PortfolioViewProps) {
+export function PortfolioView({ data, elementHref, exportStamp, savedReports, addSlot }: PortfolioViewProps) {
   const [includeContainers, setIncludeContainers] = useState(false);
   const [lifecycleStates, setLifecycleStates] = useState<readonly PortfolioLifecycleState[]>(DEFAULT_PORTFOLIO_LIFECYCLE_STATES);
   const [sortKey, setSortKey] = useState<PortfolioSortKey>(DEFAULT_PORTFOLIO_SORT_KEY);
@@ -79,7 +81,13 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
   const visibleRows = useMemo(() => visiblePortfolioRows(data.rows, showContainers, lifecycleStates), [data.rows, showContainers, lifecycleStates]);
   const lifecycleCounts = useMemo(() => portfolioLifecycleCounts(data.rows, showContainers), [data.rows, showContainers]);
   const notEntered = useMemo(() => countAnnualRunCosts(visibleRows.map((row) => row.cost)).notEntered, [visibleRows]);
-  const filteredRows = useMemo(() => filterPortfolioRows(visibleRows, filters), [visibleRows, filters]);
+  // Find narrows the list itself by name as you type (Simon, 2026-12-13); it never searches the rest of the model or jumps to a page.
+  const [findText, setFindText] = useState('');
+  const filteredRows = useMemo(() => {
+    const byFilters = filterPortfolioRows(visibleRows, filters);
+    const needle = findText.trim().toLowerCase();
+    return needle === '' ? byFilters : byFilters.filter((row) => row.name.toLowerCase().includes(needle));
+  }, [visibleRows, filters, findText]);
   const rows = useMemo(() => sortPortfolioRows(fitPick ? filteredRows.filter((row) => (row.fit ?? 'unrated') === fitPick) : filteredRows, sortKey, sortDirection), [filteredRows, fitPick, sortKey, sortDirection]);
 
   const quadrantItems = useMemo<QuadrantItem[]>(
@@ -96,6 +104,7 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
     setSortKey(DEFAULT_PORTFOLIO_REPORT_STATE.sortKey);
     setSortDirection(DEFAULT_PORTFOLIO_REPORT_STATE.sortDirection);
     setFitPick(null);
+    setFindText('');
     setView('table');
     setActive(null);
   }
@@ -211,33 +220,31 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
 
   return (
     <div>
-      {narrow ? (
-        <>
-          <div className={styles.phoneBar}>
-            <Button variant="secondary" aria-expanded={controlsOpen} aria-controls="portfolio-phone-controls" onClick={() => { setControlsOpen((o) => !o); }}>
-              Views and filters
-            </Button>
-            <Text as="span" size="sm" tone="muted">
-              {view !== 'table' ? filteredRows.length : rows.length} of {visibleRows.length} {visibleRows.length === 1 ? 'application' : 'applications'}
-            </Text>
-          </div>
-          {controlsOpen && (
-            <div id="portfolio-phone-controls" className={styles.phonePanel}>
-              {savedBar}
-              {toolbar}
-              {exportBar}
-            </div>
-          )}
-          {viewStrip}
-        </>
-      ) : (
-        <>
+      <div className={styles.topRow}>
+        <input
+          type="search"
+          className={styles.find}
+          aria-label="Find an application"
+          placeholder="Find an application…"
+          value={findText}
+          onChange={(e) => { setFindText(e.target.value); }}
+        />
+        <Button variant="secondary" aria-expanded={controlsOpen} aria-controls="portfolio-controls" onClick={() => { setControlsOpen((o) => !o); }}>
+          Views and filters
+        </Button>
+        {addSlot}
+      </div>
+      <Text as="p" size="sm" tone="muted" className={styles.count}>
+        {view !== 'table' ? filteredRows.length : rows.length} of {visibleRows.length} {visibleRows.length === 1 ? 'application' : 'applications'}
+      </Text>
+      {controlsOpen && (
+        <div id="portfolio-controls" className={styles.phonePanel}>
           {savedBar}
-          {viewStrip}
           {toolbar}
           {exportBar}
-        </>
+        </div>
       )}
+      {viewStrip}
       {notEntered > 0 && (
         <Text as="p" size="sm" tone="muted" className={styles.notEnteredBanner}>
           {notEntered} {notEntered === 1 ? 'row has' : 'rows have'} no run cost entered — excluded from every cost-based signal below, not treated as low.

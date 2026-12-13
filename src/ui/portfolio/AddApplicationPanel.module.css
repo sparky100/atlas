@@ -1,0 +1,4 @@
+/* The open box takes the whole row of the Portfolio's top bar, under the buttons. */
+.fullRow {
+  flex-basis: 100%;
+}

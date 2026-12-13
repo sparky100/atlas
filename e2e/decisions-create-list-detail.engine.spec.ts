@@ -51,6 +51,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
   await expect(page.getByRole('heading', { name: 'Decisions', level: 1 })).toBeVisible();
 
   const decisionTitle = `What replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Ledger Service is past its support end date and needs a replacement.');

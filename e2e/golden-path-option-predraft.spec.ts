@@ -7,7 +7,7 @@
  */
 import { addOwnOption } from './fixtures/addOption';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openHealthView, openAddApplication } from './fixtures/goldenPath';
 
 async function startDecisionOnQuoteTool(page: Page, handle: string) {
   await signUpCreateOrgAndModel(page, handle);
@@ -115,6 +115,7 @@ test('a Buy option offers to retire only the system the decision names, not the 
   await addSystemFromHome(page, { name: 'Billing Tool', description: 'Bills new customers.', capabilityName: 'Connect a new customer' });
   // Start the decision from Quote Tool itself, so it names that system.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Quote Tool');
   await homeSearchResult(page, 'Quote Tool').click();
   await expect(page.getByRole('heading', { name: 'Quote Tool' }).first()).toBeVisible();

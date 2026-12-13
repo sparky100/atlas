@@ -11,7 +11,7 @@
  * other `golden-path-*.spec.ts` in this session carries the same caveat).
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, addUsesRelationship, goToModelHome, renameElement, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, addUsesRelationship, goToModelHome, renameElement, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 test('convert a system into a module of an existing platform, carrying its relationships and old name across', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-converttomodule');
@@ -57,6 +57,7 @@ test('convert a system into a module of an existing platform, carrying its relat
   // Module" convention, applied to search results too) — the module's own
   // element page heading still shows its bare name, unaffected.
   await goToModelHome(page);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Freight Tracker');
   await page.getByRole('link', { name: /SAP · FT\b/ }).first().click();

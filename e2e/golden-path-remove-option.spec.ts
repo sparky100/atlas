@@ -26,6 +26,7 @@ test('remove an option: it leaves the comparison, is listed with who and why, an
   await addCapability(page, 'Reporting');
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Replace BW');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Reporting');

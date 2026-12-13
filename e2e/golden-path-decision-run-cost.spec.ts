@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { compactDecision, changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 async function setRunCost(page: Page, band: string): Promise<void> {
   await page.getByRole('button', { name: '✎ Edit' }).click();
@@ -31,6 +31,7 @@ test('replacing a costed system with a costed alternative on an option shows the
   await goToModelHome(page);
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');
@@ -56,6 +57,7 @@ test('replacing a costed system with a costed alternative on an option shows the
   await addSystemFromHome(page, { name: 'Hana equivalent', description: 'The named replacement, added on this option.' });
   await setRunCost(page, '50k_250k');
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('PM');
   await homeSearchResult(page, 'PM').click();
   await expect(page.getByRole('heading', { name: 'PM' })).toBeVisible();

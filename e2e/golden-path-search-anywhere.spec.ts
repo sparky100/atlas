@@ -38,6 +38,7 @@ test('search anywhere: find a system, a change and a decision from any page, by 
 
   // A decision.
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('What replaces the meter hub?');
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The meter hub is out of support next year.');

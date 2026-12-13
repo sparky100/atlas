@@ -1,3 +1,4 @@
+import { openStartForm } from './fixtures/goldenPath';
 /**
  * Prompt pack F3 PR6: "Start a decision" from a health finding
  * (`ArchitectHome.tsx`'s Assurance panel - F3's own named "SAP PM" golden
@@ -116,6 +117,7 @@ test('start a project from the director door\'s own weak-capability tile, then s
 
   await page.getByRole('link', { name: /^Start a project/ }).first().click();
   await expect(page).toHaveURL(/\/projects\?/);
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('Replace Legacy Case System');
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/Adult Social Care/);
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/end of life/);

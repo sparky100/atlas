@@ -13,7 +13,7 @@
  * literally reading "Request changes" in the current UI.
  */
 import { expect, test } from '@playwright/test';
-import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent, openProblemsView, openStartForm } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent, openProblemsView, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 test('propose a change from an element page, leave and re-enter it, submit; reviewer requests changes, proposer resubmits, reviewer approves and merges; director sees the result', async ({ page, browser }) => {
   // The longest golden path here — two real browser sessions and every
@@ -68,6 +68,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   await goToModelHome(proposerPage);
 
   // 1. Proposer, at main: "Propose a change" instead of "✎ Edit".
+  await openAddApplication(proposerPage);
   await proposerPage.getByPlaceholder('Search or create a capability, system, or actor…').fill('Ledger Service');
   await homeSearchResult(proposerPage, 'Ledger Service').click();
   await expect(proposerPage.getByRole('heading', { name: 'Ledger Service' })).toBeVisible();
@@ -86,7 +87,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   await proposerPage.getByLabel('Why').selectOption('propose');
 
   const changeName = 'retire-ledger-vendor';
-  await openStartForm(page);
+  await openStartForm(proposerPage);
   await proposerPage.getByLabel("What's this change?").fill(changeName);
   await proposerPage.getByRole('button', { name: 'Create & continue' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toBeVisible();
@@ -248,6 +249,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
 
   // The merged edit itself, confirmed on main via Home's own search door.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Ledger Service');
   await homeSearchResult(page, 'Ledger Service').click();
   await expect(page.getByRole('heading', { name: 'Ledger Service' })).toBeVisible();

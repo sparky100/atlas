@@ -12,7 +12,7 @@
  * later, optional migration, not part of A1b).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openHealthView, openStartForm } from './fixtures/goldenPath';
 
 const SUMMARY = /not tied to a capability/;
 
@@ -31,7 +31,9 @@ test('project not tied to a capability: finding appears, one-click add from the 
 
   // 1. Start a project naming both the capability (A1a) and the system.
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Pay platform refresh');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Employee Pay');

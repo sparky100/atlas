@@ -25,6 +25,7 @@ test('a decision page shows what the model already holds about what it concerns'
   // A project that names the capability, then a decision inside it.
   await goToModelHome(page);
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Faster quotes');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Connection Quotations');

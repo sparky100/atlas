@@ -18,6 +18,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
 
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the ledger system? ${Date.now().toString()}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The current ledger system is past its support end date.');

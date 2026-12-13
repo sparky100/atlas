@@ -7,7 +7,7 @@
  * first, no URL construction.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openAddApplication } from './fixtures/goldenPath';
 
 test('flag two near-duplicate systems, check from the report, merge, find the old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-duplicates');
@@ -49,6 +49,7 @@ test('flag two near-duplicate systems, check from the report, merge, find the ol
   // "Old name found by search": the loser's own former name is now a real
   // alias of the survivor.
   await goToModelHome(page);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Power On');
   await homeSearchResult(page, 'PowerON').click();

@@ -5,7 +5,7 @@
  * system retired straight on main under "No project".
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 function isoDateDaysFromNow(days: number): string {
   const d = new Date();
@@ -31,6 +31,7 @@ test('roadmap grouped by project: the project\'s change lands under the project,
   // The project, then a record change started inside it.
   await goToModelHome(page);
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('CRM replacement');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   // Plan A1: a project must name a capability it serves.
@@ -55,6 +56,7 @@ test('roadmap grouped by project: the project\'s change lands under the project,
 
   // Inside the change: retire Legacy CRM, replaced by New CRM Platform.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Legacy CRM');
   // Inside the search results: My work's Recent activity can also link
   // "Legacy CRM" once it has loaded, which made an unscoped click

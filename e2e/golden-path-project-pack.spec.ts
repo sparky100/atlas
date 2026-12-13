@@ -36,6 +36,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
 
   // A project from the finding, its scope already filled in.
   await page.getByRole('link', { name: 'Start a project →' }).click();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue(PROJECT_TITLE);
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start project' }).click();

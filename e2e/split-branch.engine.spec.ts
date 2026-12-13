@@ -10,7 +10,7 @@
  *
  * Same "needs a real Supabase" limitation as e2e/change-branch-merge.spec.ts.
  */
-import { openStartForm } from './fixtures/goldenPath';
+import { openStartForm, openAddApplication } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope } from '../src/contracts/delta';
@@ -83,6 +83,7 @@ test('review queue split: accept one of two independent systems, preview, split,
 
   // 4. Accepted System is on main; Remainder System is not.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Accepted System');
   await expect(page.getByRole('link', { name: /Accepted System/ }).first()).toBeVisible();

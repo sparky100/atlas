@@ -47,6 +47,7 @@ test('a decision concerning a system directly, with an option that removes it fr
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Should we remove PM from the model? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM was never real — a data-entry mistake, not a system to retire.');

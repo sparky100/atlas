@@ -18,7 +18,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { clickNavItem, openPortfolioMenu } from './fixtures/goldenPath';
+import { clickNavItem, openPortfolioMenu, openAddApplication } from './fixtures/goldenPath';
 
 test('sign-up through org and model creation to ModelHome\'s front doors', async ({ page }) => {
   const email = `orghome-${randomUUID()}@example.test`;
@@ -71,6 +71,7 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   // Portfolio is where applications are added: the search box and the browse-elements link are there.
   await clickNavItem(page, 'Portfolio');
   await expect(page.getByRole('heading', { name: 'Portfolio', exact: true })).toBeVisible();
+  await openAddApplication(page);
   await expect(page.getByPlaceholder('Search or create a capability, system, or actor…')).toBeVisible();
 
   await openPortfolioMenu(page);

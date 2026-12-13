@@ -17,6 +17,7 @@ test('a sole owner can sign the pack they froze, named and dated; only the lates
 
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Sign off the new ledger? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('We need a recorded sign-off before going ahead.');

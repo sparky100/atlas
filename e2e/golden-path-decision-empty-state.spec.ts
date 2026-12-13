@@ -18,6 +18,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
 
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which vendor for the new ledger? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Two vendors are shortlisted; neither has been explored yet.');

@@ -20,6 +20,8 @@ test('capability map: colour by run cost', async ({ page }) => {
 
   // The Colour by control sits in the filters panel (a sheet on a phone, so open it if it is closed).
   const colourBy = page.getByLabel('Colour by');
+  // On a wide screen the control is already showing once the map has loaded; wait for it before reaching for the Filters button, which would close it.
+  await colourBy.waitFor({ state: 'visible', timeout: 10_000 }).catch(() => undefined);
   if (!(await colourBy.isVisible())) await page.getByRole('button', { name: /Filters/ }).first().click();
   await colourBy.selectOption({ label: 'Run cost' });
   await expect(page.getByText('no run cost recorded').first()).toBeVisible();

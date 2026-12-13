@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm } from './fixtures/goldenPath';
+import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 test('an option that removes an IT/OT boundary crossing shows only the scoped-crossings row and the summary line, and "Also affected" lists the unrelated system it also retired', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisioncrossing');
@@ -42,6 +42,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await addSystemFromHome(page, { name: 'System C', description: 'An unrelated legacy system.' });
 
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System A');
   await homeSearchResult(page, 'System A').click();
   await expect(page.getByRole('heading', { name: 'System A' })).toBeVisible();
@@ -53,6 +54,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await goToModelHome(page);
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Should we drop the A-to-B link? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The A-to-B integration may no longer be needed.');
@@ -81,6 +83,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   // itself), then retire System C with no replacement (the undeclared
   // touch "Also affected" exists to surface).
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System A');
   await homeSearchResult(page, 'System A').click();
   await expect(page.getByRole('heading', { name: 'System A' })).toBeVisible();
@@ -101,6 +104,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await expect(page.getByRole('link', { name: 'System B' })).toHaveCount(0);
 
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System C');
   await page.getByRole('link', { name: /System C.*relationship/ }).first().click();
   await expect(page.getByRole('heading', { name: 'System C' })).toBeVisible();

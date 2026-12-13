@@ -2,6 +2,7 @@ import { Loading } from '../components/Loading/Loading';
 import { ModelEmptyState } from '../components/EmptyState/ModelEmptyState';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '../components/Button/Button';
+import { LinkButton } from '../components/Button/LinkButton';
 import { AddApplicationPanel } from '../portfolio/AddApplicationPanel';
 import { MakeStartPageButton } from '../profile/MakeStartPageButton';
 import { PortfolioHealthView } from '../portfolio/PortfolioHealthView';
@@ -85,6 +86,7 @@ export function PortfolioPage() {
     );
   }
 
+  const addSlot = viewing ? null : <AddApplicationPanel modelId={model.id} organisation={organisation} userId={userId} role={role} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />;
   const refParam = refQueryParam(ref, viewing);
   const elementHref = (elementId: string) => `/o/${orgSlug ?? ''}/m/${model.slug}/e/${elementId}?${refParam}`;
 
@@ -100,14 +102,21 @@ export function PortfolioPage() {
             <Text as="h1" size="2xl">
               Portfolio
             </Text>
-            {narrow ? null : <MakeStartPageButton page="portfolio" />}
-            {narrow && (
+            <div className={styles.headerActions}>
+              {/* Built in for everyone, whatever the role: no setup, no cost. */}
+              {!narrow && (
+                <LinkButton to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} variant="secondary" data-testid="portfolio-dashboard-link">
+                  Portfolio dashboard
+                </LinkButton>
+              )}
               <PhoneMoreMenu>
-                <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
-                  <Text as="span" size="sm">
-                    Application portfolio dashboard →
-                  </Text>
-                </Link>
+                {narrow && (
+                  <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+                    <Text as="span" size="sm">
+                      Application portfolio dashboard →
+                    </Text>
+                  </Link>
+                )}
                 <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/elements`}>
                   <Text as="span" size="sm">
                     Browse all elements →
@@ -115,26 +124,8 @@ export function PortfolioPage() {
                 </Link>
                 <MakeStartPageButton page="portfolio" />
               </PhoneMoreMenu>
-            )}
+            </div>
           </div>
-          {!viewing && (
-            <AddApplicationPanel modelId={model.id} organisation={organisation} userId={userId} role={role} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
-          )}
-          {!narrow && (
-            <>
-          {/* Built in for everyone, whatever the role: no setup, no cost. */}
-              <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
-                <Text as="span" size="sm">
-                  Application portfolio dashboard →
-                </Text>
-              </Link>
-              <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/elements`}>
-                <Text as="span" size="sm">
-                  Browse all elements →
-                </Text>
-              </Link>
-            </>
-          )}
           {!narrow && <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>}
           {canShowHealth && (
             <div className={styles.viewToggle} role="group" aria-label="Portfolio view">
@@ -146,12 +137,13 @@ export function PortfolioPage() {
               </Button>
             </div>
           )}
+          {healthView && addSlot !== null && <div className={styles.healthAdd}>{addSlot}</div>}
           {healthView && <PortfolioHealthView modelId={model.id} userId={userId} role={role} organisation={organisation} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />}
 
           {!healthView && state.status === 'loading' && <Loading />}
           {!healthView && state.status === 'error' && <Text as="p">{state.message}</Text>}
           {!healthView && state.status === 'refNotFound' && <ModelEmptyState orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />}
-          {!healthView && state.status === 'ready' && <PortfolioView data={state.data} elementHref={elementHref} savedReports={organisation ? { modelId: model.id, orgId: organisation.id, userId, role } : undefined} exportStamp={{ modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() }} />}
+          {!healthView && state.status === 'ready' && <PortfolioView data={state.data} elementHref={elementHref} addSlot={addSlot} savedReports={organisation ? { modelId: model.id, orgId: organisation.id, userId, role } : undefined} exportStamp={{ modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() }} />}
         </main>
       </div>
     </div>
