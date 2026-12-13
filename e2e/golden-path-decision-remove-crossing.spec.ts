@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
 
 test('an option that removes an IT/OT boundary crossing shows only the scoped-crossings row and the summary line, and "Also affected" lists the unrelated system it also retired', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisioncrossing');
@@ -43,7 +43,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
 
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System A');
-  await page.getByRole('link', { name: 'System A', exact: true }).first().click();
+  await homeSearchResult(page, 'System A').click();
   await expect(page.getByRole('heading', { name: 'System A' })).toBeVisible();
   await addUsesRelationship(page, 'System B', 'sends readings to');
   await expect(page.getByRole('link', { name: /System B/ })).toBeVisible();
@@ -81,7 +81,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   // touch "Also affected" exists to surface).
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System A');
-  await page.getByRole('link', { name: 'System A', exact: true }).first().click();
+  await homeSearchResult(page, 'System A').click();
   await expect(page.getByRole('heading', { name: 'System A' })).toBeVisible();
   // Double-filtered on the verb phrase too, not just "System B" —
   // History's own "created — uses System B" entry also matches a bare
@@ -101,7 +101,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
 
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System C');
-  await page.getByRole('link', { name: 'System C', exact: true }).first().click();
+  await page.getByRole('link', { name: /System C.*relationship/ }).first().click();
   await expect(page.getByRole('heading', { name: 'System C' })).toBeVisible();
   await retireElement(page, '2026-01-01');
   await expect(page.getByText('retiring', { exact: true }).first()).toBeVisible();

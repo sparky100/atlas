@@ -42,7 +42,7 @@ test('start a decision from one row of the critical-support-end finding\'s own f
 
   // 1. The architect door's own card: two items, so its one action is the
   // browse-table link, not a direct "Start a decision".
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(page.getByText('2 critical systems past or near vendor support end')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Start a decision →' })).toHaveCount(0);

@@ -99,8 +99,7 @@ test('capability rollup: the same "1 system, 1/7 supported" rollup appears on th
   // 1) Home's Overview no longer shows a tile for a domain that has a
   // system (it lists only problems), so the rollup is checked on the
   // surfaces below, which do show every domain.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
   await expect(page.getByRole('link', { name: /Digital Services/ })).toHaveCount(0);
 
   // 2) Capability map (capability map density redesign: the domain row's

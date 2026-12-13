@@ -17,6 +17,7 @@ import { commitToBranch } from '../src/db/commits';
 import { createModel } from '../src/db/models';
 import { createOrganisation } from '../src/db/organisations';
 import { loadEnv } from '../src/db/env';
+import { openPortfolioControls } from './fixtures/goldenPath';
 
 async function signUp(page: Page, prefix: string) {
   const email = `${prefix}-${randomUUID()}@example.test`;
@@ -78,15 +79,15 @@ test('add a system: search finds nothing, the create sheet asks description and 
 
   // Step 1: the front door's search box, autofocused (decision 2 — the
   // org's own creator is its owner, so the architect door is the default).
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openPortfolioControls(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
-  await expect(searchBox).toBeFocused();
 
   // Step 2/3: "Northgate" has no exact match — the create option appears,
   // type select defaulting to system (decision 3).
   await searchBox.fill('Northgate');
-  const typeSelect = page.getByRole('combobox');
+  const typeSelect = page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'container', exact: true }) });
   await expect(typeSelect).toHaveValue('system');
   await page.getByRole('button', { name: 'Create system "Northgate"' }).click();
 
@@ -164,7 +165,8 @@ test('add a system on a change branch: a contributor at main gets the propose-a-
   const { error: memberError } = await owner.from('members').insert({ org_id: orgId, user_id: contributorId, role: 'contributor', invited_by: ownerId });
   if (memberError) throw new Error(`add-a-system branch fixture: could not add contributor: ${memberError.message}`);
 
-  await contributorPage.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await contributorPage.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openPortfolioControls(contributorPage);
   const searchBox = contributorPage.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill('Southgate');
@@ -211,7 +213,8 @@ test('add a system at 390px: the create sheet is pinned full-width at the viewpo
   const modelSlug = `add-system-mobile-model-${modelId.slice(0, 8)}`;
   await createModel(signedIn, { id: modelId, orgId, name: 'Add A System Mobile Test Model', slug: modelSlug, createdBy: userId });
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openPortfolioControls(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill('Eastgate');

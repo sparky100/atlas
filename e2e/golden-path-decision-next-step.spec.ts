@@ -5,9 +5,9 @@
  * by unit tests (decisionNextStep.test.ts); this spec covers the owner's path.
  */
 import { expect, test } from '@playwright/test';
-import { clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
-test('a decision tells the owner what to do next, and Home says it is open', async ({ page }) => {
+test('a decision tells the owner what to do next, and Projects says it is open', async ({ page }) => {
   test.slow();
   await signUpCreateOrgAndModel(page, 'decisionnext');
 
@@ -72,8 +72,8 @@ test('a decision tells the owner what to do next, and Home says it is open', asy
   });
   expect(inReadingOrder).toBe(true);
 
-  await goToModelHome(page);
-  await expect(page.getByTestId('decisions-waiting-for-you')).toContainText('1 decision is open and needs a choice');
+  await clickNavItem(page, 'Projects');
+  await expect(page.getByTestId('needs-you')).toContainText('1 decision is open and needs a choice');
 
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
   expect(overflow).toBe(false);

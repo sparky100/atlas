@@ -5,9 +5,9 @@
  * URL construction.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult } from './fixtures/goldenPath';
 
-test('merge two near-duplicate systems, find the old name by search, then undo', async ({ page }) => {
+test('merge two near-duplicate systems, undo, then find a merged duplicate old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-merge');
 
   // The survivor — the canonical system these two duplicates both describe.
@@ -24,26 +24,29 @@ test('merge two near-duplicate systems, find the old name by search, then undo',
   await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
   await expect(page.getByText('Merged "Customer Billing Systm" into "Customer Billing System"')).toBeVisible();
 
-  // "Old name found by search": the loser's own former name is now a real
-  // alias of the survivor — searching it from Home surfaces the survivor,
-  // not an empty result or a "Create…" offer for something that already
-  // exists under a different name.
-  await goToModelHome(page);
-  const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
-  await searchBox.fill('Customer Billing Systm');
-  await page.getByRole('link', { name: 'Customer Billing System', exact: true }).first().click();
-  await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
-
-  // Undo, from the same toast the merge itself reported (`ToastHost.tsx`
-  // persists across navigation, so it's still here after the search above).
+  // Undo, from the toast the merge itself reported. The toast lasts four
+  // seconds, so this comes straight after the merge, before anything else.
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(page.getByText('Undid merge of "Customer Billing Systm" into "Customer Billing System"')).toBeVisible();
 
-  // The loser is back under its own real name, reachable by search again —
-  // distinguished from the survivor's own (still-lingering) alias hit by
-  // matching its exact original name, not a substring both would satisfy.
+  // The loser is back under its own real name, reachable by search again.
   await goToModelHome(page);
+  const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Customer Billing Systm');
-  await page.getByRole('link', { name: 'Customer Billing Systm', exact: true }).first().click();
+  await homeSearchResult(page, 'Customer Billing Systm').click();
   await expect(page.getByRole('heading', { name: 'Customer Billing Systm' })).toBeVisible();
+
+  // "Old name found by search": a third, differently named duplicate is merged
+  // into the survivor, and its own former name is now a real alias of the
+  // survivor, so searching it from Home surfaces the survivor, not an empty
+  // result or a "Create…" offer for something that already exists under a
+  // different name.
+  await goToModelHome(page);
+  await addSystemFromHome(page, { name: 'CBS Legacy Billing', description: 'Another duplicate of the billing system.' });
+  await mergeElementInto(page, 'Customer Billing System', 'Same real system — this is a duplicate created by mistake.');
+  await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
+  await goToModelHome(page);
+  await searchBox.fill('CBS Legacy Billing');
+  await homeSearchResult(page, 'Customer Billing System').click();
+  await expect(page.getByRole('heading', { name: 'Customer Billing System' })).toBeVisible();
 });

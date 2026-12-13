@@ -19,7 +19,9 @@ import { isViewingMode } from '../branches/viewingMode';
 import { useModels } from '../models/useModels';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import { refLabelOf, refQueryParam } from '../../db/ref';
+import { PhoneMoreMenu } from '../portfolio/PhoneMoreMenu';
 import { PortfolioView } from '../portfolio/PortfolioView';
+import { useIsNarrowViewport } from '../landscape/useIsNarrowViewport';
 import { usePortfolio } from '../portfolio/usePortfolio';
 import { useBranchLabel } from '../branches/useBranchLabel';
 import { exportDate, stampRefLabel } from '../exports/viewExport';
@@ -66,6 +68,8 @@ export function PortfolioPage() {
   };
   const { state } = usePortfolio(hintedModelId(model?.id, ref, mainBranchLoading) ?? '', ref, mainBranch?.head_commit_id ?? null);
   const { label: branchLabel } = useBranchLabel(ref);
+  // On a phone the start-page button and the two links sit behind a "⋯" menu and the subtitle is dropped, so the list starts near the top.
+  const narrow = useIsNarrowViewport(768);
 
   if (orgLoading || modelsLoading || !model) {
     return (
@@ -96,18 +100,42 @@ export function PortfolioPage() {
             <Text as="h1" size="2xl">
               Portfolio
             </Text>
-            <MakeStartPageButton page="portfolio" />
+            {narrow ? null : <MakeStartPageButton page="portfolio" />}
+            {narrow && (
+              <PhoneMoreMenu>
+                <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+                  <Text as="span" size="sm">
+                    Application portfolio dashboard →
+                  </Text>
+                </Link>
+                <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/elements`}>
+                  <Text as="span" size="sm">
+                    Browse all elements →
+                  </Text>
+                </Link>
+                <MakeStartPageButton page="portfolio" />
+              </PhoneMoreMenu>
+            )}
           </div>
           {!viewing && (
             <AddApplicationPanel modelId={model.id} organisation={organisation} userId={userId} role={role} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
           )}
+          {!narrow && (
+            <>
           {/* Built in for everyone, whatever the role: no setup, no cost. */}
-          <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
-            <Text as="span" size="sm">
-              Application portfolio dashboard →
-            </Text>
-          </Link>
-          <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>
+              <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+                <Text as="span" size="sm">
+                  Application portfolio dashboard →
+                </Text>
+              </Link>
+              <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/elements`}>
+                <Text as="span" size="sm">
+                  Browse all elements →
+                </Text>
+              </Link>
+            </>
+          )}
+          {!narrow && <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>}
           {canShowHealth && (
             <div className={styles.viewToggle} role="group" aria-label="Portfolio view">
               <Button variant={healthView ? 'ghost' : 'secondary'} aria-pressed={!healthView} onClick={() => { setHealthView(false); }}>

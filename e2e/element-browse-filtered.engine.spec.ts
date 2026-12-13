@@ -78,7 +78,7 @@ test('Review and link: the browse table filtered to unlinked systems links one i
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope: seedEnvelope });
   if (!seedResult.ok) throw new Error(`seeding element-browse-filtered fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByText('2 systems not linked to a capability')).toBeVisible();
 
   await page.getByRole('link', { name: /Review and link/ }).click();

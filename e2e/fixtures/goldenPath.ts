@@ -82,9 +82,9 @@ export async function signUpCreateOrgAndModel(page: Page, prefix: string): Promi
   const modelLink = page.getByRole('link', { name: modelName });
   await expect(modelLink).toBeVisible();
   await modelLink.click();
-  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
-  await expect(page.getByRole('heading', { name: modelName })).toBeVisible();
+  // Opening a model lands on the capability map (the default start page). Home is retired: these specs begin where applications are added, Portfolio, reached by the nav as a person would.
+  await clickNavItem(page, 'Portfolio');
+  await expect(page.getByRole('heading', { name: 'Portfolio' })).toBeVisible();
   const modelSlugMatch = /\/o\/[^/]+\/m\/([^/?]+)/.exec(page.url());
   if (!modelSlugMatch?.[1]) throw new Error(`could not read the model slug out of ${page.url()}`);
 
@@ -225,7 +225,7 @@ export async function addContainerFromHome(page: Page, name: string, platformNam
 
   await expect(page.getByText('Which platform is this a module of? (required)')).toBeVisible();
   await page.getByPlaceholder('Search for the platform this is a module of…').fill(platformNameMatch);
-  await page.getByRole('button', { name: new RegExp(platformNameMatch) }).click();
+  await page.getByRole('button', { name: new RegExp(platformNameMatch) }).first().click();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
 
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -335,8 +335,8 @@ export async function addCapability(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Click "Home" (ModelNav's own first section) to get back to ModelHome
- * from anywhere in the model. At 390px, `ModelNav` becomes a bottom bar
+ * Home is retired (proposals/home-three-lenses): this goes to Portfolio, where
+ * applications are added, from anywhere in the model. At 390px, `ModelNav` becomes a bottom bar
  * (its own module comment) that the add-system toast (also pinned to the
  * viewport bottom, `add-a-system-flow.spec.ts`'s own "pinned full-width at
  * the viewport bottom" case) visually overlaps and blocks clicks on —
@@ -346,7 +346,9 @@ export async function addCapability(page: Page, name: string): Promise<void> {
 export async function goToModelHome(page: Page): Promise<void> {
   const toastDismiss = page.getByTestId('add-system-toast').getByRole('button', { name: 'Dismiss' });
   if (await toastDismiss.isVisible().catch(() => false)) await toastDismiss.click();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await clickNavItem(page, 'Portfolio');
+  // On a phone the search box sits behind "Views and filters"; open it so a caller can search at once.
+  await openPortfolioControls(page);
 }
 
 /**
@@ -377,4 +379,41 @@ export async function expectNavCurrent(page: Page, name: string): Promise<void> 
   const link = nav.getByRole('link', { name });
   if (await link.isVisible()) await expect(link).toHaveAttribute('aria-current', 'page');
   else await expect(nav.getByRole('button', { name: `More (current: ${name})` })).toBeVisible();
+}
+
+/** Opens the capability map's Problems view (Home's old "Where to focus"), from anywhere in the model, at any width. */
+export async function openProblemsView(page: Page): Promise<void> {
+  await clickNavItem(page, 'Capability map');
+  await page.getByRole('button', { name: 'Problems', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Where to focus' })).toBeVisible();
+}
+
+/** Opens Portfolio's Health view (Home's old Health findings and Assurance), from anywhere in the model, at any width. */
+export async function openHealthView(page: Page): Promise<void> {
+  await clickNavItem(page, 'Portfolio');
+  const healthButton = page.getByRole('button', { name: 'Health', exact: true });
+  await healthButton.or(page.getByRole('heading', { name: 'Portfolio' })).first().waitFor();
+  if ((await healthButton.count()) === 0) {
+    // Inside an open change the Portfolio reads that change, which has no Health view: Health is the live model's, so go there.
+    const base = /^(.*?\/o\/[^/]+\/m\/[^/?#]+)/.exec(page.url())?.[1];
+    if (base === undefined) throw new Error(`openHealthView: not inside a model: ${page.url()}`);
+    await page.goto(`${base}/portfolio?view=health&ref=main`);
+  } else {
+    await healthButton.click();
+  }
+  await expect(page.getByTestId('health-findings-panel')).toBeVisible();
+}
+
+/** On a phone the Portfolio's views, filters and exports sit behind a "Views and filters" button; opens them if they are closed. Does nothing at desktop width or on a page without the button. */
+export async function openPortfolioControls(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Views and filters' });
+  await button.or(page.getByPlaceholder('Search or create a capability, system, or actor…')).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+  if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
+}
+
+/** On a phone the Portfolio page's links and "Make this my start page" sit behind a "More actions" button; opens it if closed. Does nothing at desktop width. */
+export async function openPortfolioMenu(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'More actions' });
+  await button.or(page.getByRole('link', { name: 'Browse all elements' })).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+  if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }

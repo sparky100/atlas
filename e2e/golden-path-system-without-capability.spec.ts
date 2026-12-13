@@ -7,7 +7,7 @@
  * not the same as no business use found. Click-only from Home at 1280 and 390.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
 
 function healthPanel(page: Page) {
   return page.getByTestId('health-findings-panel');
@@ -21,7 +21,7 @@ test('system without a capability link: finding offers keep / link / retire, ope
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
 
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(healthPanel(page).getByText('1 system not linked to a capability')).toBeVisible();
 

@@ -9,12 +9,11 @@
  * highlighting the right rail item there is the honest answer, not
  * something a path-prefix match alone would produce.
  */
-export type ModelNavSection = 'home' | 'capability-map' | 'landscape' | 'value-streams' | 'elements' | 'portfolio' | 'roadmap' | 'reports' | 'ask' | 'work' | 'changes' | 'projects' | 'decisions' | 'goals' | 'principles' | 'capture' | 'versions' | null;
+export type ModelNavSection = 'capability-map' | 'landscape' | 'value-streams' | 'elements' | 'portfolio' | 'roadmap' | 'reports' | 'ask' | 'work' | 'changes' | 'projects' | 'decisions' | 'goals' | 'principles' | 'capture' | 'versions' | null;
 
-/** `pathname` is everything after the model slug, e.g. `/landscape`, `/context/abc`, `` (home) — matches `App.tsx`'s own route suffixes exactly. */
+/** `pathname` is everything after the model slug, e.g. `/landscape`, `/context/abc`, `` (the model's own address, which sends you to your start page) — matches `App.tsx`'s own route suffixes exactly. */
 export function modelNavSectionFor(modelRelativePath: string): ModelNavSection {
   const path = modelRelativePath === '' ? '/' : modelRelativePath;
-  if (path === '/') return 'home';
   if (path.startsWith('/capability-map')) return 'capability-map';
   if (path.startsWith('/landscape') || path.startsWith('/context/') || path.startsWith('/container/')) return 'landscape';
   if (path.startsWith('/roadmap')) return 'roadmap';

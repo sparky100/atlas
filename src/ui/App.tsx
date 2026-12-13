@@ -59,7 +59,6 @@ const ElementsPage = lazyRoute(() => loadModelPage.elements(), (module) => modul
 const ExternalInterfacesPage = lazyRoute(() => import('./routes/ExternalInterfacesPage'), (module) => module.ExternalInterfacesPage);
 const Home = lazyRoute(() => import('./routes/Home'), (module) => module.Home);
 const LandscapePage = lazyRoute(() => import('./routes/LandscapePage'), (module) => module.LandscapePage);
-const ModelHome = lazyRoute(() => import('./routes/ModelHome'), (module) => module.ModelHome);
 const ModelSettingsPage = lazyRoute(() => import('./routes/ModelSettingsPage'), (module) => module.ModelSettingsPage);
 const OrganisationSettingsPage = lazyRoute(() => import('./routes/OrganisationSettingsPage'), (module) => module.OrganisationSettingsPage);
 const OrgHome = lazyRoute(() => import('./routes/OrgHome'), (module) => module.OrgHome);
@@ -107,7 +106,7 @@ export function App() {
               <Route path="/o/:orgSlug" element={<OrgHome />} />
               <Route path="/o/:orgSlug/settings" element={<OrganisationSettingsPage />} />
               <Route element={<ModelRouteGate />}>
-                <Route path="/o/:orgSlug/m/:modelSlug" element={<ModelHome />} />
+                <Route path="/o/:orgSlug/m/:modelSlug" element={<StartRedirect />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/settings" element={<ModelSettingsPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/e/:elementId" element={<ElementPage />} />
                 <Route path="/o/:orgSlug/m/:modelSlug/elements" element={<ElementsPage />} />

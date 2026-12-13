@@ -224,8 +224,7 @@ test('E8 phase 1: measure resolve/paint/data timing and network waterfalls acros
     routes.push(await readRoutePerf(page, routeKey, label));
   }
 
-  // --- Six routes ---
-  await measure('model-home', 'Model home', `/o/${orgSlug}/m/${modelSlug}`);
+  // --- Five routes (Home is retired; the model address redirects to the start page) ---
   await measure('capability-map', 'Capability map', `/o/${orgSlug}/m/${modelSlug}/capability-map`);
   await measure('landscape', 'Landscape', `/o/${orgSlug}/m/${modelSlug}/landscape`);
   await measure('elements', 'Elements (browse)', `/o/${orgSlug}/m/${modelSlug}/elements`);
@@ -266,9 +265,9 @@ test('E8 phase 1: measure resolve/paint/data timing and network waterfalls acros
     actions.push({ actionKey: 'save-attribute', label: 'Save attribute (vendor)', wallClockMs: Date.now() - t0 });
   }
 
-  // Add system — Home's own search-and-create flow.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await expect(page.getByRole('heading', { name: 'DNO' })).toBeVisible();
+  // Add system — Portfolio's search-and-create flow.
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await expect(page.getByRole('heading', { name: 'Portfolio', exact: true })).toBeVisible();
   {
     const newSystemName = `Perf Measured System ${randomUUID().slice(0, 8)}`;
     const t0 = Date.now();

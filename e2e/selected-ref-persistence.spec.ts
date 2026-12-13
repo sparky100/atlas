@@ -74,7 +74,7 @@ test('a selected change persists through Home, search and create — the new ele
   // 3. Navigate Home through the nav rail itself, not page.goto — this is
   // the exact link (`ModelNav.tsx`'s own former "Home" item) that used to
   // drop the ref entirely.
-  await page.getByRole('navigation', { name: 'Model navigation' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Model navigation' }).getByRole('link', { name: 'Portfolio', exact: true }).click();
   await expect(page).toHaveURL(refUrlPattern(branchId));
   await expect(page.getByText(`Editing in change: ${changeTitle}`)).toBeVisible();
 
@@ -136,7 +136,7 @@ test('a selected change persists through Home, search and create — the new ele
   // would silently restore `?ref=branch:…` (`SelectedRefProvider`'s own
   // "URL is silent → substitute the stored choice" rule) and reproduce the
   // bug on arrival.
-  await page.getByRole('navigation', { name: 'Model navigation' }).getByRole('link', { name: 'Home', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Model navigation' }).getByRole('link', { name: 'Portfolio', exact: true }).click();
   await expect(page).not.toHaveURL(refUrlPattern(branchId));
   await expect(page.getByText(`Editing in change: ${changeTitle}`)).not.toBeVisible();
 

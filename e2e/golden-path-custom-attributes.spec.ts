@@ -9,7 +9,7 @@
  * a filtered table with nothing to have been filtered out.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, homeSearchResult, openPortfolioMenu } from './fixtures/goldenPath';
 import { expandAllSettingsSections } from './fixtures/settings';
 
 test('define a select attribute, set it on a system, and filter the browse table by it', async ({ page }) => {
@@ -37,6 +37,7 @@ test('define a select attribute, set it on a system, and filter the browse table
   // nowrap`, nothing to wrap or clip it). Checked here, unfiltered, while
   // all three systems (including the long-named one, which never sorts
   // first alphabetically) are on screen together.
+  await openPortfolioMenu(page);
   await page.getByRole('link', { name: 'Browse all elements' }).click();
   await expect(page.getByRole('link', { name: 'Integrated Regional Revenue and Benefits Collection Platform' }).first()).toBeVisible();
   // Below the mobile breakpoint (`ElementBrowseTable.tsx`'s own
@@ -98,7 +99,8 @@ test('define a select attribute, set it on a system, and filter the browse table
   await page.getByRole('link', { name: modelName }).click();
   // The model opens on the start page (Capability map), not Home, so go to Home for the element list.
   await goToModelHome(page);
-  await page.getByRole('link', { name: 'Northgate', exact: true }).first().click();
+  await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Northgate');
+  await homeSearchResult(page, 'Northgate').click();
   await expect(page.getByRole('heading', { name: 'Northgate' })).toBeVisible();
 
   await page.getByRole('button', { name: /Edit/ }).click();
@@ -109,6 +111,7 @@ test('define a select attribute, set it on a system, and filter the browse table
   // Filter the browse table by the same attribute — only Northgate should
   // remain; Council Tax System (never given a Region) drops out.
   await goToModelHome(page);
+  await openPortfolioMenu(page);
   await page.getByRole('link', { name: 'Browse all elements' }).click();
   await page.getByLabel('Custom attribute').selectOption('region');
   await page.getByLabel('Region').selectOption('EMEA');

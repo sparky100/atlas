@@ -14,7 +14,7 @@ import type { UUID } from './delta';
 export const HOME_MODES = ['director', 'architect'] as const;
 export type HomeMode = (typeof HOME_MODES)[number];
 
-/** Where the app opens when a person enters a model. `home` is the old Overview / My work page, being retired: a saved `home` is read as the capability map once it is gone (proposals/home-three-lenses). */
+/** Where the app opens when a person enters a model. `home` is the old Overview / My work page, now retired: it stays a valid stored value (older saved choices) but is read as the capability map and is no longer offered (proposals/home-three-lenses). */
 export const START_PAGES = ['home', 'capability-map', 'landscape', 'portfolio', 'projects'] as const;
 export type StartPage = (typeof START_PAGES)[number];
 
@@ -22,7 +22,7 @@ export type StartPage = (typeof START_PAGES)[number];
  * The start page when none has been saved: the capability map, for everyone (Simon, 2026-12-13). Pure, so the same rule is used by the redirect and by the settings screen.
  */
 export function resolveStartPage(saved: StartPage | null): StartPage {
-  return saved ?? 'capability-map';
+  return saved === null || saved === 'home' ? 'capability-map' : saved;
 }
 
 export const DENSITY_PREFERENCES = ['comfortable', 'compact'] as const;

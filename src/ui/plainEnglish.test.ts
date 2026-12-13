@@ -41,7 +41,6 @@ const NO_INTRO_NEEDED = new Set([
   'GapsPage.tsx',
   'Home.tsx',
   'LandscapePage.tsx',
-  'ModelHome.tsx',
   'ModelRouteGate.tsx',
   'OrgHome.tsx',
   'PlatformAdminPage.tsx',

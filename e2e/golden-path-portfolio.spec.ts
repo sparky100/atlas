@@ -6,7 +6,7 @@
  * this cost", and confirm no horizontal overflow at 390.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, clickNavItem, openPortfolioControls } from './fixtures/goldenPath';
 
 async function setRunCost(page: Page, band: string): Promise<void> {
   await page.getByRole('button', { name: '✎ Edit' }).click();
@@ -49,9 +49,11 @@ test('set run cost and fit, see the expected signal in Portfolio, sort, filter a
   expect(defaultOrderText.indexOf('Ledger System')).toBeLessThan(defaultOrderText.indexOf('Cheap App'));
 
   // Ledger System's own signal chip is visible.
+  await openPortfolioControls(page);
   await expect(page.getByText('Costly, poor fit', { exact: true }).filter({ visible: true }).first()).toBeVisible();
 
   // Sort by name: Cheap App (C) now comes before Ledger System (L).
+  await openPortfolioControls(page);
   await page.getByLabel('Sort by').selectOption('name');
   const nameOrderText = await page.locator('body').innerText();
   expect(nameOrderText.indexOf('Cheap App')).toBeLessThan(nameOrderText.indexOf('Ledger System'));
@@ -81,6 +83,7 @@ test('set run cost and fit, see the expected signal in Portfolio, sort, filter a
   // line, at any viewport — they must not stack into two separate
   // full-width rows (regression: PortfolioToolbar.module.css's `.field`
   // used to apply `flex-direction: column` to both as siblings).
+  await openPortfolioControls(page);
   const selectBox = await page.getByLabel('Sort by').boundingBox();
   const directionButtonBox = await page.getByRole('button', { name: /Sort direction/ }).boundingBox();
   if (selectBox === null || directionButtonBox === null) throw new Error('expected both the sort select and its direction toggle to be visible');

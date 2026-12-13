@@ -167,7 +167,7 @@ describe('startPage wire <-> row', () => {
 
   it('a saved choice wins over the default', () => {
     expect(resolveStartPage('landscape')).toBe('landscape');
-    expect(resolveStartPage('home')).toBe('home');
+    expect(resolveStartPage('home')).toBe('capability-map');
   });
 
   it('carries every start page through toUserPreferencesRow/fromUserPreferencesRow unchanged', () => {

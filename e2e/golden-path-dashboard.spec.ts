@@ -6,7 +6,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openPortfolioControls } from './fixtures/goldenPath';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -16,23 +16,25 @@ test('build a dashboard from a saved report, export it and present it', async ({
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Ledger System', description: 'The financial ledger system.', capabilityName: 'Finance' });
 
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Portfolio');
   await expect(page.getByText('Ledger System').first()).toBeVisible();
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'Save as report…' }).click();
   await page.getByLabel('Report name').fill('Estate costs');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved “Estate costs”.')).toBeVisible();
 
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Elements');
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'Save as report…' }).click();
   await page.getByLabel('Report name').fill('Model inventory');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved “Model inventory”.')).toBeVisible();
 
   // A new dashboard from the Reports hub.
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Reports');
   let finishLoadingTiles: () => void = () => undefined;
   const waitForTiles = new Promise<void>((resolve) => { finishLoadingTiles = resolve; });

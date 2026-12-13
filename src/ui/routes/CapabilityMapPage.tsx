@@ -45,7 +45,6 @@ import { capabilityMapExportPlan, capabilityMapViewLabel } from '../exports/capa
 import { exportDate, stampRefLabel } from '../exports/viewExport';
 import { Inspector } from '../components/Inspector/Inspector';
 import { useInspectorCollapsedPreference } from '../components/Inspector/useInspectorCollapsedPreference';
-import { useHomeMode } from '../home/useHomeMode';
 import { downloadImportPrompt } from '../import/downloadImportPrompt';
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { NotLiveNote } from '../landscape/NotLiveNote';
@@ -161,7 +160,8 @@ export function CapabilityMapPage() {
   // doors on, not a capability-map-local concept. `hasSystems` only
   // exists once the load resolves; `false` while it hasn't is a harmless
   // transient default (colourBy isn't rendered anywhere until `ready`).
-  const { homeMode } = useHomeMode(userId, canEditOnMain(role));
+  // The colour default follows the role (people who edit read coverage, others exposure); the old Home switch that could override it is retired.
+  const homeMode = canEditOnMain(role) ? 'architect' : 'director';
   const { colourBy, setColourBy } = useColourByPreference(userId, homeMode, state.status === 'ready' ? state.data.hasSystems : false);
   const { label: branchLabel } = useBranchLabel(ref);
   // Sprint U4-2a item 3: owned here, not inside CapabilityMapView itself —

@@ -14,9 +14,10 @@ test('completeness: Home count, system chip, Elements column', async ({ page }) 
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Payroll', description: 'Pays people.', capabilityName: 'Pay People' });
 
-  // Home: the count of missing key facts links to Gaps.
+  // Reports: the Gaps list shows what is missing.
   await goToModelHome(page);
-  await page.getByRole('link', { name: /key facts? missing/ }).click();
+  await clickNavItem(page, 'Reports');
+  await page.getByRole('link', { name: 'Open Gaps' }).click();
   await expect(page.getByRole('heading', { name: 'Gaps', level: 1 })).toBeVisible();
 
   // System page: the chip says how many key facts are missing and opens Fill in on this system.

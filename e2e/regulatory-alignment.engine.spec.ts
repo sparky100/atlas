@@ -41,7 +41,7 @@ test('marking a capability essential surfaces a supporting system with no techni
   // 2. The architect door's own Assurance panel names the unowned
   // supporting system — derived down from the capability through supports,
   // never stored on the system itself.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(page.getByText('1 system supporting an essential function with no technical owner')).toBeVisible();
   // Named in the finding (and again in the Assurance card's own list).
@@ -56,7 +56,7 @@ test('marking a capability essential surfaces a supporting system with no techni
   await page.getByRole('button', { name: 'Technical' }).click();
   await expect(page.getByText('technical owner', { exact: false })).toBeVisible({ timeout: 15_000 });
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(page.getByText(/supporting an essential function with no technical owner/)).toHaveCount(0);
 });

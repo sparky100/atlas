@@ -40,9 +40,8 @@ test('archive a model, see it move to the collapsed Archived section, restore it
   const { error: memberError } = await owner.from('members').insert({ org_id: orgId, user_id: architectData.user.id, role: 'architect', invited_by: ownerId });
   if (memberError) throw new Error(`model-settings fixture: could not add architect: ${memberError.message}`);
 
-  // 1. Owner opens model settings via the overflow menu.
+  // 1. Owner opens model settings from the link beside the capability map's title.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Model actions' }).click();
   await page.getByRole('link', { name: 'Model settings' }).click();
   await expect(page.getByRole('heading', { name: 'Model settings' })).toBeVisible();
   await expandAllSettingsSections(page);
@@ -164,9 +163,6 @@ test('a freshly created model appears under Models, not Archived; archiving one 
   // Archive only the second model.
   const secondModelLink = page.getByRole('link', { name: new RegExp(secondModelName) });
   await secondModelLink.click();
-  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
-  await page.getByRole('button', { name: 'Model actions' }).click();
   await page.getByRole('link', { name: 'Model settings' }).click();
   await expandAllSettingsSections(page);
   await page.getByRole('button', { name: 'Archive model' }).click();

@@ -91,7 +91,7 @@ test('an external organisation actor using a system renders outside the boundary
   await expect(page.getByText(/submits RIIO returns to/)).toBeVisible();
 
   // The architect door's own new Assurance row.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByText('1 external organisation with access')).toBeVisible();
 
   // The shared "View all" page lists it too.

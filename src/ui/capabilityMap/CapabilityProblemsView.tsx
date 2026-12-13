@@ -3,7 +3,9 @@ import type { UUID } from '../../contracts/delta';
 import type { MemberRole } from '../../db/types';
 import { Loading } from '../components/Loading/Loading';
 import { Text } from '../components/Text/Text';
-import { WhereToFocus } from '../home/DirectorHome';
+import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
+import { WhereToFocus } from '../home/WhereToFocus';
+import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
 import { useProblemsState } from './problemsContext';
 
 /**
@@ -25,5 +27,12 @@ export function CapabilityProblemsView({
   const state = useProblemsState();
   if (state === null || state.status === 'loading') return <Loading />;
   if (state.status === 'error') return <Text as="p">{state.message}</Text>;
-  return <WhereToFocus data={state.data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} showMapLink={false} crossLink={<Link to={`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`}>Missing owners, links, labels and stale values are on Portfolio, Health →</Link>} />;
+  const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
+  return (
+    <>
+      <GoalsWithoutCapabilityNote modelId={modelId} goalsHref={`${modelHref}/goals`} />
+      <PrincipleDeparturesNote modelId={modelId} principlesHref={`${modelHref}/principles`} />
+      <WhereToFocus data={state.data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} showMapLink={false} crossLink={<Link to={`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`}>Missing owners, links, labels and stale values are on Portfolio, Health →</Link>} />
+    </>
+  );
 }

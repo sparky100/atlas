@@ -5,7 +5,7 @@
  * retires the system → the finding clears, and stays clear once merged.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
 
 const SUMMARY = /planned to move or switch off with no open change retiring/;
 
@@ -33,7 +33,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   await expect(page.getByText('Move to another system', { exact: true }).first()).toBeVisible();
 
   // 2. Home shows the finding, naming the system.
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText(SUMMARY)).toBeVisible();
   const card = healthPanel(page)
     .locator('div')
@@ -55,7 +55,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   await expect(page.getByRole('heading', { name: 'Move Legacy Payroll to another system', level: 1 })).toBeVisible();
 
   // While nothing retires it, the finding stays — now pointing at the project.
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText(/Legacy Payroll \(project: Move Legacy Payroll to another system\)/)).toBeVisible();
   await healthPanel(page).getByRole('link', { name: 'Open Move Legacy Payroll to another system →' }).click();
   await expect(page.getByRole('heading', { name: 'Move Legacy Payroll to another system', level: 1 })).toBeVisible();
@@ -83,7 +83,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   await expect(page.getByText('retiring', { exact: true }).first()).toBeVisible();
 
   // 5. An open change now retires it: the finding clears.
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(healthPanel(page).getByText(SUMMARY)).toHaveCount(0);
 
@@ -98,7 +98,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   await page.getByRole('button', { name: 'Merge', exact: true }).click();
   await expect(page.getByText('merged', { exact: true }).first()).toBeVisible();
 
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(healthPanel(page).getByText(SUMMARY)).toHaveCount(0);
 

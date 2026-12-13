@@ -76,7 +76,7 @@ test('HomeSearch: create stays visible (last row) alongside a near-match, and hi
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope });
   if (!seedResult.ok) throw new Error(`seeding search-create-row-ordering fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
 

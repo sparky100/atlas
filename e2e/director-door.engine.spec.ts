@@ -24,7 +24,7 @@ function createSystem(id: string, elementId: string, name: string, lifecycleStat
   return { kind: 'element.create', id, elementId, elementType: 'system', name, parentId: null, attributes: { lifecycleStatus, isExternal: false }, sourceId, confidence: 1 };
 }
 
-test('director door: weakness grid (warn/info/healthy/unrecorded), what we\'re doing (projects and decisions, never raw changes), and version stamps', async ({ page }) => {
+test('Problems view: weakness grid (warn/info/healthy/unrecorded), and what is already handling each', async ({ page }) => {
   const env = loadEnv();
 
   const email = `directordoor-${randomUUID()}@example.test`;
@@ -188,11 +188,7 @@ test('director door: weakness grid (warn/info/healthy/unrecorded), what we\'re d
   if (closeResult.status !== 'updated') throw new Error('closing the pilot project: it still had open items');
   await createDecision(signedIn, { id: randomUUID(), orgId, modelId, title: 'Standardise on one cloud?', statement: 'Portfolio-level.', ownerId: userId, neededBy: '2099-06-30', createdBy: userId });
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  // The org's creator is its owner, so the default door is architect —
-  // switch to director.
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
-
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
   await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
   // Two capabilities are exposed (warn + info both count), one has
   // nothing recorded.
@@ -226,41 +222,8 @@ test('director door: weakness grid (warn/info/healthy/unrecorded), what we\'re d
   await expect(page.getByRole('link', { name: /Waste Collection/ })).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Electoral Services/ }).first()).toBeVisible();
 
-  // What we're doing: the project (owner, target date, progress, its
-  // overdue decision flagged in words), then the decision outside any
-  // project — and no raw change at all.
-  await expect(page.getByRole('heading', { name: 'Work in progress' })).toBeVisible();
-  const projects = page.getByRole('list', { name: 'Projects in hand' });
-  const projectRow = projects.getByRole('listitem').filter({ hasText: 'Revenues replacement' });
-  await expect(projectRow.getByRole('link', { name: 'Revenues replacement' })).toBeVisible();
-  await expect(projectRow.getByText('1 decision overdue')).toBeVisible();
-  await expect(projectRow.getByText(/target .*2027/)).toBeVisible();
-  await expect(projectRow.getByText('0 open changes · 0 merged · 1 open decision · 0 decided')).toBeVisible();
-  const portfolioDecisions = page.getByRole('list', { name: 'Decisions outside a project' });
-  await expect(portfolioDecisions.getByRole('link', { name: 'Standardise on one cloud?' })).toBeVisible();
-  await expect(portfolioDecisions.getByText(/needed by .*2099/)).toBeVisible();
-  await expect(page.getByText('Upcoming change')).toHaveCount(0);
-  await expect(page.getByText('Replace or upgrade Northgate?')).toHaveCount(0);
-
-  // What's recent: what's moved since the newest version (v0.2) — the
-  // project closed after it was tagged — then the version stamps.
-  await expect(page.getByRole('heading', { name: 'Since v0.2' })).toBeVisible();
-  const recentRow = page.getByRole('list', { name: 'Decided and closed' }).getByRole('listitem').filter({ hasText: 'Pilot closed early' });
-  await expect(recentRow.getByText(/^Project closed /)).toBeVisible();
-
-  // What's recent: two versions, the newer one showing a non-zero commits-
-  // since-previous-tag count computed from commits.depth, no diff walk.
-  await expect(page.getByRole('heading', { name: "What's recent" })).toBeVisible();
-  await expect(page.getByRole('link', { name: /v0\.2/ })).toBeVisible();
-  await expect(page.getByText(/changes since previous version/)).toBeVisible();
-  await expect(page.getByRole('link', { name: /v0\.1/ })).toBeVisible();
-
-  // No add/edit control anywhere on this door; its only create controls
-  // start a project or a decision — never a change.
-  // The Get started checklist's own "Add application" button is onboarding, not an edit control for this door's data.
-  await expect(page.getByRole('button', { name: /^Add/ }).filter({ hasNotText: 'Add application' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Start a project', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Start a decision', exact: true })).toBeVisible();
+  // The Problems view only offers to start a project or a decision — never a change.
+  await expect(page.getByRole('link', { name: 'Start a project →' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Propose a change' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'What happened' })).toHaveCount(0);
 
@@ -337,8 +300,7 @@ test('director door: a capability supported only by a container (a platform modu
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: main.head_commit_id, envelope });
   if (!seedResult.ok) throw new Error(`seeding director-door container fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
 
   await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
   // Overview lists only problems, so a capability a module supports is not
@@ -349,7 +311,7 @@ test('director door: a capability supported only by a container (a platform modu
   await expect(page.getByRole('button', { name: '1 capability with no system recorded' })).toHaveCount(0);
 });
 
-test('director door: the empty-model state offers the real starter-map picker, not a hard-coded sector list', async ({ page }) => {
+test('capability map: the empty-model state offers the real starter-map picker, not a hard-coded sector list', async ({ page }) => {
   const env = loadEnv();
 
   const email = `directordoorempty-${randomUUID()}@example.test`;
@@ -377,9 +339,7 @@ test('director door: the empty-model state offers the real starter-map picker, n
   const modelSlug = `directordoorempty-model-${modelId.slice(0, 8)}`;
   await createModel(signedIn, { id: modelId, orgId, name: 'Director Door Empty Model', slug: modelSlug, createdBy: userId });
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map`);
 
-  await expect(page.getByRole('heading', { name: 'The map is empty' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Start from a capability map' })).toBeVisible();
 });

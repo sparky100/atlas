@@ -7,7 +7,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, openPortfolioControls, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
@@ -56,6 +56,7 @@ test('export the capability map, Portfolio and landscape as stamped files', asyn
   await clickNavItem(page, 'Portfolio');
   await expect(page.getByText('Ledger System').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export portfolio as PNG' })).toHaveCount(0);
+  await openPortfolioControls(page);
   await exportAs(page, 'portfolio', /-portfolio/, ['Excel', 'PDF']);
 
   await goToModelHome(page);

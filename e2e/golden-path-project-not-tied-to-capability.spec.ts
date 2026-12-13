@@ -12,7 +12,7 @@
  * later, optional migration, not part of A1b).
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
 
 const SUMMARY = /not tied to a capability/;
 
@@ -50,7 +50,7 @@ test('project not tied to a capability: finding appears, one-click add from the 
   await expect(page.getByText('This project names no capability', { exact: false })).toBeVisible();
 
   // 3. Home raises the finding, naming the project.
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(healthPanel(page).getByText(SUMMARY)).toBeVisible();
   await expect(healthPanel(page).getByText('Pay platform refresh').first()).toBeVisible();
@@ -65,7 +65,7 @@ test('project not tied to a capability: finding appears, one-click add from the 
   await expect(page.getByText('This project names no capability', { exact: false })).toHaveCount(0);
 
   // 6. The finding clears on Home.
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(healthPanel(page).getByText(SUMMARY)).toHaveCount(0);
 

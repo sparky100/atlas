@@ -7,7 +7,7 @@
  * first, no URL construction.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
 
 test('flag two near-duplicate systems, check from the report, merge, find the old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-duplicates');
@@ -22,8 +22,8 @@ test('flag two near-duplicate systems, check from the report, merge, find the ol
   // permanent "wired to 0" placeholder — links straight to the report.
   // Nothing has run a check yet, so this is still 0 the first time it's
   // clicked; that's the ordinary case, not a special one to work around.
-  await goToModelHome(page);
-  await page.getByRole('link', { name: /duplicates? flagged/ }).click();
+  await clickNavItem(page, 'Reports');
+  await page.getByRole('link', { name: /Duplicates/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Duplicates report' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Check now' }).click();
@@ -51,12 +51,14 @@ test('flag two near-duplicate systems, check from the report, merge, find the ol
   await goToModelHome(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Power On');
-  await page.getByRole('link', { name: 'PowerON', exact: true }).first().click();
+  await homeSearchResult(page, 'PowerON').click();
   await expect(page.getByRole('heading', { name: 'PowerON' })).toBeVisible();
 
   // The merged-away pair no longer flags a stray candidate — the report's
   // own join-based exclusion (src/db/duplicates.ts's own doc comment), not
   // just a matter of the check never having re-run since the merge.
-  await goToModelHome(page);
-  await expect(page.getByRole('link', { name: '0 duplicates flagged' })).toBeVisible();
+  await clickNavItem(page, 'Reports');
+  await page.getByRole('link', { name: /Duplicates/ }).first().click();
+  await page.getByRole('button', { name: 'Check now' }).click();
+  await expect(page.getByText(/PowerON/)).toHaveCount(0);
 });

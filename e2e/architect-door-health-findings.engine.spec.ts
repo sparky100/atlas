@@ -110,7 +110,7 @@ test('architect door: health findings name systems with no capability, capabilit
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope: seedEnvelope });
   if (!seedResult.ok) throw new Error(`seeding health-findings fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   // The org's creator is its owner, so the default door is already architect.
   await expect(page.getByRole('heading', { name: 'Health findings', exact: true })).toBeVisible();
   // Scoped to the Health findings panel itself for every "must not appear"
@@ -152,8 +152,6 @@ test('architect door: health findings name systems with no capability, capabilit
   await expect(healthFindingsPanel.getByText('Consumer System → Well Owned System')).toBeVisible();
   await expect(healthFindingsPanel.getByText('Labeled Consumer System → Well Owned System')).toHaveCount(0);
 
-  // The duplicates count is one of the door's stats now, above the panel, and links to the report.
-  await expect(page.getByRole('link', { name: '0 duplicates flagged' })).toBeVisible();
 });
 
 test('architect-door layout prompt: a finding with more than three items collapses to "and N more" on its own card, with a browse-table link to the full list', async ({ page }) => {
@@ -223,7 +221,7 @@ test('architect-door layout prompt: a finding with more than three items collaps
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope: seedEnvelope });
   if (!seedResult.ok) throw new Error(`seeding health-findings pagination fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByText('22 systems not linked to a capability')).toBeVisible();
 
   // The card's own names line: only the first three, "and 19 more" — the
@@ -327,7 +325,7 @@ test('Sprint U4-1 B3: capability ownership inherits from an owned ancestor; an u
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope: seedEnvelope });
   if (!seedResult.ok) throw new Error(`seeding health-findings ownership fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   // Scoped to the Health findings panel itself — Recent activity (elsewhere
   // on this door) links every element the seeding commit touched,
   // regardless of ownership status, so a page-wide "not present" assertion
@@ -394,7 +392,7 @@ test('S1 item 7: a model with nothing to flag collapses each group to one "N che
   // check makes it 13; two more checks since (including #500's lifecycle status/dates
   // disagreement) made it 15; A1b's own `project-no-capability` check makes
   // it 16; the decisions-due-for-review check makes it 17 — all zero here (a brand-new model has no projects or decisions either); the poor-fit-systems check makes it 18 (also zero: no systems). The several-supporters check makes it 19 (also zero).
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   // `exact: true`: this model's own title, "Health Findings Clean Test
   // Model", contains "Health Findings" as a substring, so a non-exact
   // match against the panel's own heading is ambiguous the moment both are

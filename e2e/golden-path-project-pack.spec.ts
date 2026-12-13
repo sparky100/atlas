@@ -9,7 +9,7 @@
 import { readFile } from 'node:fs/promises';
 import { ratingControl, chooseButton, optionAction } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openProblemsView } from './fixtures/goldenPath';
 
 const PROJECT_TITLE = 'Find support for Housing Repairs';
 
@@ -32,8 +32,7 @@ test('project pack: decide and design inside a project, attach evidence, downloa
   await signUpCreateOrgAndModel(page, 'projectpack');
 
   await addCapability(page, 'Housing Repairs');
-  await goToModelHome(page);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openProblemsView(page);
 
   // A project from the finding, its scope already filled in.
   await page.getByRole('link', { name: 'Start a project →' }).click();

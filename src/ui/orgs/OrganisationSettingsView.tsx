@@ -194,7 +194,7 @@ export function OrganisationSettingsView({ organisation, role, userId, onChanged
 
       <SettingsSection id="stale" title="Out-of-date information" summary={`${String(organisation.stale_after_months)} months`}>
           <Text as="p" tone="muted" size="sm">
-            How long something can go without being updated or confirmed before it is flagged as out of date. Flagged items appear under "Where to focus" on Home, and an owner or architect can email their owners a reminder from the list.
+            How long something can go without being updated or confirmed before it is flagged as out of date. Flagged items appear under Health on the Portfolio page, and an owner or architect can email their owners a reminder from the list.
           </Text>
           <form
             className={styles.form}

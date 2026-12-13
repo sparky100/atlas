@@ -45,7 +45,7 @@ test('start a decision from a critical-support-end health finding, choose the on
   // only a *multi*-item decision-shaped finding opens the browse table
   // instead — see the separate `browse-table-decision-row-action.engine.spec.ts`
   // for that case).
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(page.getByText('1 critical system past or near vendor support end')).toBeVisible();
   await expect(page.getByText('SAP PM', { exact: true }).first()).toBeVisible();
@@ -107,9 +107,8 @@ test('start a project from the director door\'s own weak-capability tile, then s
   const seedResult = await commitToBranch(owner, { modelId, branchId: main.id, expectedHeadCommitId: main.head_commit_id, envelope });
   if (!seedResult.ok) throw new Error(`startdecisiondirector fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
+  await expect(page.getByRole('region', { name: 'Where to focus' })).toBeVisible();
 
   const tile = page.getByRole('link', { name: /Adult Social Care/ });
   await expect(tile).toBeVisible();

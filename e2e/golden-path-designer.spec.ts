@@ -20,7 +20,7 @@
  */
 import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -110,7 +110,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   const systemId = /\/e\/([0-9a-f-]{36})/.exec(page.url())?.[1] ?? '';
   expect(systemId).not.toBe('');
 
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(healthPanel(page).getByText('Loading…')).toHaveCount(0);
   await expect(page.getByTestId('designer-hint')).toContainText('Turn on Ask Atlas');
   await healthPanel(page).getByRole('link', { name: 'Keep, link or retire? →' }).click();
@@ -182,8 +182,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   await switchAiOff(page);
   await page.reload();
   await addCapability(page, 'Housing Repairs');
-  await goToModelHome(page);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openProblemsView(page);
   await page.getByRole('link', { name: 'Start a project →' }).click();
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start project' }).click();

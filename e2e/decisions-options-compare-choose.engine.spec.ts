@@ -62,7 +62,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
 
   // 1. Start the decision, linking Finance as its one concern.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('link', { name: 'Decisions' }).click();
+  await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Which replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('Ledger Service needs a real replacement plan.');

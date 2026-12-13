@@ -83,7 +83,7 @@ Import and spreadsheets carry two of these as relationships (uses, flows to). Su
 
 ## Health findings
 
-Home's checks, in the words the app uses:
+Portfolio's Health checks, in the words the app uses:
 
 - Systems not linked to a capability
 - Platform supports that could move to a module
@@ -104,7 +104,7 @@ Home's checks, in the words the app uses:
 
 ## Where things are
 
-- **Model:** Home, Capability map, Landscape, Value streams, Elements
+- **Model:** Capability map, Landscape, Value streams, Elements
 - **Analyse:** Portfolio, Roadmap, Reports, Ask Atlas
 - **Direction:** Goals, Principles
 - **Work:** Projects, Changes, Decisions, Import

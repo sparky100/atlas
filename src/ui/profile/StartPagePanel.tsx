@@ -1,10 +1,10 @@
 import { useId } from 'react';
-import { START_PAGES, type StartPage } from '../../contracts/userPreferences';
+import type { StartPage } from '../../contracts/userPreferences';
 import type { UUID } from '../../contracts/delta';
 import { Loading } from '../components/Loading/Loading';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
-import { START_PAGE_LABELS } from './startPageLabels';
+import { START_PAGE_CHOICES, START_PAGE_LABELS } from './startPageLabels';
 import { useStartPage } from './useStartPage';
 
 const BY_ROLE = 'by-role';
@@ -28,14 +28,14 @@ export function StartPagePanel({ userId }: { userId: UUID }) {
             </Text>{' '}
             <select
               id={selectId}
-              value={saved ?? BY_ROLE}
+              value={saved === null || saved === 'home' ? BY_ROLE : saved}
               onChange={(e) => {
                 const value = e.target.value;
-                setStartPage(START_PAGES.find((page) => page === value) ?? null);
+                setStartPage(START_PAGE_CHOICES.find((page) => page === value) ?? null);
               }}
             >
               <option value={BY_ROLE}>The capability map (default)</option>
-              {START_PAGES.map((page: StartPage) => (
+              {START_PAGE_CHOICES.map((page: StartPage) => (
                 <option key={page} value={page}>
                   {START_PAGE_LABELS[page]}
                 </option>

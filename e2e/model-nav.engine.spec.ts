@@ -91,16 +91,16 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   const nav = page.getByRole('navigation', { name: 'Model navigation' });
   await expect(nav).toBeVisible();
 
-  // Home is the current section on landing.
-  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  // The model's own address opens the start page, the capability map, which is the current section on landing.
+  await expect(nav.getByRole('link', { name: 'Capability map' })).toHaveAttribute('aria-current', 'page');
 
   // F9 step 4 (UI-principles §2.0): the bar holds exactly five targets —
-  // Home, Capability map, Landscape, Projects and More — each at least 44px
+  // Capability map, Landscape, Portfolio, Projects and More — each at least 44px
   // in both directions.
   const barTargets = [
-    nav.getByRole('link', { name: 'Home' }),
     nav.getByRole('link', { name: 'Capability map' }),
     nav.getByRole('link', { name: 'Landscape' }),
+    nav.getByRole('link', { name: 'Portfolio' }),
     nav.getByRole('link', { name: 'Projects' }),
     nav.getByRole('button', { name: /^More/ }),
   ];
@@ -122,6 +122,10 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await expect(page.getByRole('heading', { name: /^Landscape/ })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Landscape' })).toHaveAttribute('aria-current', 'page');
 
+  await nav.getByRole('link', { name: 'Portfolio' }).click();
+  await expect(page.getByRole('heading', { name: 'Portfolio', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('aria-current', 'page');
+
   await nav.getByRole('link', { name: 'Projects' }).click();
   await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
@@ -134,7 +138,6 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   const moreSections: { name: string; heading: string | RegExp }[] = [
     { name: 'Value streams', heading: /Value streams/ },
     { name: 'Elements', heading: /Elements|Browse/ },
-    { name: 'Portfolio', heading: 'Portfolio' },
     { name: 'Roadmap', heading: /Roadmap/ },
     { name: 'Reports', heading: 'Reports' },
     { name: 'Changes', heading: 'Changes' },
@@ -178,10 +181,10 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await nav.getByRole('link', { name: 'Capability map' }).click();
   await expect(page.getByRole('heading', { name: 'Capability map', exact: true })).toBeVisible();
 
-  // Back to home, one more tap.
-  await nav.getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('heading', { name: 'Model Nav Test Model' })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  // Over to Portfolio, one more tap.
+  await nav.getByRole('link', { name: 'Portfolio' }).click();
+  await expect(page.getByRole('heading', { name: 'Portfolio', level: 1 })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('aria-current', 'page');
 
   // The nav's ref chip travels with it: main here, since nothing switched
   // to a branch or tag.

@@ -1,4 +1,4 @@
-import { ClipboardList, Compass, Target, Ellipsis, FolderKanban, GitBranch, History, Home, LayoutDashboard, List, Search, Map, Milestone, Scale, Sparkles, Upload, Wallet, Workflow, Grid as GridIcon, type LucideIcon } from 'lucide-react';
+import { ClipboardList, Compass, Target, Ellipsis, FolderKanban, GitBranch, History, LayoutDashboard, List, Search, Map, Milestone, Scale, Sparkles, Upload, Wallet, Workflow, Grid as GridIcon, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router';
 import { Chip } from '../Chip/Chip';
@@ -27,7 +27,7 @@ type RealSection = Exclude<ModelNavSection, null>;
 
 /** F9 step 2: four named groups (UI-principles §2.0's own table, amended by F9 step 1) — a caption + 1px divider between each on the rail, dividers alone (no caption — no room) on the mobile bottom bar until F9 step 4 replaces it. Order here is display order, both grouped and flattened. Reports joined with its hub page (F9 step 3); Projects joined Work with its page (F10 step 2, ADR-024 §6.1). */
 const NAV_GROUPS: { caption: string; sections: RealSection[] }[] = [
-  { caption: 'Model', sections: ['home', 'capability-map', 'landscape', 'value-streams', 'elements'] },
+  { caption: 'Model', sections: ['capability-map', 'landscape', 'value-streams', 'elements'] },
   { caption: 'Analyse', sections: ['portfolio', 'roadmap', 'reports', 'ask'] },
   { caption: 'Direction', sections: ['goals', 'principles'] },
   { caption: 'Work', sections: ['work', 'projects', 'decisions', 'changes', 'capture'] },
@@ -35,7 +35,6 @@ const NAV_GROUPS: { caption: string; sections: RealSection[] }[] = [
 ];
 
 const SECTION_LABELS: Record<RealSection, string> = {
-  home: 'Home',
   'capability-map': 'Capability map',
   landscape: 'Landscape',
   roadmap: 'Roadmap',
@@ -60,7 +59,7 @@ const SECTION_LABELS: Record<RealSection, string> = {
  * sheet. Desktop and the narrow-desktop rail are unaffected — they always
  * show every section.
  */
-const BAR_SECTIONS: readonly RealSection[] = ['home', 'capability-map', 'landscape', 'projects'];
+const BAR_SECTIONS: readonly RealSection[] = ['capability-map', 'landscape', 'portfolio', 'projects'];
 
 /** F9 step 4: the bar's visible label where the full one is too long for a fifth of a phone's width. The full label stays the link's accessible name. */
 const SHORT_LABELS: Partial<Record<RealSection, string>> = {
@@ -69,7 +68,6 @@ const SHORT_LABELS: Partial<Record<RealSection, string>> = {
 
 /** V2b: the curated lucide-react set, UI-principles §2.0's own table — chrome only, never interchanged with `ElementTypeGlyph`. */
 const SECTION_ICONS: Record<RealSection, LucideIcon> = {
-  home: Home,
   'capability-map': GridIcon,
   landscape: Map,
   roadmap: Milestone,
@@ -389,8 +387,6 @@ export function ModelNav({ orgSlug, modelSlug }: ModelNavProps) {
 
 function sectionPath(section: RealSection): string {
   switch (section) {
-    case 'home':
-      return '';
     case 'capability-map':
       return 'capability-map';
     case 'landscape':

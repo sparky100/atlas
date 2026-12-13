@@ -18,6 +18,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { clickNavItem, openPortfolioMenu } from './fixtures/goldenPath';
 
 test('sign-up through org and model creation to ModelHome\'s front doors', async ({ page }) => {
   const email = `orghome-${randomUUID()}@example.test`;
@@ -64,17 +65,15 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   const modelLink = page.getByRole('link', { name: modelName });
   await expect(modelLink).toBeVisible();
   await modelLink.click();
-  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  // The model opens on the capability map, the default start page.
+  await expect(page.getByRole('heading', { name: 'Capability map', exact: true })).toBeVisible();
 
-  // ModelHome: the model's own name, the door switch (a fresh org's
-  // creator is its owner, so the architect door is the default —
-  // UI-principles §3), the search box, and the browse-elements link.
-  await expect(page.getByRole('heading', { name: modelName })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'My work', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  // Portfolio is where applications are added: the search box and the browse-elements link are there.
+  await clickNavItem(page, 'Portfolio');
+  await expect(page.getByRole('heading', { name: 'Portfolio', exact: true })).toBeVisible();
   await expect(page.getByPlaceholder('Search or create a capability, system, or actor…')).toBeVisible();
 
+  await openPortfolioMenu(page);
   const browseLink = page.getByRole('link', { name: 'Browse all elements →' });
   await expect(browseLink).toBeVisible();
   await browseLink.click();

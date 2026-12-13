@@ -52,7 +52,7 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
   await addSystemFromHome(page, { name: 'Hana equivalent', description: 'The named replacement, added on this option.' });
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('PM');
-  await page.getByRole('link', { name: 'PM', exact: true }).first().click();
+  await page.getByRole('link', { name: /PM.*relationship/ }).first().click();
   await expect(page.getByRole('heading', { name: 'PM' })).toBeVisible();
   await retireElement(page, '2026-06-01', 'Hana equivalent');
   await expect(page.getByText(/Replaced by/)).toBeVisible();

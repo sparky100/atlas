@@ -13,7 +13,7 @@
  * literally reading "Request changes" in the current UI.
  */
 import { expect, test } from '@playwright/test';
-import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent, openProblemsView } from './fixtures/goldenPath';
 
 test('propose a change from an element page, leave and re-enter it, submit; reviewer requests changes, proposer resubmits, reviewer approves and merges; director sees the result', async ({ page, browser }) => {
   // The longest golden path here — two real browser sessions and every
@@ -202,8 +202,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   const moreAfterMerge = nav.getByRole('button', { name: /^More/ });
   if (await moreAfterMerge.isVisible()) await expect(moreAfterMerge).not.toHaveAccessibleName(/changes open/);
   else await expect(nav.getByRole('link', { name: 'Changes', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openProblemsView(page);
   // The capability map tile itself never links to a system by name — just
   // its own supporting-system count and a "→ Landscape" zoom link
   // (`CapabilityMapView.tsx`'s own doc comment: "every tile's
