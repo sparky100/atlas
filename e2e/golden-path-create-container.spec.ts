@@ -10,7 +10,7 @@
  * other `golden-path-*.spec.ts` in this session carries the same caveat).
  */
 import { expect, test } from '@playwright/test';
-import { addContainerFromHome, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addContainerFromHome, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openPortfolioMenu } from './fixtures/goldenPath';
 
 test('create a container as a module of an existing platform, from Home search and from the Elements page', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-createcontainer');
@@ -35,6 +35,7 @@ test('create a container as a module of an existing platform, from Home search a
   // page (`ElementsPage.tsx`'s own `HomeSearch` wiring) — not a second,
   // bespoke "+ Add" implementation.
   await goToModelHome(page);
+  await openPortfolioMenu(page);
   await page.getByRole('link', { name: 'Browse all elements →' }).click();
   await expect(page.getByRole('heading', { name: 'Elements' })).toBeVisible();
   // The create control sits behind "+ Add element" on this page.

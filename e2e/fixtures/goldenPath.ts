@@ -392,3 +392,15 @@ export async function openHealthView(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Health', exact: true }).click();
   await expect(page.getByTestId('health-findings-panel')).toBeVisible();
 }
+
+/** On a phone the Portfolio's views, filters and exports sit behind a "Views and filters" button; opens them if they are closed. Does nothing at desktop width or on a page without the button. */
+export async function openPortfolioControls(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'Views and filters' });
+  if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
+}
+
+/** On a phone the Portfolio page's links and "Make this my start page" sit behind a "More actions" button; opens it if closed. Does nothing at desktop width. */
+export async function openPortfolioMenu(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: 'More actions' });
+  if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
+}

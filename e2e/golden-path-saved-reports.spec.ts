@@ -6,7 +6,7 @@
  */
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openPortfolioControls } from './fixtures/goldenPath';
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const XLSX_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
@@ -21,6 +21,7 @@ test('save a view as a report, keep a copy of it, and download it', async ({ pag
   await goToModelHome(page);
   await clickNavItem(page, 'Portfolio');
   await expect(page.getByText('Ledger System').first()).toBeVisible();
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'Save as report…' }).click();
   await page.getByLabel('Report name').fill('Estate costs');
   await page.getByRole('button', { name: 'Save', exact: true }).click();

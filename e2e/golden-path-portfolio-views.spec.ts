@@ -5,7 +5,7 @@
  * all" goes back. The AI views are not offered while no system records AI use.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openPortfolioControls } from './fixtures/goldenPath';
 
 test('choose a Portfolio view: it applies at once, says what it shows, and explains an empty answer', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'portfolioviews');
@@ -23,6 +23,7 @@ test('choose a Portfolio view: it applies at once, says what it shows, and expla
   await expect(page.getByRole('button', { name: 'Systems using AI' })).toHaveCount(0);
 
   // A new system has no planned action yet: the view applies on one click.
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'No planned action' }).click();
   await expect(page.getByRole('heading', { name: 'No planned action' })).toBeVisible();
   await expect(page.getByText('Ledger System').first()).toBeVisible();

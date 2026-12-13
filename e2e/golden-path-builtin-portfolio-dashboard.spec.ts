@@ -5,7 +5,7 @@
  * Reports, sees live numbers, and nothing on it is editable. No cost tile.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openPortfolioMenu } from './fixtures/goldenPath';
 
 test('the portfolio dashboard is there from Home with no setup', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'builtin-dashboard');
@@ -15,6 +15,7 @@ test('the portfolio dashboard is there from Home with no setup', async ({ page }
 
   // From Home.
   await goToModelHome(page);
+  await openPortfolioMenu(page);
   await page.getByTestId('portfolio-dashboard-link').click();
   await expect(page.getByRole('heading', { name: 'Application portfolio overview', level: 1 })).toBeVisible();
   await expect(page.getByText('Built in for everyone in the organisation')).toBeVisible();

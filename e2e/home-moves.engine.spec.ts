@@ -3,6 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import { openPortfolioMenu } from './fixtures/goldenPath';
 import type { CommitEnvelope } from '../src/contracts/delta';
 import { getMainBranch } from '../src/db/branches';
 import { commitToBranch } from '../src/db/commits';
@@ -72,7 +73,17 @@ test('what Home did now lives on Portfolio, the capability map, Decisions, Chang
 
     // Search and Add application are on Portfolio, ready to add, with the dashboard link beside them.
     await expect(page.getByPlaceholder('Search or create a capability, system, or actor…')).toBeVisible();
+    await openPortfolioMenu(page);
     await expect(page.getByTestId('portfolio-dashboard-link')).toBeVisible();
+
+    // On a phone the views, filters and exports are behind one button, so the list is near the top.
+    if (size.width < 768) {
+      const controls = page.getByRole('button', { name: 'Views and filters' });
+      await expect(controls).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Save as report…' })).toHaveCount(0);
+      await controls.click();
+      await expect(page.getByRole('button', { name: 'Save as report…' })).toBeVisible();
+    }
 
     // Mine on Decisions and Changes.
     await page.goto(`${base}/decisions`);
@@ -94,12 +105,14 @@ test('what Home did now lives on Portfolio, the capability map, Decisions, Chang
   // Choosing Portfolio as the start page makes opening the model go there.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`${base}/portfolio`);
+  await openPortfolioMenu(page);
   await page.getByRole('button', { name: 'Make this my start page' }).click();
   await expect(page.getByText('This is your start page')).toBeVisible();
   await page.goto(`${base}/start`);
   await expect(page).toHaveURL(/\/portfolio$/);
   // Projects can be chosen too.
   await page.goto(`${base}/projects`);
+  await openPortfolioMenu(page);
   await page.getByRole('button', { name: 'Make this my start page' }).click();
   await page.goto(`${base}/start`);
   await expect(page).toHaveURL(/\/projects$/);

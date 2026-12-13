@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { UUID } from '../../contracts/delta';
+import { Button } from '../components/Button/Button';
 import { Text } from '../components/Text/Text';
 import { countAnnualRunCosts } from '../elements/annualRunCost';
 import { useIsNarrowViewport } from '../landscape/useIsNarrowViewport';
@@ -60,6 +61,8 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
   // Picked by clicking a chart box. View-only: the saved report keeps only the filters above it.
   const [fitPick, setFitPick] = useState<ChartFit | null>(null);
   const narrow = useIsNarrowViewport(MOBILE_BREAKPOINT_PX);
+  // On a phone the ready-made views, filters and exports sit behind one "Views and filters" button, so the list starts near the top of the screen.
+  const [controlsOpen, setControlsOpen] = useState(false);
   // The view chosen from the buttons above, and the page's state when it was applied, so a later hand change can be said out loud.
   const [active, setActive] = useState<{ info: ViewInfo; appliedAs: string } | null>(null);
   const viewGroups = useMemo<ReadyViewGroup[]>(() => {
@@ -114,8 +117,8 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
     setExpandedRowId((current) => (current === elementId ? null : elementId));
   }
 
-  return (
-    <div>
+  const savedBar = (
+    <>
       {savedReports && (
         <SavedReportBar
           source="portfolio"
@@ -138,10 +141,15 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
             if (info) {
               setActive({ info, appliedAs: JSON.stringify({ includeContainers: restored.state.includeContainers, lifecycleStates: restored.state.lifecycleStates, filters: restored.state.filters, sortKey: restored.state.sortKey, sortDirection: restored.state.sortDirection, fitPick: null }) });
             }
+            if (narrow) setControlsOpen(false);
             return null;
           }}
         />
       )}
+    </>
+  );
+  const viewStrip = (
+    <>
       {active && (
         <PortfolioViewStrip
           name={active.info.name}
@@ -153,6 +161,10 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
           onShowAll={showAll}
         />
       )}
+    </>
+  );
+  const toolbar = (
+    <>
       <PortfolioToolbar
         sortKey={sortKey}
         sortDirection={sortDirection}
@@ -172,6 +184,10 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
         totalCount={visibleRows.length}
         showAiFilter={viewGroups.some((g) => g.label === PORTFOLIO_VIEW_GROUP_LABEL.ai) || filters.ai !== 'all'}
       />
+    </>
+  );
+  const exportBar = (
+    <>
       {exportStamp && (
         <div className={styles.exportActions}>
           <ExportViewButtons
@@ -187,6 +203,38 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
             }}
           />
         </div>
+      )}
+    </>
+  );
+
+  return (
+    <div>
+      {narrow ? (
+        <>
+          <div className={styles.phoneBar}>
+            <Button variant="secondary" aria-expanded={controlsOpen} aria-controls="portfolio-phone-controls" onClick={() => { setControlsOpen((o) => !o); }}>
+              Views and filters
+            </Button>
+            <Text as="span" size="sm" tone="muted">
+              {view !== 'table' ? filteredRows.length : rows.length} of {visibleRows.length} {visibleRows.length === 1 ? 'application' : 'applications'}
+            </Text>
+          </div>
+          {controlsOpen && (
+            <div id="portfolio-phone-controls" className={styles.phonePanel}>
+              {savedBar}
+              {toolbar}
+              {exportBar}
+            </div>
+          )}
+          {viewStrip}
+        </>
+      ) : (
+        <>
+          {savedBar}
+          {viewStrip}
+          {toolbar}
+          {exportBar}
+        </>
       )}
       {notEntered > 0 && (
         <Text as="p" size="sm" tone="muted" className={styles.notEnteredBanner}>

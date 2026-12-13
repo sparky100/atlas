@@ -18,7 +18,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { clickNavItem } from './fixtures/goldenPath';
+import { clickNavItem, openPortfolioMenu } from './fixtures/goldenPath';
 
 test('sign-up through org and model creation to ModelHome\'s front doors', async ({ page }) => {
   const email = `orghome-${randomUUID()}@example.test`;
@@ -73,6 +73,7 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   await expect(page.getByRole('heading', { name: 'Portfolio', exact: true })).toBeVisible();
   await expect(page.getByPlaceholder('Search or create a capability, system, or actor…')).toBeVisible();
 
+  await openPortfolioMenu(page);
   const browseLink = page.getByRole('link', { name: 'Browse all elements →' });
   await expect(browseLink).toBeVisible();
   await browseLink.click();
