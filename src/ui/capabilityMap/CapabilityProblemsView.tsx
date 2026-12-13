@@ -3,7 +3,7 @@ import type { UUID } from '../../contracts/delta';
 import type { MemberRole } from '../../db/types';
 import { Loading } from '../components/Loading/Loading';
 import { Text } from '../components/Text/Text';
-import { WhereToFocus } from '../home/DirectorHome';
+import { WhereToFocus } from '../home/WhereToFocus';
 import { useProblemsState } from './problemsContext';
 
 /**

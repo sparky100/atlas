@@ -107,6 +107,11 @@ export function PortfolioPage() {
               Application portfolio dashboard →
             </Text>
           </Link>
+          <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/elements`}>
+            <Text as="span" size="sm">
+              Browse all elements →
+            </Text>
+          </Link>
           <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>
           {canShowHealth && (
             <div className={styles.viewToggle} role="group" aria-label="Portfolio view">

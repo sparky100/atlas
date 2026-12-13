@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { modelNavSectionFor } from './modelNavSection';
 
 describe('modelNavSectionFor', () => {
-  it('treats the bare model path as home', () => {
-    expect(modelNavSectionFor('')).toBe('home');
-    expect(modelNavSectionFor('/')).toBe('home');
+  it('gives the bare model path no section (it redirects to the start page)', () => {
+    expect(modelNavSectionFor('')).toBeNull();
+    expect(modelNavSectionFor('/')).toBeNull();
   });
 
   it('matches the capability map', () => {

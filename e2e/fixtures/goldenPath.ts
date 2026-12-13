@@ -82,9 +82,9 @@ export async function signUpCreateOrgAndModel(page: Page, prefix: string): Promi
   const modelLink = page.getByRole('link', { name: modelName });
   await expect(modelLink).toBeVisible();
   await modelLink.click();
-  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
-  await expect(page.getByRole('heading', { name: modelName })).toBeVisible();
+  // Opening a model lands on the capability map (the default start page). Home is retired: these specs begin where applications are added, Portfolio, reached by the nav as a person would.
+  await clickNavItem(page, 'Portfolio');
+  await expect(page.getByRole('heading', { name: 'Portfolio' })).toBeVisible();
   const modelSlugMatch = /\/o\/[^/]+\/m\/([^/?]+)/.exec(page.url());
   if (!modelSlugMatch?.[1]) throw new Error(`could not read the model slug out of ${page.url()}`);
 
@@ -335,8 +335,8 @@ export async function addCapability(page: Page, name: string): Promise<void> {
 }
 
 /**
- * Click "Home" (ModelNav's own first section) to get back to ModelHome
- * from anywhere in the model. At 390px, `ModelNav` becomes a bottom bar
+ * Home is retired (proposals/home-three-lenses): this goes to Portfolio, where
+ * applications are added, from anywhere in the model. At 390px, `ModelNav` becomes a bottom bar
  * (its own module comment) that the add-system toast (also pinned to the
  * viewport bottom, `add-a-system-flow.spec.ts`'s own "pinned full-width at
  * the viewport bottom" case) visually overlaps and blocks clicks on —
@@ -346,7 +346,7 @@ export async function addCapability(page: Page, name: string): Promise<void> {
 export async function goToModelHome(page: Page): Promise<void> {
   const toastDismiss = page.getByTestId('add-system-toast').getByRole('button', { name: 'Dismiss' });
   if (await toastDismiss.isVisible().catch(() => false)) await toastDismiss.click();
-  await page.getByRole('link', { name: 'Home', exact: true }).click();
+  await clickNavItem(page, 'Portfolio');
 }
 
 /**

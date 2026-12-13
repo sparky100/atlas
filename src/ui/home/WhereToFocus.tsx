@@ -1,240 +1,23 @@
 import { HomeViewLink } from './HomeViewLink';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { BlueprintFrame } from '../components/BlueprintFrame/BlueprintFrame';
 import { Button } from '../components/Button/Button';
-import { LinkButton } from '../components/Button/LinkButton';
 import { domainCoverageSummary } from '../capabilityMap/domainSummary';
 import { Chip } from '../components/Chip/Chip';
-import { EmptyState } from '../components/EmptyState/EmptyState';
 import { Text } from '../components/Text/Text';
-import { WORK_COPY } from '../work/workCopy';
 import type { UUID } from '../../contracts/delta';
 import type { MemberRole } from '../../db/types';
-import { formatDate } from '../time';
-import { CapabilityMapImportPanel } from '../capabilityMap/CapabilityMapImportPanel';
 import { attributesRecord } from '../elements/attributesRecord';
 import { decisionPrefillToSearchParams, prefillFromCapabilityNoSupportersFinding, prefillFromWeakFitCapabilities, prefillFromSystemAtEndOfLife, projectPrefillFromDecisionPrefill } from '../decisions/decisionPrefill';
-import { GoalsWithoutCapabilityNote } from '../goals/GoalsWithoutCapabilityNote';
-import { PrincipleDeparturesNote } from '../principles/PrincipleDeparturesNote';
 import { capabilityMetaLine, unrecordedFactsSummary } from './capabilityImportance';
 import { compareWeakTiles, formatWeakFitPillLabel, isCapabilityTileWeak, tileMatchesFocus, tileSeverity, weakFitPillTone, type FocusFilter } from './capabilityTileFit';
 import { ValueStreamsOutcomeView } from '../valueStreams/ValueStreamsOutcomeView';
-import { canStartDecision } from '../orgs/useMembership';
 import { canStartProject } from '../orgs/roleGates';
 import { StartProjectLink } from '../projects/StartProjectLink';
 import type { CapabilityTileData } from '../../db/modelHome';
 import type { DirectorHomeData } from './useDirectorHome';
-import type { OpenDecisionSummary, ProjectSummary, RecentRecord } from './whatWeAreDoing';
 import { isNothingInHand, NOTHING_IN_HAND, type TileInHand } from './tileInHand';
-import { formatProjectProgress, projectStatusLabel, projectStatusTone } from '../projects/projectModel';
-import styles from './DirectorHome.module.css';
-
-export interface DirectorHomeProps {
-  data: DirectorHomeData;
-  reload: () => void;
-  modelId: UUID;
-  userId: UUID | null;
-  /** Gates the door's only create controls — "Start a project" / "Start a decision" ("What we're doing") and each weak tile's own actions — the same way every other entry point to them is gated. */
-  role: MemberRole | null;
-  orgSlug: string;
-  modelSlug: string;
-  /** The director door's own already-resolved main head commit id — passed straight to `ValueStreamsOutcomeView` (the "By outcome" reading) the same way `useDirectorHome` already uses it. */
-  mainCommitIdHint: UUID | null;
-  /** Switches Home to My work — UI-principles §3's one-home-per-finding rule: model-quality findings live on My work, so this door links across to them rather than repeating them. */
-  onShowMyWork: () => void;
-}
-
-/**
- * The director's door (UI-principles §3.1, built to Handoff 7d —
- * `docs/HANDOFF-7d-director-door.md`, revised by UI-principles §3 on
- * 2026-10-04): one vertical read — weakness first, then what we're doing
- * about it (projects in hand and open decisions, never raw changes), then
- * what's recent. No branch selector and no inline edit; its only create
- * controls start a project or a decision (the search box lives in
- * `ModelHome`'s shared title row, common to
- * both doors — see this component's own module comment in the handoff
- * doc for the one place this build simplified the literal layout: the
- * title/search chrome stays the existing shared header rather than a
- * director-only redesign of it, to avoid touching the architect door).
- */
-export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, modelSlug, mainCommitIdHint, onShowMyWork }: DirectorHomeProps) {
-  const capabilityMapHref = `/o/${orgSlug}/m/${modelSlug}/capability-map`;
-  // The same glance rule for the side column: a few rows of work at first,
-  // then "Show all" — otherwise every extra project in hand lengthens the
-  // page and pushes "What's recent" out of view.
-  const [showAllWork, setShowAllWork] = useState(false);
-  const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
-  const { whatWeAreDoing } = data;
-  const openDecisionCount = whatWeAreDoing.decisionsOutsideProjects.length + whatWeAreDoing.projects.reduce((n, p) => n + p.progress.openDecisions, 0);
-  // One cap per list, the same glance rule as the focus tiles: a long tail
-  // of projects (or of portfolio decisions) lengthens the page and pushes
-  // "What's recent" out of view, so each list shows a few rows and the rest
-  // sit behind "Show all". Kept per list so neither kind can disappear.
-  const workItemCount = whatWeAreDoing.projects.length + whatWeAreDoing.decisionsOutsideProjects.length;
-  const hasMoreWork = whatWeAreDoing.projects.length > WORK_ROWS_SHOWN || whatWeAreDoing.decisionsOutsideProjects.length > WORK_ROWS_SHOWN;
-  const shownProjects = showAllWork ? whatWeAreDoing.projects : whatWeAreDoing.projects.slice(0, WORK_ROWS_SHOWN);
-  const shownDecisionsOutsideProjects = showAllWork
-    ? whatWeAreDoing.decisionsOutsideProjects
-    : whatWeAreDoing.decisionsOutsideProjects.slice(0, WORK_ROWS_SHOWN);
-
-  if (data.tiles.length === 0) {
-    return (
-      <div className={styles.empty}>
-        <Text as="h2" size="xl">
-          The map is empty
-        </Text>
-        <Text as="p" tone="muted" className={styles.emptyIntro}>
-          Exposure, changes, and versions all read off the capability map — there's nothing to show until it has at least one capability.
-        </Text>
-        <CapabilityMapImportPanel modelId={modelId} userId={userId} onImported={reload} />
-      </div>
-    );
-  }
-
-  return (
-    <div className={styles.door}>
-      <div className={styles.layout}>
-      <WhereToFocus data={data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} onShowMyWork={onShowMyWork} />
-
-      <aside className={styles.sideColumn} aria-label="Work in progress and what's recent">
-        <section className={styles.sidePanel} aria-label="Work in progress">
-          <div className={styles.sectionHeader}>
-            <Text as="h2" size="xl" className={styles.sectionTitle}>
-              Work in progress
-            </Text>
-            <Text as="span" tone="muted" size="sm">
-              {plural(whatWeAreDoing.projects.length, 'project', 'projects')} in hand · {plural(openDecisionCount, 'open decision', 'open decisions')}
-            </Text>
-            {/* UI-principles §3 (2026-10-04): how a director starts work —
-                a project or a decision. Starting a change is My work's and
-                the Changes page's, not a briefing's. */}
-            <div className={styles.sideActions}>
-            {canStartProject(role) && (
-              <LinkButton variant="ghost" to={`${modelHref}/projects`}>
-                Start a project
-              </LinkButton>
-            )}
-            {canStartDecision(role) && (
-              <LinkButton variant="ghost" to={`${modelHref}/decisions`}>
-                Start a decision
-              </LinkButton>
-            )}
-            </div>
-            {(canStartProject(role) || canStartDecision(role)) && (
-              <Text as="p" size="sm" tone="muted">
-                A project: {WORK_COPY.project.toLowerCase()} A decision: {WORK_COPY.decision.toLowerCase()} Either one starts with the problem in your own words.
-              </Text>
-            )}
-          </div>
-          <GoalsWithoutCapabilityNote modelId={modelId} goalsHref={`${modelHref}/goals`} />
-          <PrincipleDeparturesNote modelId={modelId} principlesHref={`${modelHref}/principles`} />
-          {whatWeAreDoing.projects.length === 0 && whatWeAreDoing.decisionsOutsideProjects.length === 0 ? (
-            <EmptyState>No projects or open decisions right now.</EmptyState>
-          ) : (
-            <>
-              {shownProjects.length > 0 && (
-                <ul className={styles.workList} aria-label="Projects in hand">
-                  {shownProjects.map((summary) => (
-                    <ProjectWorkRow key={summary.project.id} summary={summary} modelHref={modelHref} />
-                  ))}
-                </ul>
-              )}
-              {shownDecisionsOutsideProjects.length > 0 && (
-                <>
-                  <Text as="h3" size="lg" className={styles.subsectionTitle}>
-                    Decisions outside a project
-                  </Text>
-                  <ul className={styles.workList} aria-label="Decisions outside a project">
-                    {shownDecisionsOutsideProjects.map((summary) => (
-                      <DecisionWorkRow key={summary.decision.id} summary={summary} modelHref={modelHref} />
-                    ))}
-                  </ul>
-                </>
-              )}
-              {hasMoreWork && (
-                <div className={styles.showAll}>
-                  <Button
-                    variant="ghost"
-                    onClick={() => {
-                      setShowAllWork((open) => !open);
-                    }}
-                    aria-expanded={showAllWork}
-                  >
-                    {showAllWork ? 'Show fewer' : `Show all ${String(workItemCount)} →`}
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-        </section>
-
-        <section className={styles.sidePanel} aria-label="What's recent">
-          <Text as="h2" size="xl" className={styles.sectionTitle}>
-            What's recent
-          </Text>
-          {/* UI-principles §3 (2026-10-04, step 4): what's moved since the
-              last version — decisions made, projects closed — before the
-              version stamps themselves. */}
-          <Text as="h3" size="lg" className={styles.subsectionTitle}>
-            {data.recentSince ? `Since ${data.recentSince.name}` : 'Decided and closed'}
-          </Text>
-          {data.recentRecords.length === 0 ? (
-            <EmptyState>{data.recentSince ? `No decisions made or projects closed since ${data.recentSince.name}.` : 'No decisions made or projects closed yet.'}</EmptyState>
-          ) : (
-            <ul className={styles.workList} aria-label="Decided and closed">
-              {data.recentRecords.slice(0, RECENT_SHOWN).map((record) => (
-                <li key={`${record.kind}-${record.id}`} className={styles.workRow}>
-                  <Link to={`${modelHref}/${record.kind === 'decision' ? 'decisions' : 'projects'}/${record.id}`}>
-                    <Text as="span">{record.title}</Text>
-                  </Link>
-                  <Text as="p" tone="muted" size="sm">
-                    {RECENT_OUTCOME_LABEL[record.outcome]} {formatDate(record.at)}
-                  </Text>
-                </li>
-              ))}
-              {data.recentRecords.length > RECENT_SHOWN && (
-                <li className={styles.workRow}>
-                  <Text as="span" tone="muted" size="sm">
-                    +{data.recentRecords.length - RECENT_SHOWN} more
-                  </Text>
-                </li>
-              )}
-            </ul>
-          )}
-          <Text as="h3" size="lg" className={styles.subsectionTitle}>
-            Versions
-          </Text>
-          {data.versions.length === 0 ? (
-            <EmptyState>No versions tagged yet.</EmptyState>
-          ) : (
-            <div className={styles.versionPlates}>
-              {data.versions.map((version, index) => {
-                const body = (
-                  <>
-                    <Text as="p" size="lg">
-                      {version.tag.name}
-                    </Text>
-                    <Text as="p" tone="muted" size="sm">
-                      tagged {formatDate(version.tag.created_at)} by {version.authorDisplay}
-                      {version.commitsSincePrevious !== null ? ` · ${version.commitsSincePrevious.toString()} changes since previous version` : ''}
-                    </Text>
-                  </>
-                );
-                return (
-                  <Link key={version.tag.id} to={`${capabilityMapHref}?ref=tag:${version.tag.name}`} className={styles.versionLink}>
-                    {index === 0 ? <BlueprintFrame>{body}</BlueprintFrame> : <div className={styles.versionPlate}>{body}</div>}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </aside>
-      </div>
-    </div>
-  );
-}
+import styles from './WhereToFocus.module.css';
 
 export interface WhereToFocusProps {
   data: DirectorHomeData;
@@ -390,22 +173,6 @@ export function WhereToFocus({ data, modelId, role, orgSlug, modelSlug, mainComm
 /** How many weak capability cards "Where to focus" shows before "Show all". */
 const FOCUS_TILES_SHOWN = 6;
 
-/** How many rows each list in "Work in progress" shows before "Show all" — the same glance rule as the focus tiles, so the side column cannot grow without limit. */
-const WORK_ROWS_SHOWN = 5;
-
-/** How many recent records "What's recent" lists before "+N more". */
-const RECENT_SHOWN = 5;
-
-const RECENT_OUTCOME_LABEL: Record<RecentRecord['outcome'], string> = {
-  decided: 'Decision made',
-  closed: 'Project closed',
-  cancelled: 'Project cancelled',
-};
-
-function plural(count: number, one: string, many: string): string {
-  return `${String(count)} ${count === 1 ? one : many}`;
-}
-
 /** One "Where to focus" counter: a big number and a muted label that together filter the cards to what they counted. */
 function FocusStat({ count, label, tone, active, disabled, onToggle }: { count: number; label: string; tone: 'warn' | 'neutral' | 'plain'; active: boolean; disabled: boolean; onToggle: () => void }) {
   const numberClass = tone === 'warn' ? styles.statWarn : tone === 'neutral' ? styles.statNeutral : undefined;
@@ -418,62 +185,6 @@ function FocusStat({ count, label, tone, active, disabled, onToggle }: { count: 
         {label}
       </Text>
     </button>
-  );
-}
-
-/** One project in hand: title (to its page), status when not simply active, owner, target date, progress counts, and its decisions' timing — overdue ones flagged in words, never colour alone. */
-function ProjectWorkRow({ summary, modelHref }: { summary: ProjectSummary; modelHref: string }) {
-  const { project, ownerDisplay, progress, overdueDecisions, nextDecisionDue, chosenOptions } = summary;
-  return (
-    <li className={styles.workRow}>
-      <div className={styles.workRowTitle}>
-        <Link to={`${modelHref}/projects/${project.id}`}>
-          <Text as="span" size="lg">
-            {project.title}
-          </Text>
-        </Link>
-        {project.status !== 'active' && <Chip tone={projectStatusTone(project.status)}>{projectStatusLabel(project.status)}</Chip>}
-        {overdueDecisions > 0 && (
-          <Link to={`${modelHref}/projects/${project.id}`}>
-            <Chip tone="warn">{plural(overdueDecisions, 'decision overdue', 'decisions overdue')}</Chip>
-          </Link>
-        )}
-      </div>
-      <Text as="p" tone="muted" size="sm">
-        {ownerDisplay}
-        {project.target_date !== null ? ` · target ${formatDate(project.target_date)}` : ''}
-        {nextDecisionDue !== null ? ` · next decision due ${formatDate(nextDecisionDue)}` : ''}
-      </Text>
-      <Text as="p" tone="faint" size="xs">
-        {formatProjectProgress(progress)}
-      </Text>
-      {chosenOptions.map((line) => (
-        <span key={line.decisionId} data-testid="home-chosen-option">
-          <Text as="p" tone="muted" size="sm">
-            <Link to={`${modelHref}/decisions/${line.decisionId}`}>Option chosen: {line.optionTitle}</Link>, {line.phrase}
-          </Text>
-        </span>
-      ))}
-    </li>
-  );
-}
-
-/** One open decision that belongs to no project — a portfolio-level decision (ADR-024 §1). */
-function DecisionWorkRow({ summary, modelHref }: { summary: OpenDecisionSummary; modelHref: string }) {
-  const { decision, ownerDisplay, overdue } = summary;
-  return (
-    <li className={styles.workRow}>
-      <div className={styles.workRowTitle}>
-        <Link to={`${modelHref}/decisions/${decision.id}`}>
-          <Text as="span">{decision.title}</Text>
-        </Link>
-        {overdue && <Chip tone="warn">overdue</Chip>}
-      </div>
-      <Text as="p" tone="muted" size="sm">
-        {ownerDisplay}
-        {decision.needed_by !== null ? ` · needed by ${formatDate(decision.needed_by)}` : ''}
-      </Text>
-    </li>
   );
 }
 
