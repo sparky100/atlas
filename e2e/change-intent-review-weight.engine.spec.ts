@@ -15,6 +15,7 @@ import type { CommitEnvelope, Delta } from '../src/contracts/delta';
 import { getBranch } from '../src/db/branches';
 import { commitToBranch } from '../src/db/commits';
 import { loadEnv } from '../src/db/env';
+import { openStartForm } from './fixtures/goldenPath';
 import { addArchitectMember, bootstrapChangeBranchFixture, submitForReviewWithReviewers } from './fixtures/changeBranchFixture';
 
 function seedSystemDelta(elementId: string, name: string, sourceId: string): Delta {
@@ -24,6 +25,7 @@ function seedSystemDelta(elementId: string, name: string, sourceId: string): Del
 /** The Changes page's own "New change" form — the one place a change of any intent but explore is started without an element in hand. Lands on the new change's own page. */
 async function createChangeFromChangesPage(page: Page, orgSlug: string, modelSlug: string, name: string, intent: 'record' | 'propose'): Promise<void> {
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
+  await openStartForm(page);
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create change' }) });
   await form.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(name);
   await form.getByRole('combobox').first().selectOption(intent);
