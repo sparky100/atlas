@@ -6,7 +6,7 @@ import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
 
 export interface UseStartPageResult {
-  /** The saved choice, `null` when none has been saved (the role decides — `resolveStartPage`). Meaningful only once `loading` is false. */
+  /** The saved choice, `null` when none has been saved (the capability map opens — `resolveStartPage`). Meaningful only once `loading` is false. */
   saved: StartPage | null;
   loading: boolean;
   /** Saves the choice (`null` goes back to "decide by my role"). The screen updates at once; a failed save is reported. */

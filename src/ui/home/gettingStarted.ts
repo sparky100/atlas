@@ -58,14 +58,17 @@ function myWorkVisitContent(role: string | null): { intro: string; links: FirstV
 }
 
 /** What the "First visit" card says for each role — what they can do here, not what the product is. */
-export function firstVisitContent(role: string | null, view: 'overview' | 'my-work' = 'overview'): { intro: string; links: FirstVisitLink[] } {
+export function firstVisitContent(role: string | null, view: 'overview' | 'my-work' | 'capability-map' = 'overview'): { intro: string; links: FirstVisitLink[] } {
   if (view === 'my-work') return myWorkVisitContent(role);
   const browse: FirstVisitLink[] = [
     { to: 'capability-map', text: 'Browse the capability map' },
     { to: 'landscape', text: 'See systems and how they connect' },
   ];
   if (role === 'owner' || role === 'architect') {
-    return { intro: 'This model already has data. Problems are listed under “Where to focus” below.', links: [...browse, { to: 'work', text: 'See what is being worked on' }] };
+    return {
+      intro: view === 'capability-map' ? 'This model already has data. Choose Problems, above the map, to see where capabilities are weak.' : 'This model already has data. Problems are listed under “Where to focus” below.',
+      links: [...browse, { to: 'work', text: 'See what is being worked on' }],
+    };
   }
   if (role === 'contributor') {
     return { intro: 'You can propose changes without touching the live model. Look around first.', links: [...browse, { to: 'changes', text: 'Start or open a change' }] };

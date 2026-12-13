@@ -34,7 +34,7 @@ export function StartPagePanel({ userId }: { userId: UUID }) {
                 setStartPage(START_PAGES.find((page) => page === value) ?? null);
               }}
             >
-              <option value={BY_ROLE}>The default for my role</option>
+              <option value={BY_ROLE}>The capability map (default)</option>
               {START_PAGES.map((page: StartPage) => (
                 <option key={page} value={page}>
                   {START_PAGE_LABELS[page]}
@@ -43,7 +43,7 @@ export function StartPagePanel({ userId }: { userId: UUID }) {
             </select>
           </label>
           <Text as="p" size="sm" tone="muted">
-            Owners and architects start on Home; everyone else starts on the capability map. Your choice follows you across organisations.
+            Without a choice, everyone starts on the capability map. Your choice follows you across organisations.
           </Text>
         </>
       )}

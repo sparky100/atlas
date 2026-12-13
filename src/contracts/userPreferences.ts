@@ -14,15 +14,15 @@ import type { UUID } from './delta';
 export const HOME_MODES = ['director', 'architect'] as const;
 export type HomeMode = (typeof HOME_MODES)[number];
 
-/** Where the app opens when a person enters a model. `home` is the Overview / My work page (its own switch, `HomeMode`, still decides which of the two it shows). */
-export const START_PAGES = ['home', 'capability-map', 'landscape'] as const;
+/** Where the app opens when a person enters a model. `home` is the old Overview / My work page, being retired: a saved `home` is read as the capability map once it is gone (proposals/home-three-lenses). */
+export const START_PAGES = ['home', 'capability-map', 'landscape', 'portfolio', 'projects'] as const;
 export type StartPage = (typeof START_PAGES)[number];
 
 /**
- * The start page when none has been saved: owners and architects — the people who maintain the model — start on Home; everyone else (contributors and viewers, who mostly read it) starts on the capability map. Pure, so the same rule is used by the redirect and by the settings screen.
+ * The start page when none has been saved: the capability map, for everyone (Simon, 2026-12-13). Pure, so the same rule is used by the redirect and by the settings screen.
  */
-export function resolveStartPage(saved: StartPage | null, isOwnerOrArchitect: boolean): StartPage {
-  return saved ?? (isOwnerOrArchitect ? 'home' : 'capability-map');
+export function resolveStartPage(saved: StartPage | null): StartPage {
+  return saved ?? 'capability-map';
 }
 
 export const DENSITY_PREFERENCES = ['comfortable', 'compact'] as const;

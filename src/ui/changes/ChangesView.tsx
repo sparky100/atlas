@@ -20,6 +20,7 @@ import { groupChangesList } from './changesListGroups';
 import { buildChangesHierarchy } from './changesHierarchy';
 import { useChangesHierarchyData } from './useChangesHierarchyData';
 import { OPEN_CHANGE_STATUSES } from '../../db/branches';
+import { MineToggle, useWhoFilter } from '../work/MineToggle';
 import { useRouteTiming } from '../perf/useRouteTiming';
 import { useChangeSummaries } from './useChangeSummaries';
 import { focusImpact } from './impactFocus';
@@ -56,7 +57,10 @@ export interface ChangesViewProps {
 export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCreate, aiEnabled = false, isOwner = false }: ChangesViewProps) {
   const navigate = useNavigate();
   const { setRef } = useSelectedRef();
-  const { status, branches, error, mainHeadCommitId, createChange } = useChanges(modelId, orgId, userId);
+  const { status, branches: allBranches, error, mainHeadCommitId, createChange } = useChanges(modelId, orgId, userId);
+  // Mine: changes this person started (the same meaning My work used).
+  const { mine, setMine } = useWhoFilter();
+  const branches = mine ? allBranches.filter((b) => userId !== null && b.created_by === userId) : allBranches;
   // E8 ("performance") phase 1: this route's own resolve/first-paint/data-complete marks — see useRouteTiming.ts's own module comment. `useChanges`' own status has no 'ready' state; 'idle' is its own "loaded, no create-form submission in flight" — the data-complete signal here.
   useRouteTiming('changes', status === 'idle');
   // The guided shortcuts pre-fill this form rather than creating a change
@@ -184,6 +188,7 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
           before, so the explainer would be a strange thing to show again;
           the empty state just below it is the one that's keyed on active
           only, since that's the one actually saying "nothing to see here." */}
+      {userId !== null && <MineToggle mine={mine} onChange={setMine} what="changes" />}
       {branches.length === 0 && status !== 'loading' && (
         <Panel>
           <Text as="p" size="sm">

@@ -26,7 +26,7 @@ function isDismissed(modelId: string): boolean {
  * pointed at "Where to focus", contributors at changes, viewers just at
  * browsing. Dismissal is per browser — a nudge, not data.
  */
-export function FirstVisit({ modelId, commitId, orgId, role, orgSlug, modelSlug, view = 'overview' }: { modelId: UUID; commitId: UUID | null; orgId: UUID; role: MemberRole | null; orgSlug: string; modelSlug: string; view?: 'overview' | 'my-work' }) {
+export function FirstVisit({ modelId, commitId, orgId, role, orgSlug, modelSlug, view = 'overview' }: { modelId: UUID; commitId: UUID | null; orgId: UUID; role: MemberRole | null; orgSlug: string; modelSlug: string; view?: 'overview' | 'my-work' | 'capability-map' }) {
   const [dismissed, setDismissed] = useState(() => isDismissed(modelId));
   const [show, setShow] = useState(false);
 

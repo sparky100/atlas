@@ -1,7 +1,9 @@
 import { Loading } from '../components/Loading/Loading';
 import { ModelEmptyState } from '../components/EmptyState/ModelEmptyState';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { Button } from '../components/Button/Button';
+import { AddApplicationPanel } from '../portfolio/AddApplicationPanel';
+import { MakeStartPageButton } from '../profile/MakeStartPageButton';
 import { PortfolioHealthView } from '../portfolio/PortfolioHealthView';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
@@ -94,7 +96,17 @@ export function PortfolioPage() {
             <Text as="h1" size="2xl">
               Portfolio
             </Text>
+            <MakeStartPageButton page="portfolio" />
           </div>
+          {!viewing && (
+            <AddApplicationPanel modelId={model.id} organisation={organisation} userId={userId} role={role} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
+          )}
+          {/* Built in for everyone, whatever the role: no setup, no cost. */}
+          <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+            <Text as="span" size="sm">
+              Application portfolio dashboard →
+            </Text>
+          </Link>
           <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>
           {canShowHealth && (
             <div className={styles.viewToggle} role="group" aria-label="Portfolio view">
