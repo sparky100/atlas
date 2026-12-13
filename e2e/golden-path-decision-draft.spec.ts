@@ -62,8 +62,8 @@ test('a draft can be discarded, and a frozen pack reads as a document with the o
   await expect(page.getByTestId('decision-draft-restore')).toHaveCount(0);
 
   const title = `Move quoting to the new tool ${randomUUID().slice(0, 8)}`;
-  await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
   await openStartForm(page);
+  await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
   await page.getByLabel('What is the problem or need?').fill('Quotes are slow and done by hand.');
   await page.getByLabel('Outcome: what will be better, for whom, by when').fill('Issue a connection quote in two days, not ten, by March 2027');
   await page.getByRole('button', { name: 'Start decision' }).click();
