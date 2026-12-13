@@ -14,6 +14,7 @@ import { useAuth } from '../auth/useAuth';
 import { MakeStartPageButton } from '../profile/MakeStartPageButton';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
 import { ViewingBranchBanner } from '../branches/ViewingBranchBanner/ViewingBranchBanner';
+import { CapabilityProblemsView } from '../capabilityMap/CapabilityProblemsView';
 import { hintedModelId, useMainBranch } from '../branches/useMainBranch';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { isViewingMode } from '../branches/viewingMode';
@@ -194,13 +195,17 @@ export function CapabilityMapPage() {
   // row ever matches it, so it just never renders expanded.
   const [expandedDomainId, setExpandedDomainId] = useState<UUID | null>(() => searchParams.get('domain'));
   // "List" (domains that open one at a time) or "Whole map" (every area on one screen). Kept in the URL so a link opens the same layout.
-  const wholeMap = searchParams.get('layout') === 'whole';
-  const setLayout = (next: 'list' | 'whole'): void => {
+  const layoutParam = searchParams.get('layout');
+  // "Problems" is today's Home "Where to focus", for the live model only (it reads main, as it was today), so it is not offered on a version, a change or a picked date.
+  const canShowProblems = ref.kind === 'main' && asAt === null;
+  const problemsView = layoutParam === 'problems' && canShowProblems;
+  const wholeMap = layoutParam === 'whole';
+  const setLayout = (next: 'list' | 'whole' | 'problems'): void => {
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
-        if (next === 'whole') updated.set('layout', 'whole');
-        else updated.delete('layout');
+        if (next === 'list') updated.delete('layout');
+        else updated.set('layout', next);
         return updated;
       },
       { replace: true },
@@ -434,15 +439,22 @@ export function CapabilityMapPage() {
               <div className={styles.mapColumn}>
               {hasContent && (
                 <div className={styles.layoutToggle} role="group" aria-label="Map layout">
-                  <Button variant={wholeMap ? 'ghost' : 'secondary'} aria-pressed={!wholeMap} onClick={() => { setLayout('list'); }}>
+                  <Button variant={!wholeMap && !problemsView ? 'secondary' : 'ghost'} aria-pressed={!wholeMap && !problemsView} onClick={() => { setLayout('list'); }}>
                     List
                   </Button>
-                  <Button variant={wholeMap ? 'secondary' : 'ghost'} aria-pressed={wholeMap} onClick={() => { setLayout('whole'); }}>
+                  <Button variant={wholeMap && !problemsView ? 'secondary' : 'ghost'} aria-pressed={wholeMap && !problemsView} onClick={() => { setLayout('whole'); }}>
                     Whole map
                   </Button>
+                  {canShowProblems && (
+                    <Button variant={problemsView ? 'secondary' : 'ghost'} aria-pressed={problemsView} onClick={() => { setLayout('problems'); }}>
+                      Problems
+                    </Button>
+                  )}
                 </div>
               )}
-              {wholeMap && hasContent ? (
+              {problemsView && hasContent ? (
+                <CapabilityProblemsView modelId={model.id} orgId={organisation?.id ?? ''} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} mainCommitIdHint={mainBranch?.head_commit_id ?? null} />
+              ) : wholeMap && hasContent ? (
                 <CapabilityWholeMapView
                   tree={state.data.tree}
                   colourBy={colourBy}
@@ -480,7 +492,7 @@ export function CapabilityMapPage() {
               )}
               </div>
               {/* V2b: net-new on this view (no prior focus/filter panel to replace) — gated on `hasContent` the same way colour-by's own control used to be (`capability-map-actions.engine.spec.ts`'s own "no view content for it to control yet"), since an empty map has nothing to inspect or filter either. */}
-              {hasContent && (
+              {hasContent && !problemsView && (
                 <Inspector
                   collapsed={inspectorCollapsed}
                   onToggleCollapsed={() => {

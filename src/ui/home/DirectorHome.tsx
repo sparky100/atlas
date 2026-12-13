@@ -60,19 +60,10 @@ export interface DirectorHomeProps {
  */
 export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, modelSlug, mainCommitIdHint, onShowMyWork }: DirectorHomeProps) {
   const capabilityMapHref = `/o/${orgSlug}/m/${modelSlug}/capability-map`;
-  // F6 Step 6 (ADR-023 "Views" item 2): the director door's own "By
-  // capability / By outcome" toggle — plain unpersisted component state
-  // (the "route via platforms" precedent), not a `user_preferences` column.
-  const [weaknessView, setWeaknessView] = useState<'capability' | 'outcome'>('capability');
-  // Only the most urgent few cards show at first so Work in progress and What's recent stay in view; "Show all" opens the rest.
-  const [showAllTiles, setShowAllTiles] = useState(false);
   // The same glance rule for the side column: a few rows of work at first,
   // then "Show all" — otherwise every extra project in hand lengthens the
   // page and pushes "What's recent" out of view.
   const [showAllWork, setShowAllWork] = useState(false);
-  // Which counter in "Where to focus" is filtering the cards — `null` shows
-  // every weak tile. One at a time; pressing the active one clears it.
-  const [focusFilter, setFocusFilter] = useState<FocusFilter | null>(null);
   const modelHref = `/o/${orgSlug}/m/${modelSlug}`;
   const { whatWeAreDoing } = data;
   const openDecisionCount = whatWeAreDoing.decisionsOutsideProjects.length + whatWeAreDoing.projects.reduce((n, p) => n + p.progress.openDecisions, 0);
@@ -101,125 +92,10 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
     );
   }
 
-  // F6.1 ("make capability fit-for-purpose visible to directors"): a tile
-  // is weak when its exposure tone says so *or* it has a poor-fit
-  // capability — a display rule only (`isCapabilityTileWeak`'s own doc
-  // comment); fit itself never becomes part of `tone` (ADR-023).
-  // Ordering only (the task's own rule): importance high → low, unset
-  // last, then fit/exposure severity, then name — `compareWeakTiles`'s
-  // own doc comment (`capabilityTileFit.ts`). Healthy capabilities are not listed here at all —
-  // the capability map shows every capability; this list is only the
-  // ones a director is actually deciding what to do about.
-  const weakTiles = data.tiles.filter((t) => isCapabilityTileWeak(t)).sort(compareWeakTiles);
-  const weakFitCount = weakTiles.filter((t) => t.weakFitCapabilities.length > 0).length;
-
-  // The counters filter the cards rather than sitting above them as a
-  // caption: a pressed counter shows every tile it counted (that is what
-  // asking for it means), while the unfiltered view keeps its glance cap.
-  const focusedTiles = focusFilter === null ? weakTiles : weakTiles.filter((t) => tileMatchesFocus(t, focusFilter));
-  const shownTiles = focusFilter !== null || showAllTiles ? focusedTiles : focusedTiles.slice(0, FOCUS_TILES_SHOWN);
-
   return (
     <div className={styles.door}>
       <div className={styles.layout}>
-      <section aria-label="Where to focus" className={styles.focusColumn}>
-        <div className={styles.sectionHeader}>
-          <Text as="h2" size="xl" className={styles.sectionTitle}>
-            Where to focus
-          </Text>
-          <Link to={capabilityMapHref} className={styles.sectionLink}>
-            <Text as="span" size="sm">
-              Open capability map →
-            </Text>
-          </Link>
-        </div>
-        {/* UI-principles §3: model-quality findings are My work's to show, not repeated here. */}
-        <HomeViewLink onClick={onShowMyWork}>Missing owners, links, labels and stale values are on My work →</HomeViewLink>
-        <div className={styles.viewToggle} role="group" aria-label="Weakness view">
-          <Button variant={weaknessView === 'capability' ? 'primary' : 'ghost'} onClick={() => { setWeaknessView('capability'); }} aria-pressed={weaknessView === 'capability'}>
-            By capability
-          </Button>
-          <Button variant={weaknessView === 'outcome' ? 'primary' : 'ghost'} onClick={() => { setWeaknessView('outcome'); }} aria-pressed={weaknessView === 'outcome'}>
-            By value stream
-          </Button>
-        </div>
-        {weaknessView === 'capability' && (
-          <>
-            {/* Visual pass item 4: these are the first thing a director should
-                read, so they get the same big-number/muted-label stat
-                treatment ArchitectHome.tsx's own Review queue count already
-                uses. They are also the way into the cards: each is a toggle
-                that filters the grid to the capabilities it counted, so a
-                director never has to scan every card to find "the 3". */}
-            <div className={styles.statsRow}>
-              <FocusStat
-                count={data.exposedCount}
-                tone={data.exposedCount > 0 ? 'warn' : 'plain'}
-                label={`${data.exposedCount === 1 ? 'capability depends' : 'capabilities depend'} on a system at end of life`}
-                active={focusFilter === 'exposed'}
-                disabled={data.exposedCount === 0}
-                onToggle={() => { setFocusFilter(focusFilter === 'exposed' ? null : 'exposed'); }}
-              />
-              <FocusStat
-                count={data.unrecordedCount}
-                tone={data.unrecordedCount > 0 ? 'neutral' : 'plain'}
-                label={`${data.unrecordedCount === 1 ? 'capability' : 'capabilities'} with no system recorded`}
-                active={focusFilter === 'unrecorded'}
-                disabled={data.unrecordedCount === 0}
-                onToggle={() => { setFocusFilter(focusFilter === 'unrecorded' ? null : 'unrecorded'); }}
-              />
-              <FocusStat
-                count={weakFitCount}
-                tone={weakFitCount > 0 ? 'warn' : 'plain'}
-                label={`${weakFitCount === 1 ? 'capability' : 'capabilities'} with a weak fit`}
-                active={focusFilter === 'fit'}
-                disabled={weakFitCount === 0}
-                onToggle={() => { setFocusFilter(focusFilter === 'fit' ? null : 'fit'); }}
-              />
-            </div>
-
-            {unrecordedFactsSummary(shownTiles) !== '' && (
-              <div data-testid="unrecorded-facts-summary">
-                <Text as="p" tone="muted" size="sm">
-                  {unrecordedFactsSummary(shownTiles)}
-                </Text>
-              </div>
-            )}
-            {weakTiles.length === 0 && (
-              <Text as="p" tone="muted" size="sm">
-                No capability needs attention. The capability map shows all of them.
-              </Text>
-            )}
-            <div className={styles.tileGrid}>
-              {shownTiles.map((tile) => (
-                <CapabilityTile key={tile.capability.element_id} tile={tile} orgSlug={orgSlug} modelSlug={modelSlug} emphasised role={role} inHand={data.inHandByTile.get(tile.capability.element_id) ?? NOTHING_IN_HAND} />
-              ))}
-            </div>
-            {focusFilter !== null ? (
-              <div className={styles.showAll}>
-                <Button variant="ghost" onClick={() => { setFocusFilter(null); }}>
-                  Show all capabilities
-                </Button>
-              </div>
-            ) : weakTiles.length > FOCUS_TILES_SHOWN ? (
-              <div className={styles.showAll}>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setShowAllTiles((open) => !open);
-                  }}
-                  aria-expanded={showAllTiles}
-                >
-                  {showAllTiles ? 'Show fewer' : `Show all ${String(weakTiles.length)} →`}
-                </Button>
-              </div>
-            ) : null}
-          </>
-        )}
-        {weaknessView === 'outcome' && (
-          <ValueStreamsOutcomeView modelId={modelId} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} />
-        )}
-      </section>
+      <WhereToFocus data={data} modelId={modelId} role={role} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} onShowMyWork={onShowMyWork} />
 
       <aside className={styles.sideColumn} aria-label="Work in progress and what's recent">
         <section className={styles.sidePanel} aria-label="Work in progress">
@@ -357,6 +233,155 @@ export function DirectorHome({ data, reload, modelId, userId, role, orgSlug, mod
       </aside>
       </div>
     </div>
+  );
+}
+
+export interface WhereToFocusProps {
+  data: DirectorHomeData;
+  modelId: UUID;
+  role: MemberRole | null;
+  orgSlug: string;
+  modelSlug: string;
+  mainCommitIdHint: UUID | null;
+  /** Home links across to My work; the capability map's Problems view has no such link. */
+  onShowMyWork?: () => void;
+  /** Home links to the capability map; the Problems view is already on it. Defaults to true. */
+  showMapLink?: boolean;
+}
+
+/**
+ * "Where to focus": the weak capabilities, with counters that filter them and a Start a project button on each. Shared by Home (Overview) and the capability map's Problems view while Home is being retired (proposals/home-three-lenses, step 1).
+ */
+export function WhereToFocus({ data, modelId, role, orgSlug, modelSlug, mainCommitIdHint, onShowMyWork, showMapLink = true }: WhereToFocusProps) {
+  const capabilityMapHref = `/o/${orgSlug}/m/${modelSlug}/capability-map`;
+  // F6 Step 6 (ADR-023 "Views" item 2): the director door's own "By
+  // capability / By outcome" toggle — plain unpersisted component state
+  // (the "route via platforms" precedent), not a `user_preferences` column.
+  const [weaknessView, setWeaknessView] = useState<'capability' | 'outcome'>('capability');
+  // Only the most urgent few cards show at first so Work in progress and What's recent stay in view; "Show all" opens the rest.
+  const [showAllTiles, setShowAllTiles] = useState(false);
+  // Which counter in "Where to focus" is filtering the cards — `null` shows
+  // every weak tile. One at a time; pressing the active one clears it.
+  const [focusFilter, setFocusFilter] = useState<FocusFilter | null>(null);
+  // F6.1 ("make capability fit-for-purpose visible to directors"): a tile
+  // is weak when its exposure tone says so *or* it has a poor-fit
+  // capability — a display rule only (`isCapabilityTileWeak`'s own doc
+  // comment); fit itself never becomes part of `tone` (ADR-023).
+  // Ordering only (the task's own rule): importance high → low, unset
+  // last, then fit/exposure severity, then name — `compareWeakTiles`'s
+  // own doc comment (`capabilityTileFit.ts`). Healthy capabilities are not listed here at all —
+  // the capability map shows every capability; this list is only the
+  // ones a director is actually deciding what to do about.
+  const weakTiles = data.tiles.filter((t) => isCapabilityTileWeak(t)).sort(compareWeakTiles);
+  const weakFitCount = weakTiles.filter((t) => t.weakFitCapabilities.length > 0).length;
+
+  // The counters filter the cards rather than sitting above them as a
+  // caption: a pressed counter shows every tile it counted (that is what
+  // asking for it means), while the unfiltered view keeps its glance cap.
+  const focusedTiles = focusFilter === null ? weakTiles : weakTiles.filter((t) => tileMatchesFocus(t, focusFilter));
+  const shownTiles = focusFilter !== null || showAllTiles ? focusedTiles : focusedTiles.slice(0, FOCUS_TILES_SHOWN);
+
+  return (
+    <section aria-label="Where to focus" className={styles.focusColumn}>
+        <div className={styles.sectionHeader}>
+          <Text as="h2" size="xl" className={styles.sectionTitle}>
+            Where to focus
+          </Text>
+          {showMapLink && (
+            <Link to={capabilityMapHref} className={styles.sectionLink}>
+              <Text as="span" size="sm">
+                Open capability map →
+              </Text>
+            </Link>
+          )}
+        </div>
+        {/* UI-principles §3: model-quality findings are My work's to show, not repeated here. */}
+        {onShowMyWork && <HomeViewLink onClick={onShowMyWork}>Missing owners, links, labels and stale values are on My work →</HomeViewLink>}
+        <div className={styles.viewToggle} role="group" aria-label="Weakness view">
+          <Button variant={weaknessView === 'capability' ? 'primary' : 'ghost'} onClick={() => { setWeaknessView('capability'); }} aria-pressed={weaknessView === 'capability'}>
+            By capability
+          </Button>
+          <Button variant={weaknessView === 'outcome' ? 'primary' : 'ghost'} onClick={() => { setWeaknessView('outcome'); }} aria-pressed={weaknessView === 'outcome'}>
+            By value stream
+          </Button>
+        </div>
+        {weaknessView === 'capability' && (
+          <>
+            {/* Visual pass item 4: these are the first thing a director should
+                read, so they get the same big-number/muted-label stat
+                treatment ArchitectHome.tsx's own Review queue count already
+                uses. They are also the way into the cards: each is a toggle
+                that filters the grid to the capabilities it counted, so a
+                director never has to scan every card to find "the 3". */}
+            <div className={styles.statsRow}>
+              <FocusStat
+                count={data.exposedCount}
+                tone={data.exposedCount > 0 ? 'warn' : 'plain'}
+                label={`${data.exposedCount === 1 ? 'capability depends' : 'capabilities depend'} on a system at end of life`}
+                active={focusFilter === 'exposed'}
+                disabled={data.exposedCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'exposed' ? null : 'exposed'); }}
+              />
+              <FocusStat
+                count={data.unrecordedCount}
+                tone={data.unrecordedCount > 0 ? 'neutral' : 'plain'}
+                label={`${data.unrecordedCount === 1 ? 'capability' : 'capabilities'} with no system recorded`}
+                active={focusFilter === 'unrecorded'}
+                disabled={data.unrecordedCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'unrecorded' ? null : 'unrecorded'); }}
+              />
+              <FocusStat
+                count={weakFitCount}
+                tone={weakFitCount > 0 ? 'warn' : 'plain'}
+                label={`${weakFitCount === 1 ? 'capability' : 'capabilities'} with a weak fit`}
+                active={focusFilter === 'fit'}
+                disabled={weakFitCount === 0}
+                onToggle={() => { setFocusFilter(focusFilter === 'fit' ? null : 'fit'); }}
+              />
+            </div>
+
+            {unrecordedFactsSummary(shownTiles) !== '' && (
+              <div data-testid="unrecorded-facts-summary">
+                <Text as="p" tone="muted" size="sm">
+                  {unrecordedFactsSummary(shownTiles)}
+                </Text>
+              </div>
+            )}
+            {weakTiles.length === 0 && (
+              <Text as="p" tone="muted" size="sm">
+                No capability needs attention. The capability map shows all of them.
+              </Text>
+            )}
+            <div className={styles.tileGrid}>
+              {shownTiles.map((tile) => (
+                <CapabilityTile key={tile.capability.element_id} tile={tile} orgSlug={orgSlug} modelSlug={modelSlug} emphasised role={role} inHand={data.inHandByTile.get(tile.capability.element_id) ?? NOTHING_IN_HAND} />
+              ))}
+            </div>
+            {focusFilter !== null ? (
+              <div className={styles.showAll}>
+                <Button variant="ghost" onClick={() => { setFocusFilter(null); }}>
+                  Show all capabilities
+                </Button>
+              </div>
+            ) : weakTiles.length > FOCUS_TILES_SHOWN ? (
+              <div className={styles.showAll}>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setShowAllTiles((open) => !open);
+                  }}
+                  aria-expanded={showAllTiles}
+                >
+                  {showAllTiles ? 'Show fewer' : `Show all ${String(weakTiles.length)} →`}
+                </Button>
+              </div>
+            ) : null}
+          </>
+        )}
+        {weaknessView === 'outcome' && (
+          <ValueStreamsOutcomeView modelId={modelId} orgSlug={orgSlug} modelSlug={modelSlug} mainCommitIdHint={mainCommitIdHint} />
+        )}
+    </section>
   );
 }
 
