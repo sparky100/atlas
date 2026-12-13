@@ -5,6 +5,13 @@ import { AuthProvider } from './auth/AuthProvider';
 import { queryClient } from './query/queryClient';
 import { ThemedApp } from './ThemedApp';
 
+// After Atlas is updated, a page opened from an older copy can fail to fetch its new code and show a blank screen. Reload once to pick up the new copy; the flag stops a loop if the failure is something else.
+window.addEventListener('vite:preloadError', () => {
+  if (sessionStorage.getItem('atlas-preload-reload') === '1') return;
+  sessionStorage.setItem('atlas-preload-reload', '1');
+  window.location.reload();
+});
+
 const container = document.getElementById('root');
 if (!container) throw new Error('#root element not found');
 
