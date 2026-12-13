@@ -103,15 +103,15 @@ test('landscape actions: "+ Add" collapses into a disclosure below 768px, with n
   await expect(page.getByRole('button', { name: '+ Add actor' })).toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 
-  // < 768px: both collapse into one "+ Add" disclosure — neither sits in
+  // < 768px: both collapse into the title row's one "⋯" menu (with the exports and the start page, like Portfolio's phone top) — neither sits in
   // the row directly any more.
   await page.setViewportSize({ width: 390, height: 800 });
-  const addToggle = page.getByRole('button', { name: '+ Add', exact: true });
+  const addToggle = page.getByRole('button', { name: 'More actions' });
   await expect(addToggle).toBeVisible();
   await expect(page.getByRole('button', { name: '+ Add system' })).not.toBeVisible();
   expect(await hasHorizontalScroll(page)).toBe(false);
 
-  // The "+ Add" disclosure reveals both add controls in place.
+  // The "⋯" menu reveals both add controls in place.
   await addToggle.click();
   await expect(page.getByRole('button', { name: '+ Add system' })).toBeVisible();
   await expect(page.getByRole('button', { name: '+ Add actor' })).toBeVisible();
