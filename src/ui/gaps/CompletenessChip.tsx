@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { Chip } from '../components/Chip/Chip';
 import { Text } from '../components/Text/Text';
-import { completenessLabel, missingFactsText, type Completeness } from './gaps';
+import { missingFactsText, type Completeness } from './gaps';
 
 export interface CompletenessChipProps {
   completeness: Completeness;
@@ -12,23 +12,22 @@ export interface CompletenessChipProps {
 }
 
 /**
- * "4 of 6 recorded": a plain count of key facts filled in — never a score,
- * never coloured (a half-complete element is not a fault). Says what is
- * missing in words next to it.
+ * Says only what needs doing: "2 key facts missing", with the names beside it. Draws nothing when every key fact is
+ * recorded (a count of "6 of 6" tells nobody anything), and is never coloured as a fault. Links to Fill in when the
+ * viewer can.
  */
 export function CompletenessChip({ completeness, fillInHref, scope }: CompletenessChipProps) {
-  if (completeness.total === 0) return null;
-  const missing = missingFactsText(completeness);
-  const chip = <Chip>{completenessLabel(completeness)}</Chip>;
+  const count = completeness.missing.length;
+  if (completeness.total === 0 || count === 0) return null;
+  const label = `${String(count)} key ${count === 1 ? 'fact' : 'facts'} missing`;
+  const chip = <Chip>{label}</Chip>;
   return (
     <>
-      {fillInHref ? <Link to={fillInHref} aria-label={`${completenessLabel(completeness)}${scope ? ` across ${scope}` : ''}. Fill in what is missing`}>{chip}</Link> : chip}
-      {(missing !== '' || scope) && (
-        <Text as="span" tone="muted" size="sm">
-          {scope ? `${scope}. ` : ''}
-          {missing !== '' ? `Missing: ${missing}` : ''}
-        </Text>
-      )}
+      {fillInHref ? <Link to={fillInHref} aria-label={`${label}${scope ? ` ${scope}` : ''}. Fill in what is missing`}>{chip}</Link> : chip}
+      <Text as="span" tone="muted" size="sm">
+        {scope ? `${scope}: ` : ''}
+        {missingFactsText(completeness)}
+      </Text>
     </>
   );
 }

@@ -156,6 +156,7 @@ export function ElementPage() {
   // Sprint 7i item 4: "Propose a change" — the contributor-at-main path
   // `ElementHeader.tsx`'s own former comment named as a real, named gap.
   const [proposingChange, setProposingChange] = useState(false);
+  const [draftingWithAi, setDraftingWithAi] = useState(false);
   // Prompt pack F0: the form itself shows the intent (defaulting to `correct`
   // from an element page, `branchIntent.ts`'s own default); there is no second
   // toggle outside it, so every entry point teaches the same form.
@@ -245,6 +246,8 @@ export function ElementPage() {
   // change branch but has no direct main-write path gets this instead of
   // `Edit` — never both (ElementHeader.tsx passes exactly one).
   const canPropose = ref.kind === 'main' && !canEdit && canCreateChangeBranch(role);
+  // system-only: the AI assistant drafts changes for a whole system.
+  const canDraftWithAi = ref.kind === 'main' && state.status === 'ready' && state.data.element.element_type === 'system' && canCreateChangeBranch(role) && userId !== null && organisation?.ai_assistant_enabled === true;
   // Sticky ref close-out: "read-only: under review" — the complement of
   // `canEdit` on a *branch* ref, the other reason (beyond role) `onEdit`
   // can be missing: the branch itself stopped taking commits the moment it
@@ -465,6 +468,7 @@ export function ElementPage() {
               onEdit={canEdit && editor.status === 'idle' ? editor.startEditing : undefined}
               onConfirmStillAccurate={canEdit && editor.status === 'idle' ? () => { void attestation.confirm(state.data.element, state.data.commitId); } : undefined}
               confirming={attestation.confirmingId === state.data.element.element_id}
+              onDraftWithAi={canDraftWithAi ? () => { setDraftingWithAi(true); } : undefined}
               onProposeChange={canPropose ? () => { setProposingChange(true); } : undefined}
               readOnlyReason={underReview ? 'Read-only: under review' : undefined}
               lifecycleTag={lifecycleTagFor(state.data.element, state.data.parent)}
@@ -655,9 +659,20 @@ export function ElementPage() {
                 onCancel={() => { setDeactivatePanel(null); }}
               />
             )}
-            {/* system-only: the AI assistant drafts changes for a whole system. */}
-            {ref.kind === 'main' && state.data.element.element_type === 'system' && canCreateChangeBranch(role) && userId && organisation?.ai_assistant_enabled && (
-              <DraftWithAi key={state.data.element.element_id} modelId={model.id} orgId={organisation.id} userId={userId} basePath={`/o/${orgSlug ?? ''}/m/${model.slug}`} elementName={state.data.element.name} />
+            {/* system-only: the AI assistant drafts changes for a whole system; started from the header menu. */}
+            {draftingWithAi && canDraftWithAi && (
+              <DraftWithAi
+                key={state.data.element.element_id}
+                startOpen
+                onOpenChange={(open) => {
+                  if (!open) setDraftingWithAi(false);
+                }}
+                modelId={model.id}
+                orgId={organisation.id}
+                userId={userId}
+                basePath={`/o/${orgSlug ?? ''}/m/${model.slug}`}
+                elementName={state.data.element.name}
+              />
             )}
             {proposingChange && (
               <Panel>

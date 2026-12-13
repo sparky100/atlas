@@ -139,6 +139,8 @@ export interface ElementHeaderProps {
   lifecycleTag?: LifecycleTagProps | undefined;
   /** Set when something is in flight on this element: the one-line summary ("2 projects · 1 decision") and the in-page link to the Being changed panel. Omitted when nothing is, or while loading. */
   beingChanged?: { summary: string; href: string } | undefined;
+  /** Menu item "Draft a change with AI…" — present only where the person may draft one (a system, with AI turned on). */
+  onDraftWithAi?: (() => void) | undefined;
   /** The Comments button (and the panel it opens), drawn among the header buttons. */
   commentsSlot?: ReactNode | undefined;
   /** "4 of 6 recorded" and what is missing, drawn beside the name; omitted where the element has no key facts. */
@@ -198,7 +200,7 @@ export interface ElementHeaderProps {
 /** The type said in words above the name; an icon alone does not say what this is. A container is a module (M2). */
 const ELEMENT_TYPE_WORD: Record<string, string> = { capability: 'Capability', system: 'System', container: 'Module', actor: 'Actor', value_stream: 'Value stream' };
 
-export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref, beingChanged, commentsSlot }: ElementHeaderProps) {
+export function ElementHeader({ element, existsFact, existsSource, onEdit, onConfirmStillAccurate, confirming, onProposeChange, rename, onRetire, onRemoveFromModel, onMerge, onConvertToModule, onDeactivate, onReactivate, readOnlyReason, interfacePlatform, lifecycleTag, completeness, contextHref, roadmapHref, startProjectHref, startProjectLabel, startDecisionHref, beingChanged, commentsSlot, onDraftWithAi }: ElementHeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
@@ -236,10 +238,15 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
 
   return (
     <header className={styles.header}>
-      {typeWord !== undefined && (
-        <Text as="p" tone="muted" size="xs" className={styles.typeWord ?? ''}>
-          {typeWord}
-        </Text>
+      {(typeWord !== undefined || existsFact) && (
+        <div className={styles.typeLine}>
+          {typeWord !== undefined && (
+            <Text as="p" tone="muted" size="xs" className={styles.typeWord ?? ''}>
+              {typeWord}
+            </Text>
+          )}
+          {existsFact && <FactBadge label={element.name} fact={existsFact} source={existsSource} />}
+        </div>
       )}
       <div className={styles.titleRow}>
         <ElementTypeGlyph type={element.element_type} external={isExternal} />
@@ -293,7 +300,6 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
           </Text>
         )}
         {lifecycleTag && <LifecycleTag {...lifecycleTag} />}
-        {completeness}
         {/* The tag already says planned or retired; the chip would repeat it. */}
         {lifecycleStatus !== null && lifecycleTone !== undefined && lifecycleStatus !== lifecycleTag?.state && <Chip tone={lifecycleTone}>{lifecycleStatus}</Chip>}
         {/* Plain text, not a Chip: version is free text in whatever scheme
@@ -324,22 +330,22 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
             <Chip tone="info">Being changed: {beingChanged.summary} ↓</Chip>
           </a>
         )}
+        {completeness}
         {isExternal && <Chip tone="neutral">{externalOrganisation ? `external (${externalOrganisation})` : 'external'}</Chip>}
       </div>
       <div className={styles.metaRow}>
-        {existsFact && <FactBadge label={element.name} fact={existsFact} source={existsSource} />}
         {onEdit && (
-          <Button variant="ghost" onClick={onEdit}>
+          <Button variant="secondary" onClick={onEdit}>
             ✎ Edit
           </Button>
         )}
         {onConfirmStillAccurate && (
-          <Button variant="ghost" onClick={onConfirmStillAccurate} disabled={confirming === true}>
+          <Button variant="secondary" onClick={onConfirmStillAccurate} disabled={confirming === true}>
             {confirming === true ? 'Confirming…' : '✓ Still accurate'}
           </Button>
         )}
         {onProposeChange && (
-          <Button variant="ghost" onClick={onProposeChange}>
+          <Button variant="secondary" onClick={onProposeChange}>
             Propose a change
           </Button>
         )}
@@ -382,7 +388,24 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
                 <Text as="span">{startProjectLabel ?? 'Start a project…'}</Text>
               </Link>
             )}
-            {(startProjectHref ?? startDecisionHref) && (onRetire ?? onMerge ?? onConvertToModule) && <div className={styles.menuDivider} role="separator" />}
+            {(startProjectHref ?? startDecisionHref) && (onDraftWithAi ?? onRetire ?? onMerge ?? onConvertToModule) && <div className={styles.menuDivider} role="separator" />}
+            {onDraftWithAi && (
+              <button
+                type="button"
+                className={styles.menuItem}
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDraftWithAi();
+                }}
+              >
+                <span className={styles.menuItemText}>
+                  <Text as="span">Draft a change with AI…</Text>
+                  <Text as="span" size="xs" tone="muted">
+                    Describe what should change; the Designer writes the edits.
+                  </Text>
+                </span>
+              </button>
+            )}
             {onRetire && (
               <button
                 type="button"
