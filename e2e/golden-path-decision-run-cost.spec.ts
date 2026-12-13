@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { compactDecision, changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
 
 async function setRunCost(page: Page, band: string): Promise<void> {
   await page.getByRole('button', { name: '✎ Edit' }).click();
@@ -56,7 +56,7 @@ test('replacing a costed system with a costed alternative on an option shows the
   await setRunCost(page, '50k_250k');
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('PM');
-  await page.getByRole('link', { name: 'PM', exact: true }).first().click();
+  await homeSearchResult(page, 'PM').click();
   await expect(page.getByRole('heading', { name: 'PM' })).toBeVisible();
   await retireElement(page, '2026-06-01', 'Hana equivalent');
   await expect(page.getByText(/Replaced by/)).toBeVisible();

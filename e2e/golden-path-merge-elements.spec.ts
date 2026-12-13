@@ -5,7 +5,7 @@
  * URL construction.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult } from './fixtures/goldenPath';
 
 test('merge two near-duplicate systems, find the old name by search, then undo', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-merge');
@@ -44,6 +44,6 @@ test('merge two near-duplicate systems, find the old name by search, then undo',
   // matching its exact original name, not a substring both would satisfy.
   await goToModelHome(page);
   await searchBox.fill('Customer Billing Systm');
-  await page.getByRole('link', { name: 'Customer Billing Systm', exact: true }).first().click();
+  await homeSearchResult(page, 'Customer Billing Systm').click();
   await expect(page.getByRole('heading', { name: 'Customer Billing Systm' })).toBeVisible();
 });

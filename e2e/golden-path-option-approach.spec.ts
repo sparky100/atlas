@@ -5,14 +5,13 @@
  * 1280 and 390.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, signUpCreateOrgAndModel, openProblemsView } from './fixtures/goldenPath';
 
 test('say what kind of option it is when adding it, change it later, and it survives a reload', async ({ page }) => {
   test.slow();
   await signUpCreateOrgAndModel(page, 'optapproach');
   await addCapability(page, 'Connect a new customer');
-  await goToModelHome(page);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openProblemsView(page);
   await page.getByRole('link', { name: 'Start a project →' }).click();
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByRole('button', { name: 'Start project' }).click();

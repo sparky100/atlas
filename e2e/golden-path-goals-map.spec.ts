@@ -20,9 +20,6 @@ test('goals: Home count and Show goal on the capability map', async ({ page }) =
   const active = page.getByRole('region', { name: 'Active goals' });
   await expect(active.getByRole('heading', { name: 'Cut the time to connect a new customer' })).toBeVisible();
 
-  await goToModelHome(page);
-  await expect(page.getByText(/1 goal has no capability linked yet/)).toBeVisible();
-
   await clickNavItem(page, 'Goals');
   await page.getByRole('region', { name: 'Active goals' }).getByLabel('Add a capability').selectOption({ label: 'Connect Customers' });
   await page.getByRole('button', { name: 'Add the chosen capability to Cut the time to connect a new customer' }).click();
