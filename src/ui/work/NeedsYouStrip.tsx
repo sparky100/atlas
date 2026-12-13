@@ -7,7 +7,7 @@ import { needsYouLinks } from './needsYouLinks';
 import { useNeedsYou } from './useNeedsYou';
 
 /**
- * "Needs you", at the top of the Projects page: what is waiting on this person, each a link to where they act on it. Nothing is shown when nothing is waiting. It replaces the "waiting for you" lines on My work as Home is retired (proposals/home-three-lenses).
+ * "Needs you", at the top of Work overview and the Projects page: what is waiting on this person, each a link to where they act on it. Nothing is shown when nothing is waiting. It replaces the "waiting for you" lines on My work as Home is retired (proposals/home-three-lenses).
  */
 export function NeedsYouStrip({ modelId, orgId, userId, role, modelHref }: { modelId: UUID; orgId: UUID | null; userId: UUID | null; role: MemberRole | null; modelHref: string }) {
   const needs = useNeedsYou(modelId, orgId, userId, role);

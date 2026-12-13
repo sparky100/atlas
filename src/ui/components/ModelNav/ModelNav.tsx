@@ -59,11 +59,12 @@ const SECTION_LABELS: Record<RealSection, string> = {
  * sheet. Desktop and the narrow-desktop rail are unaffected — they always
  * show every section.
  */
-const BAR_SECTIONS: readonly RealSection[] = ['capability-map', 'landscape', 'portfolio', 'projects'];
+const BAR_SECTIONS: readonly RealSection[] = ['capability-map', 'landscape', 'portfolio', 'work'];
 
 /** F9 step 4: the bar's visible label where the full one is too long for a fifth of a phone's width. The full label stays the link's accessible name. */
 const SHORT_LABELS: Partial<Record<RealSection, string>> = {
   'capability-map': 'Capabilities',
+  work: 'Work',
 };
 
 /** V2b: the curated lucide-react set, UI-principles §2.0's own table — chrome only, never interchanged with `ElementTypeGlyph`. */
@@ -266,7 +267,7 @@ export function ModelNav({ orgSlug, modelSlug }: ModelNavProps) {
           </span>
         )}
         {section === 'changes' && openChangeCount !== null && openChangeCount > 0 && <CountBadge count={openChangeCount} singular="change" plural="changes" />}
-        {section === 'projects' && proposedProjectCount !== null && proposedProjectCount > 0 && <CountBadge count={proposedProjectCount} singular="proposed" plural="proposed" />}
+        {(section === 'projects' || section === 'work') && proposedProjectCount !== null && proposedProjectCount > 0 && <CountBadge count={proposedProjectCount} singular="proposed" plural="proposed" />}
         {section === 'decisions' && proposedDecisionCount !== null && proposedDecisionCount > 0 && <CountBadge count={proposedDecisionCount} singular="proposed" plural="proposed" />}
       </Link>
     );

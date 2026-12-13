@@ -95,13 +95,13 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await expect(nav.getByRole('link', { name: 'Capability map' })).toHaveAttribute('aria-current', 'page');
 
   // F9 step 4 (UI-principles §2.0): the bar holds exactly five targets —
-  // Capability map, Landscape, Portfolio, Projects and More — each at least 44px
+  // Capability map, Landscape, Portfolio, Work and More — each at least 44px
   // in both directions.
   const barTargets = [
     nav.getByRole('link', { name: 'Capability map' }),
     nav.getByRole('link', { name: 'Landscape' }),
     nav.getByRole('link', { name: 'Portfolio' }),
-    nav.getByRole('link', { name: 'Projects' }),
+    nav.getByRole('link', { name: 'Work overview' }),
     nav.getByRole('button', { name: /^More/ }),
   ];
   for (const target of barTargets) {
@@ -126,9 +126,9 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   await expect(page.getByRole('heading', { name: 'Portfolio', level: 1 })).toBeVisible();
   await expect(nav.getByRole('link', { name: 'Portfolio' })).toHaveAttribute('aria-current', 'page');
 
-  await nav.getByRole('link', { name: 'Projects' }).click();
-  await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
-  await expect(nav.getByRole('link', { name: 'Projects' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: 'Work overview' }).click();
+  await expect(page.getByRole('heading', { name: 'Work', exact: true, level: 1 })).toBeVisible();
+  await expect(nav.getByRole('link', { name: 'Work overview' })).toHaveAttribute('aria-current', 'page');
 
   // Two taps — More, then the item — reach every other section; the sheet
   // is grouped like the rail, and once there, More names the current
@@ -253,7 +253,7 @@ test('model nav: icons and groups at desktop width, icon-only with tooltips belo
   await expect(nav.getByText('Landscape', { exact: true })).toBeVisible();
   await expect(nav.getByText('Model', { exact: true })).toBeVisible();
   await expect(nav.getByText('Analyse', { exact: true })).toBeVisible();
-  await expect(nav.getByText('Work', { exact: true })).toBeVisible();
+  await expect(nav.getByText('Work', { exact: true }).first()).toBeVisible();
   await expect(nav.getByText('Record', { exact: true })).toBeVisible();
 
   // Narrow desktop (below 1024px, still the rail — not the <768px bottom
