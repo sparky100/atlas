@@ -31,6 +31,8 @@ interface DraftWithAiProps {
   commitId?: UUID | null;
   /** Lets the page hide its own manual form while this one is open. */
   onOpenChange?: (open: boolean) => void;
+  /** Opens the form straight away, for a page that offers the start from its own menu instead of this button. */
+  startOpen?: boolean;
   /**
    * A decision option's change: the form opens from one button with the title and brief already written from the option,
    * and the review that follows adds the edits to this same change (`intoBranchId`) instead of making a new one.
@@ -47,10 +49,10 @@ interface DraftWithAiProps {
   };
 }
 
-export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, prefill }: DraftWithAiProps) {
+export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, startOpen = false, prefill }: DraftWithAiProps) {
   const navigate = useNavigate();
   const { createJob, status, error } = useCaptureJobs(modelId, orgId, userId, false);
-  const [open, setOpenState] = useState(false);
+  const [open, setOpenState] = useState(startOpen);
   const [template, setTemplate] = useState<ChangeBriefTemplate | null>(null);
   const [values, setValues] = useState<BriefSlotValues>({});
   const [title, setTitle] = useState('');

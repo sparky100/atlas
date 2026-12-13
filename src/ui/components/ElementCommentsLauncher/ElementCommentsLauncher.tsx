@@ -29,7 +29,7 @@ export function ElementCommentsLauncher({ orgId, modelId, userId, role, elementI
   return (
     <>
       <Button
-        variant="ghost"
+        variant="secondary"
         aria-expanded={open}
         onClick={() => {
           if (open) reload();

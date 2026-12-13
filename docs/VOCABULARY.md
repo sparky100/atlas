@@ -49,7 +49,7 @@ Import and spreadsheets carry two of these as relationships (uses, flows to). Su
 
 **Planned, active and retired.** A system or module is **planned** until its **Introduced** date, **active** from then, and **retired** from its **Planned end** date. Views of today show only what is active. A link counts only when both ends are active. Planned and retired items still show on their own page and in Elements, tagged **Planned · from <date>** or **Retired · to <date>**.
 
-**Key facts "N of M recorded".** A plain count of how many key facts are recorded on a system, never a score.
+**Key facts "N of M recorded" / "N key facts missing".** A plain count of how many key facts are recorded on a system, never a score. The Elements Completeness column shows "N of M recorded"; an element's page says "N key facts missing" and shows nothing when none are missing.
 
 ## Work records
 

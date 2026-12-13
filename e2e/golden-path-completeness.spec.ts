@@ -1,5 +1,5 @@
 /**
- * "4 of 6 recorded", click-only from Home at 1280 and 390: Home's missing-facts count
+ * Key facts missing, click-only from Home at 1280 and 390: Home's missing-facts count
  * leads to Gaps; the system page's chip leads into Fill in on that system; Elements
  * shows a sortable Completeness column (a table at desktop width; phones show cards).
  */
@@ -19,14 +19,14 @@ test('completeness: Home count, system chip, Elements column', async ({ page }) 
   await page.getByRole('link', { name: /key facts? missing/ }).click();
   await expect(page.getByRole('heading', { name: 'Gaps', level: 1 })).toBeVisible();
 
-  // System page: the chip reads as a fraction and opens Fill in on this system.
+  // System page: the chip says how many key facts are missing and opens Fill in on this system.
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Payroll');
   await homeSearchResult(page, 'Payroll').click();
   await expect(page.getByRole('heading', { name: 'Payroll' })).toBeVisible();
-  const chip = page.getByRole('link', { name: /\d of \d recorded/ });
+  const chip = page.getByRole('link', { name: /key facts? missing/ });
   await expect(chip).toBeVisible();
-  await expect(page.getByText(/Missing: /)).toBeVisible();
+  await expect(chip).toContainText('missing');
   await chip.click();
   await expect(page.getByRole('region', { name: 'Gap walk' })).toBeVisible();
 
