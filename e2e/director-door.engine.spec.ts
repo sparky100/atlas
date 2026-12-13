@@ -223,7 +223,7 @@ test('Problems view: weakness grid (warn/info/healthy/unrecorded), and what is a
   await expect(page.getByRole('link', { name: /Electoral Services/ }).first()).toBeVisible();
 
   // The Problems view only offers to start a project or a decision — never a change.
-  await expect(page.getByRole('link', { name: 'Start a project', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start a project →' }).first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Propose a change' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'What happened' })).toHaveCount(0);
 

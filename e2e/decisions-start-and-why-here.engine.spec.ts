@@ -107,9 +107,8 @@ test('start a project from the director door\'s own weak-capability tile, then s
   const seedResult = await commitToBranch(owner, { modelId, branchId: main.id, expectedHeadCommitId: main.head_commit_id, envelope });
   if (!seedResult.ok) throw new Error(`startdecisiondirector fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
+  await expect(page.getByRole('region', { name: 'Where to focus' })).toBeVisible();
 
   const tile = page.getByRole('link', { name: /Adult Social Care/ });
   await expect(tile).toBeVisible();
