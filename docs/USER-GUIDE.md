@@ -446,6 +446,8 @@ Atlas is open source, licensed under the **GNU Affero General Public Licence, ve
 Click **Help** (the **?** in the top bar) from any organisation or model page to ask a question. It knows this guide, Atlas's list of words (the vocabulary behind it) and — on a model page — the name of the page you're on and a few counts about the model (capabilities, systems and open changes), so you can ask "what does this page show me?" as well as "how do I start a change?" It can't see your actual data (the names of your systems or capabilities), only that context. If you use an older word ("disposition", "TIME", "main"), it answers in the words the app uses now (**Planned action**, **live model**).
 
 
+If a page can't be drawn, Atlas shows **This page couldn't be shown** with **Reload** and **Go to Home** instead of a blank screen. Nothing is lost. Reloading usually fixes it, for example straight after Atlas has been updated; if it keeps happening, tell us which page you were on.
+
 ### Reviewed product evidence
 
 The catalogue supports dated product claims and a permanent copy of the sources used for an option. Reviewed products appear beside a **Buy a product** suggestion and in the products list on a decision, and any of them can become a **Use <product>** option with its citation (**Make it an option**). They are still not shown on capability pages or in Find options, and no product is recommended or approved by the catalogue itself.

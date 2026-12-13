@@ -1,3 +1,4 @@
+import { PageErrorBoundary } from './components/PageErrorBoundary/PageErrorBoundary';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router';
 import { SelectedRefProvider } from './branches/SelectedRefProvider';
@@ -91,6 +92,7 @@ export function App() {
   return (
     <BrowserRouter>
       <SelectedRefProvider>
+        <PageErrorBoundary>
         <Suspense fallback={<main style={{ padding: 'var(--space-8)' }}><Loading /></main>}>
           <Routes>
             <Route path="/sign-in" element={<SignIn />} />
@@ -149,6 +151,7 @@ export function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </PageErrorBoundary>
       </SelectedRefProvider>
     </BrowserRouter>
   );
