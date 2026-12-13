@@ -4,6 +4,7 @@ import type { SourceRow } from '../../../db/types';
 import { attributesRecord } from '../../elements/attributesRecord';
 import { lifecycleToneFor } from '../../elements/lifecycleTone';
 import type { UseElementRenameResult } from '../../elements/useElementRename';
+import { menuShiftFor } from './menuShiftFor';
 import { Button } from '../Button/Button';
 import { Link } from 'react-router';
 import { LinkButton } from '../Button/LinkButton';
@@ -201,23 +202,21 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const menuRef = useRef<HTMLDivElement>(null);
-  const [menuShift, setMenuShift] = useState(0);
   // The menu hangs from the "⋯" button's right edge, which is right for a
   // desktop header but pushes it off the left of the screen on a phone,
   // where the meta row wraps and leaves the button near the left gutter.
-  // Measured before paint and nudged sideways so it stays inside the
-  // viewport's 16px gutter either way.
+  // Measured once, before paint, each time it opens, and nudged sideways
+  // (straight on the element, not through state) so it stays inside the
+  // viewport's 16px gutter. Re-measuring after every shift once made a phone
+  // re-render without end (React error #185, a blank page).
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menuOpen || !menu) return;
-    const gutter = 16;
+    menu.style.transform = '';
     const rect = menu.getBoundingClientRect();
-    const naturalLeft = rect.left - menuShift;
-    const naturalRight = rect.right - menuShift;
-    const viewportWidth = document.documentElement.clientWidth;
-    const shift = naturalLeft < gutter ? gutter - naturalLeft : naturalRight > viewportWidth - gutter ? viewportWidth - gutter - naturalRight : 0;
-    if (shift !== menuShift) setMenuShift(shift);
-  }, [menuOpen, menuShift]);
+    const shift = menuShiftFor(rect.left, rect.right, document.documentElement.clientWidth);
+    if (shift !== 0) menu.style.transform = `translateX(${String(shift)}px)`;
+  }, [menuOpen]);
   const attrs = attributesRecord(element.attributes);
   const lifecycleStatus = typeof attrs.lifecycleStatus === 'string' ? attrs.lifecycleStatus : null;
   const lifecycleTone = lifecycleStatus !== null ? lifecycleToneFor(lifecycleStatus) : undefined;
@@ -360,7 +359,7 @@ export function ElementHeader({ element, existsFact, existsSource, onEdit, onCon
           <button type="button" className={styles.menuToggle} aria-expanded={menuOpen} aria-controls={menuId} aria-label="Element actions" onClick={() => { setMenuOpen((o) => !o); }}>
             <span aria-hidden="true">⋯</span>
           </button>
-          <div id={menuId} data-testid="element-actions-menu" ref={menuRef} className={[styles.menu, menuOpen ? styles.open : ''].filter(Boolean).join(' ')} style={menuShift !== 0 ? { transform: `translateX(${String(menuShift)}px)` } : undefined}>
+          <div id={menuId} data-testid="element-actions-menu" ref={menuRef} className={[styles.menu, menuOpen ? styles.open : ''].filter(Boolean).join(' ')}>
             {startDecisionHref && (
               <Link
                 to={startDecisionHref}
