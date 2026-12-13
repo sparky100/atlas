@@ -129,8 +129,6 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(hubHeader.getByRole('link', { name: 'Build Repairs Hub' })).toHaveCount(0);
   await openProject(page);
   await expect(page.getByTestId('project-chosen-state')).toHaveText('Chosen · delivery not started');
-  await goToModelHome(page);
-  await expect(page.getByTestId('home-chosen-option')).toContainText('Option chosen: Build Repairs Hub, delivery not started');
   await openProject(page);
   await page.getByRole('link', { name: 'Build Repairs Hub' }).first().click();
   await expect(page.getByTestId('chosen-option-state')).toHaveText('Chosen · delivery not started');

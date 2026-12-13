@@ -29,11 +29,13 @@ test('choose a Portfolio view: it applies at once, says what it shows, and expla
   await expect(page.getByText('Ledger System').first()).toBeVisible();
 
   // Nothing is planned to move or switch off: the page says so in words.
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'Planned to move or switch off' }).click();
   await expect(page.getByRole('heading', { name: 'Planned to move or switch off' })).toBeVisible();
   await expect(page.getByText('Nothing is planned to move or switch off yet.')).toBeVisible();
 
   // Show all goes back to the plain portfolio.
+  await openPortfolioControls(page);
   await page.getByRole('button', { name: 'Show all' }).click();
   await expect(page.getByRole('heading', { name: 'Planned to move or switch off' })).toHaveCount(0);
   await expect(page.getByText('Ledger System').first()).toBeVisible();

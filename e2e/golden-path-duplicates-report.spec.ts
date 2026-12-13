@@ -57,6 +57,8 @@ test('flag two near-duplicate systems, check from the report, merge, find the ol
   // The merged-away pair no longer flags a stray candidate — the report's
   // own join-based exclusion (src/db/duplicates.ts's own doc comment), not
   // just a matter of the check never having re-run since the merge.
-  await goToModelHome(page);
-  await expect(page.getByRole('link', { name: '0 duplicates flagged' })).toBeVisible();
+  await clickNavItem(page, 'Reports');
+  await page.getByRole('link', { name: /Duplicates/ }).first().click();
+  await page.getByRole('button', { name: 'Check now' }).click();
+  await expect(page.getByText(/PowerON/)).toHaveCount(0);
 });
