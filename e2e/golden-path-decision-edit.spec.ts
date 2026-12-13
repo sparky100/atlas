@@ -5,7 +5,7 @@
  * of it shows on the page. Once cancelled, it can no longer be edited.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { openStartForm, addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 test('edit a proposed decision: title, context, needed-by date and a concern; closed to edits once cancelled', async ({ page }) => {
   test.slow();
@@ -14,6 +14,7 @@ test('edit a proposed decision: title, context, needed-by date and a concern; cl
 
   await goToModelHome(page);
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('What to replce BW with');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What to replce BW with' })).toBeVisible();

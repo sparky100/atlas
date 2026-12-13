@@ -15,6 +15,7 @@ test('an option\'s change offers Draft the edits with AI, filled in from the opt
 
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `How do we connect a new customer? ${Date.now().toString()}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('New customers wait weeks to be billed.');

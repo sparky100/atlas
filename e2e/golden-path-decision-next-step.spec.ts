@@ -13,6 +13,7 @@ test('a decision tells the owner what to do next, and Projects says it is open',
 
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the quote tool? ${Date.now().toString()}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The quote tool is slow.');

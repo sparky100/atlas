@@ -26,6 +26,7 @@ async function createDecisionWithOption(page: Page) {
   await page.reload();
   await clickNavItem(page, 'Decisions');
   const title = `How should we meet the quoting need? ${Date.now().toString()}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(title);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Issue a connection quote in two days rather than ten.');

@@ -5,7 +5,7 @@
  * Principles page. Once the decision is cancelled the choice is read-only.
  */
 import { expect, test } from '@playwright/test';
-import { clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { openStartForm, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 test('a decision follows a principle, then departs from it with a reason; read-only once cancelled', async ({ page }) => {
   test.slow();
@@ -20,6 +20,7 @@ test('a decision follows a principle, then departs from it with a reason; read-o
 
   await goToModelHome(page);
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('What replaces the old CRM');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What replaces the old CRM' })).toBeVisible();

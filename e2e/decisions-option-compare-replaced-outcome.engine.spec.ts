@@ -40,6 +40,7 @@ test('a decision concerning a system directly, with an option that retires it an
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');

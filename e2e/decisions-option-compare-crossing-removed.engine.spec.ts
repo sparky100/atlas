@@ -80,6 +80,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Which removes the OT crossing? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The IT/OT crossing needs decommissioning.');

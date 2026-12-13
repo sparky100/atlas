@@ -11,7 +11,7 @@
  * follows.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView, openStartForm } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView } from './fixtures/goldenPath';
 
 test('rate a primary supporter a poor fit; the Director door flags the capability with its own pill, links to it, and starts a project for it', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'directorfit');
@@ -74,7 +74,6 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   await expect(page.getByRole('heading', { name: 'Improve Finance', level: 1 })).toBeVisible();
 
   const nextStep = page.getByTestId('start-project-decision');
-  await openStartForm(page);
   await nextStep.getByLabel('Decision title').fill('How should we improve Finance?');
   await nextStep.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'How should we improve Finance?' })).toBeVisible();

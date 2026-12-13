@@ -23,6 +23,7 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
   await goToModelHome(page);
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');

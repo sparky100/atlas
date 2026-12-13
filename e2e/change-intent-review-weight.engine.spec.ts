@@ -9,7 +9,6 @@
  * is what lets the same owner user submit, approve and merge a record
  * change from one session, exactly as a solo maintainer would today.
  */
-import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
@@ -26,7 +25,6 @@ function seedSystemDelta(elementId: string, name: string, sourceId: string): Del
 async function createChangeFromChangesPage(page: Page, orgSlug: string, modelSlug: string, name: string, intent: 'record' | 'propose'): Promise<void> {
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const form = page.locator('form').filter({ has: page.getByRole('button', { name: 'Create change' }) });
-  await openStartForm(page);
   await form.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(name);
   await form.getByRole('combobox').first().selectOption(intent);
   await form.getByRole('button', { name: 'Create change' }).click();
