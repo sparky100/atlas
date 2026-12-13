@@ -17,7 +17,8 @@ import { getOrCreateModelView } from '../../db/views';
 import type { ViewMode } from '../../db/viewMode';
 import { loadPlannedFuture, type PlannedFuture } from '../../db/plannedFuture';
 import { cloneHead } from '../../engine/deltas';
-import { lifecycleStateOf } from '../../engine/elementRead/fitAndExposure';
+import { lifecycleStateOf, replacedElementIds } from '../../engine/elementRead/fitAndExposure';
+import { listAllReplacesEdges } from '../../db/healthFindings';
 import { serializeHeadProjection, type HeadProjection } from '../../engine/projection';
 import { computeVersionDiff, type VersionDiff } from '../../engine/versionDiff';
 import type { ViewRow } from '../../db/types';
@@ -53,6 +54,8 @@ export interface LandscapeData {
   /** V2b's Inspector panel, Selection section's own "owners by role" — `owns` edges targeting a system at this commit, same "raw input, fetched once here" shape as `supportsEdges` above. */
   ownsEdges: RelationshipsHeadRow[];
   l1AncestorByCapabilityId: Map<UUID, ElementsHeadRow>;
+  /** Systems and modules a live `replaces` link retires (the retiring side), so a phone area card never counts a replaced one as a problem. */
+  replacedIds: ReadonlySet<UUID>;
   /** Every capability in the model at this commit, for the Matrix view's columns. */
   capabilitiesById: Map<UUID, ElementsHeadRow>;
   /** Populated only when `ref` is a branch and `mode === 'diff'` (UI-principles §6.2/§6.3) — `null` for `main`/`tag`, and for `asIs`/`toBe`, where there's nothing to highlight against. */
@@ -207,27 +210,28 @@ export function useLandscape(
       // shape); the capability list gives every level-1 ancestor without
       // the old per-level lookups.
       let commitScope:
-        | { edgeRows: RelationshipsHeadRow[]; supportsRows: RelationshipsHeadRow[]; ownsRows: RelationshipsHeadRow[]; capabilities: ElementsHeadRow[]; view: ViewRow }
+        | { edgeRows: RelationshipsHeadRow[]; supportsRows: RelationshipsHeadRow[]; ownsRows: RelationshipsHeadRow[]; replacesRows: RelationshipsHeadRow[]; capabilities: ElementsHeadRow[]; view: ViewRow }
         | undefined;
       const loadCommitScope = async (commit: UUID): Promise<[ElementsHeadRow[], ElementsHeadRow[], ElementsHeadRow[]]> => {
-        const [systems, actors, containers, edgeRows, supportsRows, ownsRows, capabilities, view] = await Promise.all([
+        const [systems, actors, containers, edgeRows, supportsRows, ownsRows, replacesRows, capabilities, view] = await Promise.all([
           listSystemsForLandscape(supabase, commit),
           listActorsForLandscape(supabase, commit),
           listContainersForLandscape(supabase, commit),
           listAllLandscapeEdgeRows(supabase, commit),
           listAllSupportsEdgeRows(supabase, commit),
           listAllOwnsEdgeRows(supabase, commit),
+          listAllReplacesEdges(supabase, commit),
           listCapabilitiesForMap(supabase, commit),
           getOrCreateModelView(supabase, { id: crypto.randomUUID(), orgId: currentOrgId, modelId: currentModelId, kind: 'landscape', name: 'Landscape', createdBy: currentUserId, branchId: null }),
         ]);
-        commitScope = { edgeRows, supportsRows, ownsRows, capabilities, view };
+        commitScope = { edgeRows, supportsRows, ownsRows, replacesRows, capabilities, view };
         return [systems, actors, containers];
       };
       // Populated only for a branch ref, closed over below so every
       // downstream query (edges, supports, capability lookups) reads the
       // same folded state instead of re-resolving it per call.
       let systemsSource:
-        | { edges: (systemIds: UUID[], actorIds: UUID[]) => RelationshipsHeadRow[]; supports: (systemIds: UUID[]) => RelationshipsHeadRow[]; owns: (systemIds: UUID[]) => RelationshipsHeadRow[]; byIds: (ids: UUID[]) => Map<UUID, ElementsHeadRow> }
+        | { edges: (systemIds: UUID[], actorIds: UUID[]) => RelationshipsHeadRow[]; supports: (systemIds: UUID[]) => RelationshipsHeadRow[]; owns: (systemIds: UUID[]) => RelationshipsHeadRow[]; byIds: (ids: UUID[]) => Map<UUID, ElementsHeadRow>; replacedIds: Set<UUID> }
         | undefined;
 
       let projectionCapabilities: ElementsHeadRow[] = [];
@@ -242,6 +246,7 @@ export function useLandscape(
         supports: (systemIds) => projectionSupportsEdgesForSystems(projection, systemIds),
         owns: (systemIds) => projectionOwnsEdgesForSystems(projection, systemIds),
         byIds: (ids) => projectionElementsByIds(projection, ids),
+        replacedIds: replacedElementIds(projection.relationshipsHead),
       });
 
       if (ref.kind === 'branch') {
@@ -338,6 +343,7 @@ export function useLandscape(
       let edges: RelationshipsHeadRow[];
       let supportsEdges: RelationshipsHeadRow[];
       let ownsEdges: RelationshipsHeadRow[];
+      let replacedIds: Set<UUID>;
       let l1AncestorByCapabilityId: Map<UUID, ElementsHeadRow>;
       let allCapabilitiesById: Map<UUID, ElementsHeadRow>;
       let view: ViewRow;
@@ -345,6 +351,7 @@ export function useLandscape(
         edges = systemsSource.edges(systemIds, actorIds);
         supportsEdges = systemsSource.supports(systemIds);
         ownsEdges = systemsSource.owns(systemIds);
+        replacedIds = systemsSource.replacedIds;
         allCapabilitiesById = new Map(projectionCapabilities.map((c) => [c.element_id, c]));
         const projectionByIds = systemsSource.byIds;
         l1AncestorByCapabilityId = await loadL1AncestorByCapabilityId((ids) => Promise.resolve(projectionByIds([...ids])), supportsEdges);
@@ -356,6 +363,7 @@ export function useLandscape(
         edges = filterLandscapeEdges(commitScope.edgeRows, systemIds, actorIds);
         supportsEdges = filterSupportsEdgesForSystems(commitScope.supportsRows, systemIds);
         ownsEdges = filterOwnsEdgesForSystems(commitScope.ownsRows, systemIds);
+        replacedIds = replacedElementIds(commitScope.replacesRows);
         const capabilitiesById = new Map(commitScope.capabilities.map((c) => [c.element_id, c]));
         allCapabilitiesById = capabilitiesById;
         l1AncestorByCapabilityId = new Map();
@@ -370,7 +378,7 @@ export function useLandscape(
 
       const systemsById = new Map(allSystems.map((s) => [s.element_id, s]));
       const actorsById = new Map(allActors.map((a) => [a.element_id, a]));
-      if (!cancelled) setState({ status: 'ready', data: { commitId, view, systemsById, platformIdByInterfaceId, actorsById, edges, supportsEdges, ownsEdges, l1AncestorByCapabilityId, capabilitiesById: allCapabilitiesById, diff, future, hiddenByDate } });
+      if (!cancelled) setState({ status: 'ready', data: { commitId, view, systemsById, platformIdByInterfaceId, actorsById, edges, supportsEdges, ownsEdges, replacedIds, l1AncestorByCapabilityId, capabilitiesById: allCapabilitiesById, diff, future, hiddenByDate } });
     }
 
     load().catch((e: unknown) => {

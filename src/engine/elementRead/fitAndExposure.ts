@@ -184,6 +184,17 @@ export function systemsExposedByLifecycle(systems: readonly ElementsHeadRow[], n
   return false;
 }
 
+/**
+ * One system's own end-of-life problem, in the words every surface shares: `retired` (marked retired, or its planned end has passed) or `retiring` (its planned end is within `STALE_AFTER_MONTHS`), `null` when it is neither or a live `replaces` link already retires it (a planned replacement is being handled, not a problem). The capability map's Whole map and the phone Landscape's area cards both read this, so their counts agree.
+ */
+export function lifecycleProblemOf(system: ElementsHeadRow, replacedIds: ReadonlySet<UUID>, now: Date = new Date()): 'retired' | 'retiring' | null {
+  if (replacedIds.has(system.element_id)) return null;
+  const plannedEnd = plannedEndOf(system);
+  if (attributesRecord(system.attributes).lifecycleStatus === 'retired' || (plannedEnd !== null && plannedEnd.getTime() < now.getTime())) return 'retired';
+  if (plannedEnd !== null && monthsUntil(plannedEnd, now) <= STALE_AFTER_MONTHS) return 'retiring';
+  return null;
+}
+
 /** `true` when at least one of `systems` has a recorded `plannedEnd` — `false` means exposure can't be determined either way (no signal), as distinct from a genuine "not exposed" read. */
 export function hasLifecycleExposureData(systems: readonly ElementsHeadRow[]): boolean {
   return systems.some((system) => plannedEndOf(system) !== null);

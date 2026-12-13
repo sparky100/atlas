@@ -62,6 +62,8 @@ test('export the capability map, Portfolio and landscape as stamped files', asyn
   await goToModelHome(page);
   await clickNavItem(page, 'Landscape');
   await expect(page.getByRole('heading', { name: 'Landscape' })).toBeVisible();
+  // On a phone the exports sit in the title row's "⋯" menu, like Portfolio's.
+  if ((page.viewportSize()?.width ?? 1280) < 768) await page.getByRole('button', { name: 'More actions' }).click();
   await expect(page.getByRole('button', { name: 'Export landscape as PNG' })).toBeVisible();
   await exportAs(page, 'landscape', /-landscape/);
 

@@ -18,10 +18,41 @@
   list-style: none;
 }
 
-.legendItem {
+.colourBy {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
+}
+
+.select {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  max-width: 100%;
+}
+
+/* A key item is a button (it fades the rest), so it keeps a 44px touch height. */
+.legendItem {
+  display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  border-radius: 999px;
+}
+
+.legendItem[aria-pressed='true'] {
+  border-color: var(--border-strong);
+  background: var(--bg-subtle);
+}
+
+.tile[data-faded='true'] {
+  opacity: 0.35;
 }
 
 .swatch {
@@ -43,6 +74,10 @@
 .swatch[data-tone='info'] {
   background: var(--surface);
   border-color: var(--status-info);
+}
+.swatch[data-tone='neutral'] {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
 }
 
 /* One column per top-level area; they flow to as many columns as fit, so the whole map is one page on a wide screen and a stack on a phone. */
@@ -123,4 +158,8 @@
 .tile[data-tone='info'],
 .domainLink[data-tone='info'] {
   border-left-color: var(--status-info);
+}
+.tile[data-tone='neutral'] {
+  border-left-color: var(--border-strong);
+  background: var(--bg-subtle);
 }

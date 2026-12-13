@@ -13,6 +13,7 @@ import { ElementTypeGlyph } from '../components/ElementTypeGlyph/ElementTypeGlyp
 import { Text } from '../components/Text/Text';
 import { attributesRecord } from '../elements/attributesRecord';
 import { lifecycleToneFor } from '../elements/lifecycleTone';
+import { flagTotal, type AreaFlags } from './landscapeAreaFlags';
 import type { LandscapeGroupMember, LandscapeGroups } from './landscapeGroups';
 import { supportsRoleLabel } from './supportsRoleLabel';
 import styles from './LandscapeMobileList.module.css';
@@ -36,6 +37,8 @@ export interface LandscapeMobileListProps {
   onCommentMarkerClick?: ((elementId: UUID) => void) | undefined;
   /** "Find on this landscape" (`LandscapeFind.tsx`): open the group holding this element, scroll its row into view and highlight it. A new object each time, so finding the same row again re-reveals it. */
   revealElement?: { elementId: UUID } | null | undefined;
+  /** What is wrong in each area (`landscapeAreaFlags.ts`), by area key. When given, a card says so in words and flagged areas come first; an area absent from the map is plain. */
+  flagsByKey?: ReadonlyMap<string, AreaFlags> | undefined;
 }
 
 
@@ -53,7 +56,7 @@ const ACTORS_GROUP_KEY = '$actors';
  * for the identical UI problem (a long list of named collections, each
  * with its own members, on a narrow screen).
  */
-export function LandscapeMobileList({ groups, elementHref, contextHref, threadCounts, onCommentMarkerClick, revealElement = null }: LandscapeMobileListProps) {
+export function LandscapeMobileList({ groups, elementHref, contextHref, threadCounts, onCommentMarkerClick, revealElement = null, flagsByKey }: LandscapeMobileListProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<UUID | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -75,6 +78,9 @@ export function LandscapeMobileList({ groups, elementHref, contextHref, threadCo
     if (highlightedId === null) return;
     listRef.current?.querySelector(`[data-element-id="${highlightedId}"]`)?.scrollIntoView({ block: 'center' });
   }, [highlightedId, expandedKey]);
+
+  // Flagged areas first (the order is otherwise unchanged), so the phone's first screen is where to look.
+  const orderedGroups = flagsByKey === undefined ? groups.groups : [...groups.groups].sort((a, b) => Number(flagTotal(flagsByKey.get(b.key) ?? { retired: 0, retiring: 0, weakFit: 0 }) > 0) - Number(flagTotal(flagsByKey.get(a.key) ?? { retired: 0, retiring: 0, weakFit: 0 }) > 0));
 
   function toggle(key: string): void {
     setExpandedKey((current) => (current === key ? null : key));
@@ -99,13 +105,14 @@ export function LandscapeMobileList({ groups, elementHref, contextHref, threadCo
           </ul>
         </AccordionGroup>
       )}
-      {groups.groups.map((group) => (
+      {orderedGroups.map((group) => (
         <AccordionGroup
           key={group.key}
           label={group.label}
           count={group.members.length}
           countUnit="system"
           referencedBy={group.referencedBy}
+          flags={flagsByKey?.get(group.key) ?? (flagsByKey === undefined ? undefined : { retired: 0, retiring: 0, weakFit: 0 })}
           expanded={expandedKey === group.key}
           onToggle={() => {
             toggle(group.key);
@@ -142,12 +149,13 @@ interface AccordionGroupProps {
   countUnit: 'system' | 'actor';
   /** Item 13's own "shared-system chips" — the other systems referencing into this lane without a tile of their own (empty for the Actors group, which has no such concept). */
   referencedBy?: readonly ElementsHeadRow[];
+  flags?: AreaFlags | undefined;
   expanded: boolean;
   onToggle: () => void;
   children: ReactNode;
 }
 
-function AccordionGroup({ label, count, countUnit, referencedBy = [], expanded, onToggle, children }: AccordionGroupProps) {
+function AccordionGroup({ label, count, countUnit, referencedBy = [], flags, expanded, onToggle, children }: AccordionGroupProps) {
   const panelId = useId();
   return (
     <div className={styles.group}>
@@ -161,6 +169,7 @@ function AccordionGroup({ label, count, countUnit, referencedBy = [], expanded, 
               {count} {countUnit}
               {count === 1 ? '' : 's'}
             </Text>
+            {flags !== undefined && <AreaTags flags={flags} />}
             {/* Secondary-supporter wording: "also: SAP", not "→ SAP" —
                 these are still-collapsed hints that the full list (every
                 supporting system, primary and secondary, each with its own
@@ -186,6 +195,24 @@ function AccordionGroup({ label, count, countUnit, referencedBy = [], expanded, 
         </div>
       )}
     </div>
+  );
+}
+
+/** The same words and colours as the capability map: retired (red), retiring and weak fit (amber), or "nothing flagged" in plain text. */
+function AreaTags({ flags }: { flags: AreaFlags }) {
+  if (flagTotal(flags) === 0) {
+    return (
+      <Text as="span" size="sm" tone="muted">
+        · nothing flagged
+      </Text>
+    );
+  }
+  return (
+    <span className={styles.referencedChips} data-testid="area-flags">
+      {flags.retired > 0 && <Chip tone="danger">{flags.retired} retired</Chip>}
+      {flags.retiring > 0 && <Chip tone="warn">{flags.retiring} retiring</Chip>}
+      {flags.weakFit > 0 && <Chip tone="warn">{flags.weakFit} weak fit</Chip>}
+    </span>
   );
 }
 
