@@ -11,7 +11,7 @@ import { olderDuplicateDrafts } from '../capture/olderDuplicateDrafts';
 import { useCaptureJobs } from '../capture/useCaptureJob';
 import { canDiscardCaptureJob, useMembership } from '../orgs/useMembership';
 import { cachedClassification } from './cachedClassification';
-import { mergeRequestStatusTone } from './mergeRequestStatus';
+import { mergeRequestStatusLabel, mergeRequestStatusTone } from './mergeRequestStatus';
 import { OverdueReviewFlag } from './OverdueReviewFlag';
 import { useReviewPeriodDays } from './useReviewPeriodDays';
 import { useReviewQueue, type ReviewQueueRow } from './useReviewQueue';
@@ -70,9 +70,11 @@ export function ReviewQueueView({ modelId, orgId, orgSlug, modelSlug }: ReviewQu
 
       {captureDrafts.length > 0 && (
         <>
-          <Text as="h2" size="lg">
-            Import drafts
-          </Text>
+          <div className={styles.sectionHeading}>
+            <Text as="h2" size="lg">
+              Import drafts
+            </Text>
+          </div>
           {duplicateGroups.map((group) => (
             <div key={group.inputName} className={styles.duplicateGroup}>
               <Text as="p" size="sm" tone="muted">
@@ -88,7 +90,7 @@ export function ReviewQueueView({ modelId, orgId, orgSlug, modelSlug }: ReviewQu
           <ul className={styles.list}>
             {captureDrafts.map((job) => (
               <li key={job.id} className={styles.row}>
-                <div>
+                <div className={styles.rowMain}>
                   <Text as="span" size="lg">
                     {job.inputName}
                   </Text>
@@ -121,12 +123,12 @@ function QueueRow({ row, orgSlug, modelSlug, periodDays, canRemind }: { row: Rev
 
   return (
     <li className={styles.row}>
-      <div>
+      <div className={styles.rowMain}>
         <Text as="span" size="lg">
           {branch?.title ?? branch?.name ?? request.branch_id}
         </Text>
         <div className={styles.rowMeta}>
-          <Chip tone={mergeRequestStatusTone(request.status)}>{request.status.replace('_', ' ')}</Chip>
+          <Chip tone={mergeRequestStatusTone(request.status)}>{mergeRequestStatusLabel(request.status)}</Chip>
           <OverdueReviewFlag request={request} periodDays={periodDays} canRemind={canRemind} />
           {blockingCount > 0 && (
             <Text as="span" tone="muted" size="sm">
@@ -145,9 +147,11 @@ function QueueRow({ row, orgSlug, modelSlug, periodDays, canRemind }: { row: Rev
           )}
         </div>
       </div>
-      <LinkButton to={`/o/${orgSlug}/m/${modelSlug}/review/${request.id}`} variant="secondary">
-        Review →
-      </LinkButton>
+      <div className={styles.rowActions}>
+        <LinkButton to={`/o/${orgSlug}/m/${modelSlug}/review/${request.id}`} variant="secondary">
+          Review →
+        </LinkButton>
+      </div>
     </li>
   );
 }
