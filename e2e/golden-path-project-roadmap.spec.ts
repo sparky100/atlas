@@ -31,6 +31,7 @@ test('roadmap grouped by project: the project\'s change lands under the project,
   // The project, then a record change started inside it.
   await goToModelHome(page);
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('CRM replacement');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   // Plan A1: a project must name a capability it serves.

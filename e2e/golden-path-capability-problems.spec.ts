@@ -4,7 +4,7 @@
  * A poor fit is a prompt, never a verdict. Click-only from Home, at 1280 and 390.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openAddApplication, openStartForm } from './fixtures/goldenPath';
 
 test('a capability page leads with its problem and starts a project from it', async ({ page }) => {
   test.slow();
@@ -38,6 +38,7 @@ test('a capability page leads with its problem and starts a project from it', as
   // The ⋯ menu always offers Start a project…, even while a Fix this button is showing: it is the general route, with the scope and the generic starting sentence, not the specific problem.
   await page.getByRole('button', { name: 'Element actions' }).click();
   await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/^Work out what Connection Quotations needs/);
@@ -46,10 +47,12 @@ test('a capability page leads with its problem and starts a project from it', as
 
   // One visible button, not only in the ⋯ menu; the capability is already the scope.
   await band.getByRole('link', { name: 'Fix this', exact: true }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
   // The reason already written is the starting purpose, with where it came from; nothing is retyped.
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue(/Quote Tool is rated a poor fit for Connection Quotations\. Reason: Quotes are keyed by hand and take two days\./);
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('Fix the fit of Quote Tool for Connection Quotations');
 
   // A capability nothing supports says so, with the same button.
@@ -90,5 +93,6 @@ test('a system whose support has ended asks for a replacement decision, with no 
   await expect(band.getByRole('link', { name: 'Start as a decision instead' })).toHaveCount(0);
   // The project opens already about the unsupported system.
   await band.getByRole('link', { name: 'Fix this', exact: true }).click();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('Replace Legacy Meter');
 });

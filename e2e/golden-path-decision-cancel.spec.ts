@@ -39,6 +39,7 @@ test('cancel a decision: it stays in the log as cancelled with its reason, its d
   await addCapability(page, 'Reporting');
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill(PROJECT);
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Reporting');

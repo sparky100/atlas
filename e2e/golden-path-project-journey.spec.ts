@@ -9,7 +9,9 @@ import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCr
 
 async function startProject(page: Page, title: string, purpose: string, capability: string): Promise<void> {
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('Project title').fill(title);
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(purpose);

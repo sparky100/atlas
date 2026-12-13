@@ -434,7 +434,7 @@ export async function openPortfolioMenu(page: Page): Promise<void> {
  */
 export async function openStartForm(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: /^(Start a project|Propose a project|Start a decision|New change)$/ });
-  const field = page.getByLabel(/^(What is the problem or need\?|Decision title|What's this change\?)/);
+  const field = page.getByLabel(/^(What is the problem or need\?|Decision title|Project title|What's this change\?)/);
   await button.or(field).first().waitFor();
   if ((await button.count()) > 0) await button.first().click();
 }

@@ -7,7 +7,7 @@
  * Click-only from Home at 1280 and 390.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('a project started from a system picks up the capability it supports', async ({ page }) => {
   test.slow();
@@ -19,6 +19,7 @@ test('a project started from a system picks up the capability it supports', asyn
 
   await page.getByRole('button', { name: 'Element actions' }).click();
   await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
 
   // The capability is already named, with a sentence saying where it came from.
@@ -47,6 +48,7 @@ test('a system with no capability link recorded says so and still asks for one',
 
   await page.getByRole('button', { name: 'Element actions' }).click();
   await page.getByTestId('element-actions-menu').getByRole('link', { name: 'Start a project…' }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
 
   await expect(page.getByText('Quote Tool has no capability link recorded', { exact: false })).toBeVisible();

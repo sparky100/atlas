@@ -13,6 +13,7 @@ test('the Projects list shows what each project is about and can be filtered', a
   await addCapability(page, 'Connection Quotations');
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Improve quote times');
   await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a quote.');

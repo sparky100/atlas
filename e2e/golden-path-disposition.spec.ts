@@ -43,7 +43,9 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
 
   // 3. Start a project from it: the form opens already filled in.
   await card.getByRole('link', { name: 'Start a project →' }).click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('Move Legacy Payroll to another system');
   await expect(page.getByRole('button', { name: 'Remove Legacy Payroll' })).toBeVisible();
   await page.getByLabel('Architect').selectOption({ index: 1 });

@@ -11,7 +11,7 @@
  * follows.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView, openStartForm } from './fixtures/goldenPath';
 
 test('rate a primary supporter a poor fit; the Director door flags the capability with its own pill, links to it, and starts a project for it', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'directorfit');
@@ -66,7 +66,9 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   // from the project's own next step, with the same scope inherited.
   await openProblemsView(page);
   await page.getByRole('link', { name: /^Start a project/ }).first().click();
+  await openStartForm(page);
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
+  await openStartForm(page);
   await expect(page.getByLabel('Project title')).toHaveValue('Improve Finance');
   await expect(page.getByRole('button', { name: 'Remove Finance' })).toBeVisible();
   await page.getByLabel('Architect').selectOption({ index: 1 });

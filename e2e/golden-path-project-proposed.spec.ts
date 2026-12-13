@@ -4,7 +4,7 @@
  * work in hand, and an owner accepts it, after which it is Active.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('a project can be proposed and then accepted by an owner', async ({ page }) => {
   test.slow();
@@ -12,6 +12,7 @@ test('a project can be proposed and then accepted by an owner', async ({ page })
   await addCapability(page, 'Housing Repairs');
 
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('Project title').fill('Repairs improvement');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Housing');
