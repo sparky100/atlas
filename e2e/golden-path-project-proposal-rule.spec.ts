@@ -36,6 +36,7 @@ test('a contributor proposes a project, sees who decides, and the owner accepts 
 
   // The contributor can only propose: no choice, and the form says who decides.
   await clickNavItem(sam, 'Projects');
+  await openStartForm(sam);
   await expect(sam.getByRole('heading', { name: 'Propose a project' })).toBeVisible();
   await expect(sam.getByLabel('Start as a proposal')).toHaveCount(0);
   await expect(sam.getByTestId('project-proposal-note')).toContainText('an owner or architect decides');
