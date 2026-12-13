@@ -9,7 +9,7 @@
  * a filtered table with nothing to have been filtered out.
  */
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, homeSearchResult, openPortfolioMenu } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, homeSearchResult, openPortfolioMenu, openAddApplication } from './fixtures/goldenPath';
 import { expandAllSettingsSections } from './fixtures/settings';
 
 test('define a select attribute, set it on a system, and filter the browse table by it', async ({ page }) => {
@@ -99,6 +99,7 @@ test('define a select attribute, set it on a system, and filter the browse table
   await page.getByRole('link', { name: modelName }).click();
   // The model opens on the start page (Capability map), not Home, so go to Home for the element list.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Northgate');
   await homeSearchResult(page, 'Northgate').click();
   await expect(page.getByRole('heading', { name: 'Northgate' })).toBeVisible();

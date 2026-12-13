@@ -37,7 +37,7 @@ import { commitToBranch } from '../src/db/commits';
 import { createModel } from '../src/db/models';
 import { createOrganisation } from '../src/db/organisations';
 import { loadEnv } from '../src/db/env';
-import { addUsesRelationship } from './fixtures/goldenPath';
+import { addUsesRelationship, openAddApplication } from './fixtures/goldenPath';
 import { buildEnvelope, generateDnoFixture, openChangeEditDelta, SYSTEM_COUNT } from './fixtures/dnoFixture';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -213,6 +213,7 @@ test('E8 acceptance: route change under 300ms, action-to-updated-UI under 500ms 
   {
     const newSystemName = `Perf Accept System ${randomUUID().slice(0, 8)}`;
     const t0 = Date.now();
+    await openAddApplication(page);
     const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
     await expect(searchBox).toBeVisible();
     await searchBox.fill(newSystemName);

@@ -5,7 +5,7 @@
  * retires the system → the finding clears, and stays clear once merged.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openHealthView, openStartForm } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openHealthView, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 const SUMMARY = /planned to move or switch off with no open change retiring/;
 
@@ -75,6 +75,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   await expect(page.getByRole('button', { name: 'Editing in this change' })).toBeVisible();
 
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Legacy Payroll');
   // Inside the search results: My work also links "Move Legacy Payroll to another system"
   // (My projects), which an unscoped name match would hit too.

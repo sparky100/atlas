@@ -10,10 +10,11 @@
  * get three tiles into the weak group for this test.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, goToModelHome, openProblemsView, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, goToModelHome, openProblemsView, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 async function openElementFromHome(page: Page, name: string): Promise<void> {
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill(name);
   await page.getByRole('link', { name: new RegExp(`${name}.*relationship`) }).first().click();
   await expect(page.getByRole('heading', { name })).toBeVisible();

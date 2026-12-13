@@ -32,7 +32,7 @@
  *
  * Same "needs a real Supabase" limitation as every other spec here.
  */
-import { openStartForm } from './fixtures/goldenPath';
+import { openStartForm, openAddApplication } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { getBranch, getMainBranch } from '../src/db/branches';
@@ -85,6 +85,7 @@ test('a selected change persists through Home, search and create — the new ele
   // was that it never received anything but main by the time a user
   // reached this page through an ordinary navigation.
   const newSystemName = `Persisted System ${randomUUID().slice(0, 8)}`;
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill(newSystemName);
   await expect(page.getByRole('button', { name: `Create system "${newSystemName}"` })).toBeVisible();
@@ -147,6 +148,7 @@ test('a selected change persists through Home, search and create — the new ele
   // the sheet's own copy names main, not the change, and the lifecycle
   // default is `active`.
   const secondSystemName = `Back To Main System ${randomUUID().slice(0, 8)}`;
+  await openAddApplication(page);
   const searchBoxAgain = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBoxAgain.fill(secondSystemName);
   await page.getByRole('button', { name: `Create system "${secondSystemName}"` }).click();

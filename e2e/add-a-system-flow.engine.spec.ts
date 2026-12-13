@@ -17,7 +17,7 @@ import { commitToBranch } from '../src/db/commits';
 import { createModel } from '../src/db/models';
 import { createOrganisation } from '../src/db/organisations';
 import { loadEnv } from '../src/db/env';
-import { openPortfolioControls, openStartForm } from './fixtures/goldenPath';
+import { openPortfolioControls, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 async function signUp(page: Page, prefix: string) {
   const email = `${prefix}-${randomUUID()}@example.test`;
@@ -81,6 +81,7 @@ test('add a system: search finds nothing, the create sheet asks description and 
   // org's own creator is its owner, so the architect door is the default).
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   await openPortfolioControls(page);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
 
@@ -167,6 +168,7 @@ test('add a system on a change branch: a contributor at main gets the propose-a-
 
   await contributorPage.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   await openPortfolioControls(contributorPage);
+  await openAddApplication(contributorPage);
   const searchBox = contributorPage.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill('Southgate');
@@ -216,6 +218,7 @@ test('add a system at 390px: the create sheet is pinned full-width at the viewpo
 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   await openPortfolioControls(page);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill('Eastgate');

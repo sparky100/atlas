@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { submitForReviewWithReviewers } from './fixtures/changeBranchFixture';
-import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 test('comment on an element from a change\'s view, mention a member, see it in their tray, resolve after merge', async ({ page, browser }) => {
   const { orgName } = await signUpCreateOrgAndModel(page, 'goldenpath8');
@@ -95,6 +95,7 @@ test('comment on an element from a change\'s view, mention a member, see it in t
 
   // Resolve the comment now that it's on main.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Draft-Only System');
   // Scoped to `HomeSearch.tsx`'s own results `<ul>` — a bare name match
   // also catches Home's "Recent activity" list, which can carry an

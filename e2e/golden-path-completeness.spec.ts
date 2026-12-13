@@ -4,7 +4,7 @@
  * shows a sortable Completeness column (a table at desktop width; phones show cards).
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 test('completeness: Home count, system chip, Elements column', async ({ page }) => {
   test.slow();
@@ -22,6 +22,7 @@ test('completeness: Home count, system chip, Elements column', async ({ page }) 
 
   // System page: the chip says how many key facts are missing and opens Fill in on this system.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Payroll');
   await homeSearchResult(page, 'Payroll').click();
   await expect(page.getByRole('heading', { name: 'Payroll' })).toBeVisible();

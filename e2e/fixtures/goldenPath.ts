@@ -162,6 +162,7 @@ export interface AddSystemOptions {
  * (primary)". Lands on the new element's own page.
  */
 export async function addSystemFromHome(page: Page, options: AddSystemOptions): Promise<void> {
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill(options.name);
@@ -210,6 +211,7 @@ export function homeSearchResult(page: Page, name: string): Locator {
 }
 
 export async function addContainerFromHome(page: Page, name: string, platformNameMatch: string): Promise<void> {
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
   await searchBox.fill(name);
@@ -347,8 +349,9 @@ export async function goToModelHome(page: Page): Promise<void> {
   const toastDismiss = page.getByTestId('add-system-toast').getByRole('button', { name: 'Dismiss' });
   if (await toastDismiss.isVisible().catch(() => false)) await toastDismiss.click();
   await clickNavItem(page, 'Portfolio');
-  // On a phone the search box sits behind "Views and filters"; open it so a caller can search at once.
+  // The views and filters, and the find-then-add box, sit behind buttons; open them so a caller can use either at once.
   await openPortfolioControls(page);
+  await openAddApplication(page);
 }
 
 /**
@@ -407,6 +410,13 @@ export async function openHealthView(page: Page): Promise<void> {
 /** On a phone the Portfolio's views, filters and exports sit behind a "Views and filters" button; opens them if they are closed. Does nothing at desktop width or on a page without the button. */
 export async function openPortfolioControls(page: Page): Promise<void> {
   const button = page.getByRole('button', { name: 'Views and filters' });
+  await button.waitFor({ timeout: 5_000 }).catch(() => undefined);
+  if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
+}
+
+/** The Portfolio's "+ Add application" button opens the find-then-add box; opens it if it is closed. Does nothing on a page without the button (or for someone who cannot add). */
+export async function openAddApplication(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: '+ Add application' });
   await button.or(page.getByPlaceholder('Search or create a capability, system, or actor…')).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
   if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }

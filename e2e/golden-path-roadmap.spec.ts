@@ -16,7 +16,7 @@
  * replacement marker.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, retireElement, signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, retireElement, signUpCreateOrgAndModel, clickNavItem, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 function isoDateDaysFromNow(days: number): string {
   const d = new Date();
@@ -57,6 +57,7 @@ test('a retire-and-replace change, once merged, appears as an arrow on the roadm
 
   // Retire Legacy CRM, replaced by New CRM Platform, inside this change.
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Legacy CRM');
   await homeSearchResult(page, 'Legacy CRM').click();
   await expect(page.getByRole('heading', { name: 'Legacy CRM' })).toBeVisible();

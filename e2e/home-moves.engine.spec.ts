@@ -3,7 +3,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { openPortfolioMenu } from './fixtures/goldenPath';
+import { openPortfolioMenu, openAddApplication } from './fixtures/goldenPath';
 import type { CommitEnvelope } from '../src/contracts/delta';
 import { getMainBranch } from '../src/db/branches';
 import { commitToBranch } from '../src/db/commits';
@@ -72,6 +72,7 @@ test('what Home did now lives on Portfolio, the capability map, Decisions, Chang
     await expect(page).toHaveURL(/\/portfolio\?.*add=system/);
 
     // Search and Add application are on Portfolio, ready to add, with the dashboard link beside them.
+    await openAddApplication(page);
     await expect(page.getByPlaceholder('Search or create a capability, system, or actor…')).toBeVisible();
     await openPortfolioMenu(page);
     await expect(page.getByTestId('portfolio-dashboard-link')).toBeVisible();

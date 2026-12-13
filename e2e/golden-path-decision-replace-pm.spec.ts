@@ -9,7 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { compactDecision, changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, openStartForm, openAddApplication } from './fixtures/goldenPath';
 
 test('retiring PM on an option, with a real replacement picked, shows the Outcome row as "replaced by <name>"', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisionreplacepm');
@@ -53,6 +53,7 @@ test('retiring PM on an option, with a real replacement picked, shows the Outcom
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Hana equivalent', description: 'The named replacement, added on this option.' });
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('PM');
   await page.getByRole('link', { name: /PM.*relationship/ }).first().click();
   await expect(page.getByRole('heading', { name: 'PM' })).toBeVisible();

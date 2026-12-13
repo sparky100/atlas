@@ -1,3 +1,4 @@
+import { openAddApplication } from './fixtures/goldenPath';
 /**
  * Persistent model navigation (UI-principles §2.0): every model route
  * reachable from every other within two taps on a mobile viewport, via the
@@ -194,6 +195,7 @@ test('model nav: five-item bottom bar with a More sheet; every model route withi
   // the nav bar's own Home section, landing on a route the six nav items
   // don't name directly — still carries the same persistent bar, so a
   // second tap reaches any of the six sections from there too.
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Payment Gateway');
   // The search result's own link (its name carries the relationship count) —
   // the architect door's Recent activity can also link to the same system

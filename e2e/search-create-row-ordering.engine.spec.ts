@@ -1,3 +1,4 @@
+import { openAddApplication } from './fixtures/goldenPath';
 /**
  * Prompt 7h bug fix: "the search-first create option disappears when any
  * partial match exists." Rule: "Create '<typed>' as [type]" is always the
@@ -77,6 +78,7 @@ test('HomeSearch: create stays visible (last row) alongside a near-match, and hi
   if (!seedResult.ok) throw new Error(`seeding search-create-row-ordering fixture: ${seedResult.message}`);
 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
 

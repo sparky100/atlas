@@ -1,3 +1,4 @@
+import { openAddApplication } from './fixtures/goldenPath';
 /**
  * Prompt 7h bug fix: "element header '…' menu contains only 'Copy element
  * ID'; Rename is missing (D3 moved it out of the body but didn't add it
@@ -107,6 +108,7 @@ test('renaming a System from the header menu: new name in the Context breadcrumb
   // records it as a `name`-type alias, and `matchElements` (src/db/
   // elementSearch.ts) matches on aliases too.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
+  await openAddApplication(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill(oldName);
   // The search result itself (its link reads "system <name>", glyph first) —

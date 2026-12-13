@@ -16,12 +16,13 @@
  *    from the recorded "None / included" band, across a reload too.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addContainerFromHome, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addContainerFromHome, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openAddApplication } from './fixtures/goldenPath';
 
 const HELP_TEXT = "Annual cost that stops if this is retired. Not a share of the platform's cost.";
 
 async function openElementFromHome(page: Page, name: string): Promise<void> {
   await goToModelHome(page);
+  await openAddApplication(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill(name);
   await page.getByRole('link', { name: new RegExp(`${name}.*relationship`) }).first().click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
