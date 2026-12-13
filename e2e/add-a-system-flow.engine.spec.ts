@@ -17,7 +17,7 @@ import { commitToBranch } from '../src/db/commits';
 import { createModel } from '../src/db/models';
 import { createOrganisation } from '../src/db/organisations';
 import { loadEnv } from '../src/db/env';
-import { openPortfolioControls } from './fixtures/goldenPath';
+import { openPortfolioControls, openStartForm } from './fixtures/goldenPath';
 
 async function signUp(page: Page, prefix: string) {
   const email = `${prefix}-${randomUUID()}@example.test`;
@@ -175,6 +175,7 @@ test('add a system on a change branch: a contributor at main gets the propose-a-
   // Decision 5: a contributor viewing main has no direct create-on-main —
   // the propose-a-change picker appears instead of the description sheet.
   await expect(contributorPage.getByText('You can propose this as part of a change, not add it to the live model directly.')).toBeVisible();
+  await openStartForm(page);
   await contributorPage.getByLabel("What's this change?").fill('retire-southgate');
   await contributorPage.getByRole('button', { name: 'Create & continue' }).click();
 

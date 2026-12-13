@@ -19,6 +19,7 @@
  * own module comment for why. Same "needs a real Supabase" limitation as
  * every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
@@ -40,6 +41,7 @@ test('a decision concerning a system directly, with an option that retires it an
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('PM');
   await page.getByRole('button', { name: 'PM' }).click();

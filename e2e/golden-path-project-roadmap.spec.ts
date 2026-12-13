@@ -5,7 +5,7 @@
  * system retired straight on main under "No project".
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 function isoDateDaysFromNow(days: number): string {
   const d = new Date();
@@ -41,6 +41,7 @@ test('roadmap grouped by project: the project\'s change lands under the project,
   await expect(page.getByRole('heading', { name: 'CRM replacement', level: 1 })).toBeVisible();
 
   await clickNavItem(page, 'Changes');
+  await openStartForm(page);
   const newChange = page.locator('form').filter({ has: page.getByLabel("What's this change?") });
   await newChange.getByLabel("What's this change?").fill('sunset-legacy-crm');
   await newChange.locator('select').selectOption('record');

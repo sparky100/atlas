@@ -13,6 +13,7 @@
  *
  * Same "needs a real Supabase" limitation as every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { optionCard, chooseButton } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
@@ -65,6 +66,7 @@ test('add three options to a decision, compare them, choose one; the chosen opti
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Which replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Ledger Service needs a real replacement plan.');
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('Finance');
   await page.getByRole('button', { name: 'Finance' }).click();

@@ -74,8 +74,10 @@ export function PortfolioView({ data, elementHref, exportStamp, savedReports }: 
     return [...groups].map(([label, views]) => ({ label, views }));
   }, [data.rows]);
 
-  const visibleRows = useMemo(() => visiblePortfolioRows(data.rows, includeContainers, lifecycleStates), [data.rows, includeContainers, lifecycleStates]);
-  const lifecycleCounts = useMemo(() => portfolioLifecycleCounts(data.rows, includeContainers), [data.rows, includeContainers]);
+  // Asking for the Module kind is asking to see modules, so the "Include containers (modules)" box does not also have to be ticked (it hid every module before).
+  const showContainers = includeContainers || filters.kind === 'module';
+  const visibleRows = useMemo(() => visiblePortfolioRows(data.rows, showContainers, lifecycleStates), [data.rows, showContainers, lifecycleStates]);
+  const lifecycleCounts = useMemo(() => portfolioLifecycleCounts(data.rows, showContainers), [data.rows, showContainers]);
   const notEntered = useMemo(() => countAnnualRunCosts(visibleRows.map((row) => row.cost)).notEntered, [visibleRows]);
   const filteredRows = useMemo(() => filterPortfolioRows(visibleRows, filters), [visibleRows, filters]);
   const rows = useMemo(() => sortPortfolioRows(fitPick ? filteredRows.filter((row) => (row.fit ?? 'unrated') === fitPick) : filteredRows, sortKey, sortDirection), [filteredRows, fitPick, sortKey, sortDirection]);

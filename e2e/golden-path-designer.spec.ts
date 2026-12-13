@@ -20,7 +20,7 @@
  */
 import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView, openStartForm } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -126,6 +126,7 @@ test('from a finding: suggestions become editable options on the decision, and t
   await page.reload();
 
   // The box the Designer reads is on the page, in plain words, and what is typed there is what it is sent.
+  await openStartForm(page);
   const brief = page.getByLabel('What is the problem or need?');
   await expect(brief).toHaveValue(/no capability link recorded/);
   await brief.fill('Quotes for new connections take two days. We want them the same day.');
@@ -202,6 +203,7 @@ test('from a project: the brief is visible and editable, a failed run keeps it, 
   });
   await page.reload();
 
+  await openStartForm(page);
   const brief = nextStep.getByLabel('What is the problem or need?');
   await brief.fill('Repairs are logged twice, once by phone and once online.');
   // First run fails: a plain reason, the brief and the page are untouched.

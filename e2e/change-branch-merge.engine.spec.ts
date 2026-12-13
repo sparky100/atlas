@@ -18,6 +18,7 @@
  * Sprint C1 step 9 wired `useEditingBranch` in. Without that fix, the
  * `Edit` button below would never even render at `?ref=branch:...`.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope } from '../src/contracts/delta';
@@ -39,6 +40,7 @@ test('create a change, edit it on its own branch, view it, submit, approve, and 
   // 1. Create the change branch through the real "Changes" form.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = 'Point Billing Service at the new vendor';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByPlaceholder('Description (optional)').fill('Swap Billing Service onto Acme Corp.');
   await page.getByRole('button', { name: 'Create change' }).click();

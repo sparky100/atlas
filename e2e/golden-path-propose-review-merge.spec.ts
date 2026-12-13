@@ -13,7 +13,7 @@
  * literally reading "Request changes" in the current UI.
  */
 import { expect, test } from '@playwright/test';
-import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent, openProblemsView } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addCapability, addSystemFromHome, goToModelHome, homeSearchResult, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, expectNavCurrent, openProblemsView, openStartForm } from './fixtures/goldenPath';
 
 test('propose a change from an element page, leave and re-enter it, submit; reviewer requests changes, proposer resubmits, reviewer approves and merges; director sees the result', async ({ page, browser }) => {
   // The longest golden path here — two real browser sessions and every
@@ -86,6 +86,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   await proposerPage.getByLabel('Why').selectOption('propose');
 
   const changeName = 'retire-ledger-vendor';
+  await openStartForm(page);
   await proposerPage.getByLabel("What's this change?").fill(changeName);
   await proposerPage.getByRole('button', { name: 'Create & continue' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toBeVisible();

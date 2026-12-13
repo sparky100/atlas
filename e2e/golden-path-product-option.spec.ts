@@ -13,7 +13,7 @@
  */
 import { addOwnOption } from './fixtures/addOption';
 import { expect, test, type Page } from '@playwright/test';
-import { addContainerFromHome, addSystemFromHome, goToModelHome, seedStarterCapabilityMap, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addContainerFromHome, addSystemFromHome, goToModelHome, seedStarterCapabilityMap, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 import { optionSurface, optionCard, optionCards, chooseButton } from './fixtures/decisionLayout';
 import { randomUUID } from 'node:crypto';
 import { createServiceRoleClient } from '../src/db/client';
@@ -93,6 +93,7 @@ test('choosing Buy starts a product decision with the need, outcome and products
 
   const card = page.getByTestId('decision-next-step');
   await card.getByRole('button', { name: 'Add the outcome' }).click();
+  await openStartForm(page);
   await page.getByTestId('decision-edit-outcome').getByLabel('Outcome: what will be better, for whom, by when').fill('Issue a quote in two days, not ten, by March 2027');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByTestId('decision-outcome')).toContainText('Issue a quote in two days, not ten, by March 2027');

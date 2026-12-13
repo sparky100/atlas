@@ -17,6 +17,7 @@
  * Same "needs a real Supabase" limitation as every other spec here — this
  * one doubly so (Realtime, not just Postgres).
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
@@ -35,6 +36,7 @@ test('submitting for review on one tab resets the active ref on another open tab
   // 1. Tab 1: create the change through the real form — lands inside it.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = `Realtime reset ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeTitle })).toBeVisible();

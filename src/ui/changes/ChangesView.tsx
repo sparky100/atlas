@@ -10,6 +10,7 @@ import { ElementTypeGlyph } from '../components/ElementTypeGlyph/ElementTypeGlyp
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { LinkButton } from '../components/Button/LinkButton';
 import { Panel } from '../components/Panel/Panel';
+import { StartPanel } from '../components/StartPanel/StartPanel';
 import { Text } from '../components/Text/Text';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { useThreadCounts } from '../comments/useThreadCounts';
@@ -131,10 +132,7 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
   return (
     <div className={layoutStyles.page}>
       {canCreate && (
-        <Panel className={layoutStyles.formCard}>
-          <Text as="h2" size="lg">
-            New change
-          </Text>
+        <StartPanel title="New change">
           {mainHeadCommitId !== null && !aiOpen && (
             <GuidedChange modelId={modelId} commitId={mainHeadCommitId} busy={status === 'creating'} onStart={startGuided} />
           )}
@@ -170,7 +168,7 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
               This model has nothing on main yet — there is nothing to base a change on.
             </Text>
           )}
-        </Panel>
+        </StartPanel>
       )}
 
       <Text as="h2" size="lg">

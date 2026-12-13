@@ -8,6 +8,7 @@
  * split `e2e/add-a-system-flow.spec.ts` already established for testing
  * this identical entry point (decision 5's propose-a-change path).
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createSupabaseClient } from '../src/db/client';
@@ -51,6 +52,7 @@ test('propose a change from an element page as a contributor, edit, submit; appr
   await contributorPage.getByRole('button', { name: 'Propose a change' }).click();
 
   const changeName = `retire-ledger-vendor-${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await contributorPage.getByLabel("What's this change?").fill(changeName);
   await contributorPage.getByRole('button', { name: 'Create & continue' }).click();
 

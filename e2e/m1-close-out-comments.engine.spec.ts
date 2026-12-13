@@ -17,6 +17,7 @@
  *
  * Same "needs a real Supabase" limitation as every Playwright test here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
@@ -70,6 +71,7 @@ test('comment on a branch-only element, merge the change, see the comment on mai
   // 1. Create the change branch through the real "Changes" form.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = 'Add a draft-only system';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   // Sticky ref: a successful create lands inside the new change's own page

@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { compactDecision, changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
+import { addSystemFromHome, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm } from './fixtures/goldenPath';
 
 async function setRunCost(page: Page, band: string): Promise<void> {
   await page.getByRole('button', { name: '✎ Edit' }).click();
@@ -32,6 +32,7 @@ test('replacing a costed system with a costed alternative on an option shows the
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `What replaces PM? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM is end of life; Hana equivalent is the named replacement.');
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('PM');
   await page.getByRole('button', { name: 'PM' }).click();

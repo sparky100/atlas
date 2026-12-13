@@ -5,7 +5,7 @@
  * open first. Runs at 1280 and 390.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('start a project from the problem: the matching capability is suggested, then added with one click', async ({ page }) => {
   test.slow();
@@ -17,6 +17,7 @@ test('start a project from the problem: the matching capability is suggested, th
   await clickNavItem(page, 'Projects');
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   // The problem comes first, in the person's own words.
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote. The business wants quotes the same day.');
   const suggestions = page.getByTestId('problem-capabilities');
   await expect(suggestions.getByRole('button', { name: 'Add Connection Quotations' })).toBeVisible();
@@ -43,6 +44,7 @@ test('a problem no capability matches says so and still lets the person search',
   await addCapability(page, 'Metering');
   await goToModelHome(page);
   await clickNavItem(page, 'Projects');
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The canteen is far too noisy at lunch time.');
   await expect(page.getByTestId('problem-no-match')).toBeVisible();
   await expect(page.getByPlaceholder(/Search a capability this project serves/)).toBeVisible();
@@ -61,6 +63,7 @@ test('start a decision from the problem; the project form does not suggest a dec
   // The project form does not suggest a decision: the person has already chosen to start a project.
   await clickNavItem(page, 'Projects');
   const problem = 'Customers wait two days for a connection quote. The business wants quotes the same day.';
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(problem);
   await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
   await expect(page.getByTestId('work-kind-hint')).toHaveCount(0);
@@ -68,6 +71,7 @@ test('start a decision from the problem; the project form does not suggest a dec
   // The decision form takes the same problem, with the capability added from the suggestions.
   await clickNavItem(page, 'Decisions');
   await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(problem);
   await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();

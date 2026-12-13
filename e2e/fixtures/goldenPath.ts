@@ -417,3 +417,14 @@ export async function openPortfolioMenu(page: Page): Promise<void> {
   await button.or(page.getByRole('link', { name: 'Browse all elements' })).first().waitFor({ timeout: 5_000 }).catch(() => undefined);
   if ((await button.count()) > 0 && (await button.getAttribute('aria-expanded')) === 'false') await button.click();
 }
+
+/**
+ * Projects, Decisions and Changes open with their start form closed behind one button (Simon, 2026-12-13). Opens it
+ * when it is closed and does nothing when it is already open (arrived from a "Start a …" link with something filled in).
+ */
+export async function openStartForm(page: Page): Promise<void> {
+  const button = page.getByRole('button', { name: /^(Start a project|Propose a project|Start a decision|New change)$/ });
+  const field = page.getByLabel(/^(What is the problem or need\?|Decision title|What's this change\?)/);
+  await button.or(field).first().waitFor();
+  if ((await button.count()) > 0) await button.first().click();
+}

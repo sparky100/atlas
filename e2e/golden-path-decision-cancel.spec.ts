@@ -6,7 +6,7 @@
  * and the project closes.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 const PROJECT = 'Replace BW';
 const DECISION = 'What to replace BW with';
@@ -48,6 +48,7 @@ test('cancel a decision: it stays in the log as cancelled with its reason, its d
   await expect(page.getByRole('heading', { name: PROJECT, level: 1 })).toBeVisible();
 
   // A decision in the project, with one option.
+  await openStartForm(page);
   await page.getByLabel('Decision title').fill(DECISION);
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: DECISION })).toBeVisible();

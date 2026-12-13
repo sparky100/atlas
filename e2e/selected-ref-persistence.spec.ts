@@ -32,6 +32,7 @@
  *
  * Same "needs a real Supabase" limitation as every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { getBranch, getMainBranch } from '../src/db/branches';
@@ -53,6 +54,7 @@ test('a selected change persists through Home, search and create — the new ele
   // 1. Create the change branch through the real "Changes" form.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = `Persist ref ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
 

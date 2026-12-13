@@ -6,7 +6,7 @@
  */
 import { expect, test, type Page } from '@playwright/test';
 import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
-import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -27,6 +27,7 @@ async function createDecisionWithOption(page: Page) {
   await clickNavItem(page, 'Decisions');
   const title = `How should we meet the quoting need? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(title);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Issue a connection quote in two days rather than ten.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();

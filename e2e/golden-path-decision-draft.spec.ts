@@ -8,7 +8,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)).toBe(false);
@@ -23,6 +23,7 @@ test('a decision you started typing is offered back after a refresh, and is gone
 
   const title = `Same-day connection quotes ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days. We want them the same day.');
 
   // Interrupted: a refresh empties the form but the words are offered back, and say where they are kept.
@@ -59,6 +60,7 @@ test('a draft can be discarded, and a frozen pack reads as a document with the o
 
   const title = `Move quoting to the new tool ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder(TITLE_PLACEHOLDER).fill(title);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Quotes are slow and done by hand.');
   await page.getByLabel('Outcome: what will be better, for whom, by when').fill('Issue a connection quote in two days, not ten, by March 2027');
   await page.getByRole('button', { name: 'Start decision' }).click();

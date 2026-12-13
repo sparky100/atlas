@@ -5,7 +5,7 @@
  * saved. Edit project uses the same named fields.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('the start form names its fields, shows what it covers, and lands on the project with what was saved', async ({ page }) => {
   test.slow();
@@ -25,6 +25,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await expect(covers.getByText('Name at least one capability this project serves', { exact: false })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Start project' })).toBeDisabled();
 
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote.');
   await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by March 2027.');
   await page.getByLabel('Project title').fill('Same-day connection quotes');
@@ -44,6 +45,7 @@ test('the start form names its fields, shows what it covers, and lands on the pr
   await expect(page.getByLabel('What is the problem or need?')).toHaveValue('');
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations from what it covers' })).toHaveCount(0);
 
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a connection quote.');
   await page.getByLabel(/^Outcome: what will be better/).fill('Quotes the same day, by March 2027.');
   await page.getByLabel('Project title').fill('Same-day connection quotes');

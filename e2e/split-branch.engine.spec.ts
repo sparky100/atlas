@@ -10,6 +10,7 @@
  *
  * Same "needs a real Supabase" limitation as e2e/change-branch-merge.spec.ts.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope } from '../src/contracts/delta';
@@ -30,6 +31,7 @@ test('review queue split: accept one of two independent systems, preview, split,
   // 1. Create the change branch through the real "Changes" form.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = 'Add two independent systems';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   // Sticky ref: a successful create lands inside the new change's own page

@@ -11,7 +11,7 @@
 import { randomUUID } from 'node:crypto';
 import { compactDecision, optionCards } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
-import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 
 test('two like-for-like options with no commits of their own show the empty-state sentence and "No changes recorded yet" on each', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisionempty');
@@ -19,6 +19,7 @@ test('two like-for-like options with no commits of their own show the empty-stat
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which vendor for the new ledger? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Two vendors are shortlisted; neither has been explored yet.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

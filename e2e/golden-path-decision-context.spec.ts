@@ -4,7 +4,7 @@
  * facts read from the live model, with what is not recorded said in words. Click-only from Home, at 1280 and 390.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('a decision page shows what the model already holds about what it concerns', async ({ page }) => {
   test.slow();
@@ -31,6 +31,7 @@ test('a decision page shows what the model already holds about what it concerns'
   await page.getByRole('button', { name: 'Connection Quotations' }).click();
   await page.getByRole('button', { name: 'Start project' }).click();
   await expect(page.getByRole('heading', { name: 'Faster quotes', level: 1 })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('Decision title').fill('How to issue quotes faster');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'How to issue quotes faster' })).toBeVisible();

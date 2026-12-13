@@ -5,6 +5,7 @@
  * under a collapsed 'Cancelled' section with a reason; resets the active
  * ref if it was selected; duplicable into a new draft."
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { loadEnv } from '../src/db/env';
@@ -19,6 +20,7 @@ test('cancelling a change: collapsed section with a reason, active ref reset, du
   // session's own editing ref (ChangesView.tsx's own "lands you inside").
   const changeTitle = `Retire ${randomUUID().slice(0, 8)}`;
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeTitle })).toBeVisible();

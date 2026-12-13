@@ -12,6 +12,7 @@
  * written to the same session storage `SelectedRefProvider.tsx` uses for
  * "Work in this change".
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { loadEnv } from '../src/db/env';
@@ -27,6 +28,7 @@ test('viewing a change read-only leaves the session\'s own editing selection unt
   // selection, superseding A.
   const changeATitle = `Change A ${randomUUID().slice(0, 8)}`;
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeATitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeATitle })).toBeVisible();
@@ -35,6 +37,7 @@ test('viewing a change read-only leaves the session\'s own editing selection unt
 
   const changeBTitle = `Change B ${randomUUID().slice(0, 8)}`;
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeBTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeBTitle })).toBeVisible();

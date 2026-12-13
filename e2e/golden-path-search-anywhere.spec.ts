@@ -7,7 +7,7 @@
  * there's no keyboard shortcut to press.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 /** Open the search dialog the way a user at this width would: the shortcut on a desktop, the nav's Search button (behind More) on a phone. */
 async function openSearch(page: Page): Promise<void> {
@@ -30,6 +30,7 @@ test('search anywhere: find a system, a change and a decision from any page, by 
   // A change, left straight away so the session stays on main.
   await goToModelHome(page);
   await clickNavItem(page, 'Changes');
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill('Retire the meter hub');
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: 'Retire the meter hub' })).toBeVisible();
@@ -38,6 +39,7 @@ test('search anywhere: find a system, a change and a decision from any page, by 
   // A decision.
   await clickNavItem(page, 'Decisions');
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill('What replaces the meter hub?');
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The meter hub is out of support next year.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What replaces the meter hub?' })).toBeVisible();
