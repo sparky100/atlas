@@ -4,12 +4,14 @@ import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
 import { Button } from '../components/Button/Button';
 import { LinkButton } from '../components/Button/LinkButton';
 import { Chip, type ChipTone } from '../components/Chip/Chip';
+import { useIsNarrowViewport } from '../landscape/useIsNarrowViewport';
 import { Loading } from '../components/Loading/Loading';
 import { ModelNav } from '../components/ModelNav/ModelNav';
 import navStyles from '../components/ModelNav/ModelNav.module.css';
 import { PageIntro } from '../components/PageIntro/PageIntro';
 import { Text } from '../components/Text/Text';
 import { NeedsYouStrip } from '../work/NeedsYouStrip';
+import { ReviewCardItems } from '../work/ReviewCardItems';
 import { useAuth } from '../auth/useAuth';
 import { useMembership } from '../orgs/useMembership';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
@@ -46,6 +48,7 @@ export function WorkPage() {
   const model = models.find((m) => m.slug === modelSlug);
   const waiting = useReviewQueueCount(model?.id ?? null);
   const lists = useWorkLists(model?.id ?? null);
+  const narrow = useIsNarrowViewport(768);
   const { userId } = useAuth();
   const { role } = useMembership(organisation?.id ?? null, userId);
 
@@ -63,6 +66,7 @@ export function WorkPage() {
     );
   }
 
+  const shown = narrow ? 3 : 5;
   const base = `/o/${orgSlug ?? ''}/m/${model.slug}`;
   const cards: { title: string; line: string; href: string; foot: string; extra?: string | undefined; items?: WorkListItem[] | undefined; itemBase?: string; emptyText?: string }[] = [
     { title: 'Waiting for review', line: WORK_COPY.review, href: `${base}/review`, foot: 'Open review', extra: waiting === null ? undefined : waiting === 0 ? 'Nothing waiting' : `${String(waiting)} waiting` },
@@ -105,11 +109,21 @@ export function WorkPage() {
               Not sure which? Say the problem in either form and Atlas suggests which fits. A project keeps several decisions and changes together. A decision compares options. Make a change if you already know the edit.
             </Text>
           </section>
+          {narrow && (
+            <nav aria-label="Work summary" className={workStyles.summary}>
+              {cards.map((card) => (
+                <a key={card.title} href={`#work-${card.title.toLowerCase().replace(/ /g, '-')}`} className={workStyles.summaryLink}>
+                  <span>{card.title}</span>
+                  {(card.items !== undefined || waiting !== null) && <span className={workStyles.count}>{String(card.items?.length ?? (waiting ?? 0))}</span>}
+                </a>
+              ))}
+            </nav>
+          )}
           <ul className={workStyles.cards}>
             {cards.map((card) => {
               const count = card.items?.length ?? (waiting ?? 0);
               return (
-                <li key={card.title} className={workStyles.card} data-testid={`work-card-${card.title.toLowerCase().replace(/ /g, '-')}`}>
+                <li key={card.title} id={`work-${card.title.toLowerCase().replace(/ /g, '-')}`} className={workStyles.card} data-testid={`work-card-${card.title.toLowerCase().replace(/ /g, '-')}`}>
                   <div className={workStyles.cardHead}>
                     <Text as="h2" size="md" className={workStyles.cardTitle}>
                       {card.title}
@@ -120,12 +134,14 @@ export function WorkPage() {
                     </Text>
                   </div>
                   <div className={workStyles.cardBody}>
-                    {card.itemBase === undefined || card.items === undefined ? (
+                    {card.title === 'Waiting for review' ? (
+                      <ReviewCardItems modelId={model.id} orgId={organisation?.id ?? null} base={base} emptyText="Nothing is waiting for review." limit={shown} />
+                    ) : card.itemBase === undefined || card.items === undefined ? (
                       <div className={workStyles.empty}>{card.extra ?? 'Checking…'}</div>
                     ) : card.items.length === 0 ? (
                       <div className={workStyles.empty}>{card.emptyText}</div>
                     ) : (
-                      card.items.slice(0, 5).map((item) => {
+                      card.items.slice(0, shown).map((item) => {
                         const [state = '', ...rest] = item.status.split(' · ');
                         return (
                           <div key={item.id} className={workStyles.item}>
@@ -145,7 +161,7 @@ export function WorkPage() {
                   </div>
                   <div className={workStyles.cardFoot}>
                     <LinkButton to={card.href} variant="secondary">
-                      {card.items !== undefined && card.items.length > 5 ? `See all ${String(card.items.length)}` : card.foot}
+                      {card.items !== undefined && card.items.length > shown ? `See all ${String(card.items.length)}` : card.foot}
                     </LinkButton>
                   </div>
                 </li>

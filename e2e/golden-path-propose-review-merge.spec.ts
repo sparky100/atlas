@@ -136,6 +136,18 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
   // and both counts are re-read when a page mounts).
   const nav = page.getByRole('navigation', { name: 'Model navigation' });
   const changesTabs = page.getByRole('navigation', { name: 'Changes views' });
+  // Work overview's "Waiting for review" card names the change and links to its review, not just a count.
+  await clickNavItem(page, 'Work overview');
+  const reviewCard = page.getByTestId('work-card-waiting-for-review');
+  await expect(reviewCard.getByRole('link', { name: changeName })).toBeVisible();
+  await expect(reviewCard.getByText('1', { exact: true })).toBeVisible();
+  // On a phone a summary at the top links down to each section, in the order review, projects, decisions, changes.
+  if ((page.viewportSize()?.width ?? 1280) < 768) {
+    const summary = page.getByRole('navigation', { name: 'Work summary' });
+    await expect(summary.getByRole('link')).toHaveText([/Waiting for review/, /Projects/, /Decisions/, /Changes/]);
+    await summary.getByRole('link', { name: /Changes/ }).click();
+    await expect(page.getByTestId('work-card-changes')).toBeInViewport();
+  }
   await clickNavItem(page, 'Changes');
   // On a phone Changes is behind More, which then carries a dot and says so; on the rail the Changes link carries the count.
   const moreButton = nav.getByRole('button', { name: /^More/ });
