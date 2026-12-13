@@ -7,28 +7,51 @@
   gap: var(--space-2);
 }
 
+/* Title and badges take the width; actions wrap below them when the row is narrow. */
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
   border: var(--border-width) solid var(--border);
   border-radius: var(--radius-md);
   padding: var(--space-2) var(--space-3);
 }
 
+.rowMain {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 .rowMeta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
   margin-top: var(--space-1);
 }
 
+/* Buttons keep their natural width and never break a word. */
+.rowMeta button,
+.rowActions a,
+.rowActions button {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+}
+
 .rowActions {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-1);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+.sectionHeading {
+  margin-top: var(--space-4);
+  margin-bottom: var(--space-2);
 }
 
 .duplicateGroup {
