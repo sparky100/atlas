@@ -432,9 +432,13 @@ export async function openPortfolioMenu(page: Page): Promise<void> {
  * Projects, Decisions and Changes open with their start form closed behind one button (Simon, 2026-12-13). Opens it
  * when it is closed and does nothing when it is already open (arrived from a "Start a …" link with something filled in).
  */
-export async function openStartForm(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: /^(Start a project|Propose a project|Start a decision|New change)$/ });
-  const field = page.getByLabel(/^(What is the problem or need\?|Decision title|Project title|What's this change\?)/);
-  await button.or(field).first().waitFor();
+export async function openStartForm(page: Page, title?: string): Promise<void> {
+  // The list page just navigated to decides which form to wait for; the page just left can still be on screen for a moment.
+  const path = new URL(page.url()).pathname;
+  const named: string | RegExp | undefined =
+    title ?? (/\/decisions\/?$/.test(path) ? 'Start a decision' : /\/projects\/?$/.test(path) ? /^(Start a project|Propose a project)$/ : /\/changes\/?$/.test(path) ? 'New change' : undefined);
+  const button = page.getByRole('button', { name: named ?? /^(Start a project|Propose a project|Start a decision|New change)$/, exact: typeof named === 'string' });
+  const open = named ? page.getByRole('heading', { name: named, exact: typeof named === 'string' }) : page.getByLabel(/^(What is the problem or need\?|Decision title|Project title|What's this change\?)/);
+  await button.or(open).first().waitFor();
   if ((await button.count()) > 0) await button.first().click();
 }

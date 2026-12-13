@@ -73,9 +73,8 @@ test('start a decision from the problem; the project form does not suggest a dec
 
   // The decision form takes the same problem, with the capability added from the suggestions.
   await clickNavItem(page, 'Decisions');
-  await openStartForm(page);
+  await openStartForm(page, 'Start a decision');
   await expect(page.getByRole('heading', { name: 'Start a decision' })).toBeVisible();
-  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(problem);
   await page.getByTestId('problem-capabilities').getByRole('button', { name: 'Add Connection Quotations' }).click();
   await expect(page.getByRole('button', { name: 'Remove Connection Quotations' })).toBeVisible();
