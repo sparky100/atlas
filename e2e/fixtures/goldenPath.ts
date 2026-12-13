@@ -82,6 +82,8 @@ export async function signUpCreateOrgAndModel(page: Page, prefix: string): Promi
   const modelLink = page.getByRole('link', { name: modelName });
   await expect(modelLink).toBeVisible();
   await modelLink.click();
+  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await expect(page.getByRole('heading', { name: modelName })).toBeVisible();
   const modelSlugMatch = /\/o\/[^/]+\/m\/([^/?]+)/.exec(page.url());
   if (!modelSlugMatch?.[1]) throw new Error(`could not read the model slug out of ${page.url()}`);
