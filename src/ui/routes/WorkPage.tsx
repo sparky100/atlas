@@ -10,6 +10,7 @@ import navStyles from '../components/ModelNav/ModelNav.module.css';
 import { PageIntro } from '../components/PageIntro/PageIntro';
 import { Text } from '../components/Text/Text';
 import { NeedsYouStrip } from '../work/NeedsYouStrip';
+import { ReviewCardItems } from '../work/ReviewCardItems';
 import { useAuth } from '../auth/useAuth';
 import { useMembership } from '../orgs/useMembership';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
@@ -120,7 +121,9 @@ export function WorkPage() {
                     </Text>
                   </div>
                   <div className={workStyles.cardBody}>
-                    {card.itemBase === undefined || card.items === undefined ? (
+                    {card.title === 'Waiting for review' ? (
+                      <ReviewCardItems modelId={model.id} orgId={organisation?.id ?? null} base={base} emptyText="Nothing is waiting for review." />
+                    ) : card.itemBase === undefined || card.items === undefined ? (
                       <div className={workStyles.empty}>{card.extra ?? 'Checking…'}</div>
                     ) : card.items.length === 0 ? (
                       <div className={workStyles.empty}>{card.emptyText}</div>
