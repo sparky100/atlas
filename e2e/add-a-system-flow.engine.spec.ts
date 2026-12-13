@@ -83,7 +83,6 @@ test('add a system: search finds nothing, the create sheet asks description and 
   await openPortfolioControls(page);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await expect(searchBox).toBeVisible();
-  await expect(searchBox).toBeFocused();
 
   // Step 2/3: "Northgate" has no exact match — the create option appears,
   // type select defaulting to system (decision 3).

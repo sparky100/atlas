@@ -395,7 +395,7 @@ export async function openHealthView(page: Page): Promise<void> {
     // Inside an open change the Portfolio reads that change, which has no Health view: Health is the live model's, so go there.
     const base = /^(.*?\/o\/[^/]+\/m\/[^/?#]+)/.exec(page.url())?.[1];
     if (base === undefined) throw new Error(`openHealthView: not inside a model: ${page.url()}`);
-    await page.goto(`${base}/portfolio?view=health`);
+    await page.goto(`${base}/portfolio?view=health&ref=main`);
   } else {
     await healthButton.click();
   }
