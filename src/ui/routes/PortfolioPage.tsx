@@ -1,6 +1,10 @@
 import { Loading } from '../components/Loading/Loading';
 import { ModelEmptyState } from '../components/EmptyState/ModelEmptyState';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
+import { Button } from '../components/Button/Button';
+import { AddApplicationPanel } from '../portfolio/AddApplicationPanel';
+import { MakeStartPageButton } from '../profile/MakeStartPageButton';
+import { PortfolioHealthView } from '../portfolio/PortfolioHealthView';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
 import { ModelNav } from '../components/ModelNav/ModelNav';
@@ -35,7 +39,7 @@ import styles from './PortfolioPage.module.css';
  */
 export function PortfolioPage() {
   const { orgSlug, modelSlug } = useParams<{ orgSlug: string; modelSlug: string }>();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { ref } = useSelectedRef();
   const viewing = isViewingMode(searchParams);
 
@@ -46,6 +50,20 @@ export function PortfolioPage() {
   const { userId } = useAuth();
   const { role } = useMembership(organisation?.id ?? null, userId);
 
+  // "Health" is what is wrong with the applications (today's My work findings). It reads the live model only, so it is offered on the live model and not on a version or a change.
+  const canShowHealth = ref.kind === 'main' && !viewing;
+  const healthView = searchParams.get('view') === 'health' && canShowHealth;
+  const setHealthView = (on: boolean): void => {
+    setSearchParams(
+      (prev) => {
+        const updated = new URLSearchParams(prev);
+        if (on) updated.set('view', 'health');
+        else updated.delete('view');
+        return updated;
+      },
+      { replace: true },
+    );
+  };
   const { state } = usePortfolio(hintedModelId(model?.id, ref, mainBranchLoading) ?? '', ref, mainBranch?.head_commit_id ?? null);
   const { label: branchLabel } = useBranchLabel(ref);
 
@@ -78,13 +96,34 @@ export function PortfolioPage() {
             <Text as="h1" size="2xl">
               Portfolio
             </Text>
+            <MakeStartPageButton page="portfolio" />
           </div>
-          <PageIntro>Your systems side by side, with their planned action and lifecycle.</PageIntro>
+          {!viewing && (
+            <AddApplicationPanel modelId={model.id} organisation={organisation} userId={userId} role={role} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
+          )}
+          {/* Built in for everyone, whatever the role: no setup, no cost. */}
+          <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/reports/dashboards/built-in/portfolio-overview`} data-testid="portfolio-dashboard-link">
+            <Text as="span" size="sm">
+              Application portfolio dashboard →
+            </Text>
+          </Link>
+          <PageIntro>{healthView ? 'What is wrong with your applications and the model behind them, each with a way to start a project or a decision.' : 'Your systems side by side, with their planned action and lifecycle.'}</PageIntro>
+          {canShowHealth && (
+            <div className={styles.viewToggle} role="group" aria-label="Portfolio view">
+              <Button variant={healthView ? 'ghost' : 'secondary'} aria-pressed={!healthView} onClick={() => { setHealthView(false); }}>
+                Applications
+              </Button>
+              <Button variant={healthView ? 'secondary' : 'ghost'} aria-pressed={healthView} onClick={() => { setHealthView(true); }}>
+                Health
+              </Button>
+            </div>
+          )}
+          {healthView && <PortfolioHealthView modelId={model.id} userId={userId} role={role} organisation={organisation} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />}
 
-          {state.status === 'loading' && <Loading />}
-          {state.status === 'error' && <Text as="p">{state.message}</Text>}
-          {state.status === 'refNotFound' && <ModelEmptyState orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />}
-          {state.status === 'ready' && <PortfolioView data={state.data} elementHref={elementHref} savedReports={organisation ? { modelId: model.id, orgId: organisation.id, userId, role } : undefined} exportStamp={{ modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() }} />}
+          {!healthView && state.status === 'loading' && <Loading />}
+          {!healthView && state.status === 'error' && <Text as="p">{state.message}</Text>}
+          {!healthView && state.status === 'refNotFound' && <ModelEmptyState orgSlug={orgSlug ?? ''} modelSlug={modelSlug ?? ''} />}
+          {!healthView && state.status === 'ready' && <PortfolioView data={state.data} elementHref={elementHref} savedReports={organisation ? { modelId: model.id, orgId: organisation.id, userId, role } : undefined} exportStamp={{ modelName: model.name, refLabel: stampRefLabel(ref, branchLabel), date: exportDate() }} />}
         </main>
       </div>
     </div>

@@ -96,6 +96,8 @@ test('define a select attribute, set it on a system, and filter the browse table
   await page.getByRole('link', { name: 'Atlas', exact: true }).click();
   await page.getByRole('link', { name: orgName }).click();
   await page.getByRole('link', { name: modelName }).click();
+  // The model opens on the start page (Capability map), not Home, so go to Home for the element list.
+  await goToModelHome(page);
   await page.getByRole('link', { name: 'Northgate', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Northgate' })).toBeVisible();
 

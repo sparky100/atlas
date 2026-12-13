@@ -1,7 +1,7 @@
 import { Loading } from '../components/Loading/Loading';
 import { ModelEmptyState } from '../components/EmptyState/ModelEmptyState';
 import { useId, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import type { UUID } from '../../contracts/delta';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb } from '../components/Breadcrumb/Breadcrumb';
@@ -14,12 +14,17 @@ import { useAuth } from '../auth/useAuth';
 import { MakeStartPageButton } from '../profile/MakeStartPageButton';
 import { EditingBranchBanner } from '../branches/EditingBranchBanner/EditingBranchBanner';
 import { ViewingBranchBanner } from '../branches/ViewingBranchBanner/ViewingBranchBanner';
+import { CapabilityProblemsView } from '../capabilityMap/CapabilityProblemsView';
+import { CapabilityProblemsProvider } from '../capabilityMap/CapabilityProblemsProvider';
+import { GetStarted } from '../home/GetStarted';
+import { FirstVisit } from '../home/FirstVisit';
+import { LensSummaryLine } from '../capabilityMap/LensSummaryLine';
 import { hintedModelId, useMainBranch } from '../branches/useMainBranch';
 import { useSelectedRef } from '../branches/useSelectedRef';
 import { isViewingMode } from '../branches/viewingMode';
 import { useThreadCounts } from '../comments/useThreadCounts';
 import { useModels } from '../models/useModels';
-import { canBackfillCapabilityOrder, canEditOnMain, useMembership } from '../orgs/useMembership';
+import { canArchiveModel, canBackfillCapabilityOrder, canEditOnMain, useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
 import { refLabelOf, refQueryParam } from '../../db/ref';
 import { BackfillCapabilityOrderAction } from '../capabilityMap/BackfillCapabilityOrderAction';
@@ -194,13 +199,17 @@ export function CapabilityMapPage() {
   // row ever matches it, so it just never renders expanded.
   const [expandedDomainId, setExpandedDomainId] = useState<UUID | null>(() => searchParams.get('domain'));
   // "List" (domains that open one at a time) or "Whole map" (every area on one screen). Kept in the URL so a link opens the same layout.
-  const wholeMap = searchParams.get('layout') === 'whole';
-  const setLayout = (next: 'list' | 'whole'): void => {
+  const layoutParam = searchParams.get('layout');
+  // "Problems" is today's Home "Where to focus", for the live model only (it reads main, as it was today), so it is not offered on a version, a change or a picked date.
+  const canShowProblems = ref.kind === 'main' && asAt === null;
+  const problemsView = layoutParam === 'problems' && canShowProblems;
+  const wholeMap = layoutParam === 'whole';
+  const setLayout = (next: 'list' | 'whole' | 'problems'): void => {
     setSearchParams(
       (prev) => {
         const updated = new URLSearchParams(prev);
-        if (next === 'whole') updated.set('layout', 'whole');
-        else updated.delete('layout');
+        if (next === 'list') updated.delete('layout');
+        else updated.set('layout', next);
         return updated;
       },
       { replace: true },
@@ -312,6 +321,13 @@ export function CapabilityMapPage() {
             Capability map
           </Text>
           <MakeStartPageButton page="capability-map" />
+          {canArchiveModel(role) && (
+            <Link to={`/o/${orgSlug ?? ''}/m/${model.slug}/settings`}>
+              <Text as="span" size="sm">
+                Model settings
+              </Text>
+            </Link>
+          )}
           {asAt === null && state.status === 'ready' && (
             <NotLiveNote
               planned={state.data.hiddenByDate.planned}
@@ -405,6 +421,15 @@ export function CapabilityMapPage() {
           )}
         </div>
 
+        {/* The set-up checklist and the welcome card, moved here from Home (proposals/home-three-lenses, step 4a): the live model only. Setting up the model is the owner's and architect's job; a contributor works through changes. */}
+        {asAt === null && ref.kind === 'main' && !viewing && (
+          <>
+            {canEditOnMain(role) && (
+              <GetStarted modelId={model.id} commitId={mainBranch?.head_commit_id ?? null} orgId={organisation?.id ?? ''} isOwner={role === 'owner' && organisation?.is_personal !== true} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} addApplicationHref={`/o/${organisation?.slug ?? ''}/m/${model.slug}/portfolio?add=system`} />
+            )}
+            <FirstVisit modelId={model.id} commitId={mainBranch?.head_commit_id ?? null} orgId={organisation?.id ?? ''} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} view="capability-map" />
+          </>
+        )}
         {state.status === 'loading' && <Loading />}
         {state.status === 'error' && <Text as="p">{state.message}</Text>}
         {asAt !== null && state.status === 'ready' && state.data.future !== null && (
@@ -429,20 +454,30 @@ export function CapabilityMapPage() {
         )}
         {state.status === 'ready' && (() => {
           const reorderCapability = canEdit && mainBranch ? { modelId: model.id, orgId: organisation?.id ?? '', userId, branch: mainBranch, expectedHeadCommitId: state.data.commitId, onReordered: reloadAll } : undefined;
-          return (
+          const mapBlock = (
             <div className={hasContent ? styles.mapRow : undefined}>
               <div className={styles.mapColumn}>
+              {hasContent && canShowProblems && (
+                <LensSummaryLine modelId={model.id} orgId={organisation?.id ?? ''} userId={userId} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} onShowProblems={() => { setLayout('problems'); }} />
+              )}
               {hasContent && (
                 <div className={styles.layoutToggle} role="group" aria-label="Map layout">
-                  <Button variant={wholeMap ? 'ghost' : 'secondary'} aria-pressed={!wholeMap} onClick={() => { setLayout('list'); }}>
+                  <Button variant={!wholeMap && !problemsView ? 'secondary' : 'ghost'} aria-pressed={!wholeMap && !problemsView} onClick={() => { setLayout('list'); }}>
                     List
                   </Button>
-                  <Button variant={wholeMap ? 'secondary' : 'ghost'} aria-pressed={wholeMap} onClick={() => { setLayout('whole'); }}>
+                  <Button variant={wholeMap && !problemsView ? 'secondary' : 'ghost'} aria-pressed={wholeMap && !problemsView} onClick={() => { setLayout('whole'); }}>
                     Whole map
                   </Button>
+                  {canShowProblems && (
+                    <Button variant={problemsView ? 'secondary' : 'ghost'} aria-pressed={problemsView} onClick={() => { setLayout('problems'); }}>
+                      Problems
+                    </Button>
+                  )}
                 </div>
               )}
-              {wholeMap && hasContent ? (
+              {problemsView && hasContent ? (
+                <CapabilityProblemsView modelId={model.id} role={role} orgSlug={organisation?.slug ?? ''} modelSlug={model.slug} mainCommitIdHint={mainBranch?.head_commit_id ?? null} />
+              ) : wholeMap && hasContent ? (
                 <CapabilityWholeMapView
                   tree={state.data.tree}
                   colourBy={colourBy}
@@ -480,7 +515,7 @@ export function CapabilityMapPage() {
               )}
               </div>
               {/* V2b: net-new on this view (no prior focus/filter panel to replace) — gated on `hasContent` the same way colour-by's own control used to be (`capability-map-actions.engine.spec.ts`'s own "no view content for it to control yet"), since an empty map has nothing to inspect or filter either. */}
-              {hasContent && (
+              {hasContent && !problemsView && (
                 <Inspector
                   collapsed={inspectorCollapsed}
                   onToggleCollapsed={() => {
@@ -513,6 +548,14 @@ export function CapabilityMapPage() {
                 </Inspector>
               )}
             </div>
+          );
+          // The weak-capability read is shared by the summary line and the Problems view, and is only made on the live model.
+          return hasContent && canShowProblems ? (
+            <CapabilityProblemsProvider modelId={model.id} orgId={organisation?.id ?? ''} mainCommitIdHint={mainBranch?.head_commit_id ?? null}>
+              {mapBlock}
+            </CapabilityProblemsProvider>
+          ) : (
+            mapBlock
           );
         })()}
         {commentsPanelCapabilityId && (

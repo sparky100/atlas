@@ -64,6 +64,8 @@ test('sign-up through org and model creation to ModelHome\'s front doors', async
   const modelLink = page.getByRole('link', { name: modelName });
   await expect(modelLink).toBeVisible();
   await modelLink.click();
+  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
 
   // ModelHome: the model's own name, the door switch (a fresh org's
   // creator is its owner, so the architect door is the default —

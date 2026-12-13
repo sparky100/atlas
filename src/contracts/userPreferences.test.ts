@@ -160,18 +160,18 @@ describe('inspectorCollapsed wire <-> row (V2b)', () => {
 });
 
 describe('startPage wire <-> row', () => {
-  it('is null until chosen, so the role decides', () => {
+  it('is null until chosen, so the capability map opens', () => {
     expect(defaultUserPreferences('u1', true).startPage).toBeNull();
-    expect(resolveStartPage(null, true)).toBe('home');
-    expect(resolveStartPage(null, false)).toBe('capability-map');
+    expect(resolveStartPage(null)).toBe('capability-map');
   });
 
-  it('a saved choice wins over the role default', () => {
-    expect(resolveStartPage('landscape', true)).toBe('landscape');
-    expect(resolveStartPage('home', false)).toBe('home');
+  it('a saved choice wins over the default', () => {
+    expect(resolveStartPage('landscape')).toBe('landscape');
+    expect(resolveStartPage('home')).toBe('home');
   });
 
   it('carries every start page through toUserPreferencesRow/fromUserPreferencesRow unchanged', () => {
+    expect(START_PAGES).toEqual(['home', 'capability-map', 'landscape', 'portfolio', 'projects']);
     for (const startPage of START_PAGES) {
       const row = toUserPreferencesRow({ ...defaultUserPreferences('u1', false), startPage });
       expect(row.start_page).toBe(startPage);

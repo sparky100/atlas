@@ -12,6 +12,7 @@ import { useSelectedRef } from '../branches/useSelectedRef';
 import { useModels } from '../models/useModels';
 import { canEditOnMain, useMembership } from '../orgs/useMembership';
 import { useOrganisationBySlug } from '../orgs/useOrganisationBySlug';
+import { RecentActivityPanel } from '../versions/RecentActivityPanel';
 import { VersionsView } from '../versions/VersionsView';
 import styles from './ViewPage.module.css';
 
@@ -63,6 +64,7 @@ export function VersionsPage() {
           </div>
           <PageIntro>Tagged versions of the model that you can look back at or compare.</PageIntro>
           <VersionsView modelId={model.id} orgId={organisation?.id ?? ''} userId={userId} orgSlug={orgSlug ?? ''} modelSlug={model.slug} canTag={canTag} />
+          <RecentActivityPanel modelId={model.id} userId={userId} orgSlug={orgSlug ?? ''} modelSlug={model.slug} />
         </main>
       </div>
     </div>

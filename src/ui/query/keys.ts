@@ -48,5 +48,7 @@ export const queryKeys = {
   /** A decision's sign-offs on its packs (`listDecisionApprovals`). */
   decisionApprovals: (decisionId: UUID) => ['decisions', 'approvals', decisionId] as const,
   proposedDecisionCount: (modelId: UUID | null) => ['decisions', 'proposedCount', modelId] as const,
+  /** The projects list read for "needs you" (who can accept which proposal). */
+  projectsForNeedsYou: (modelId: UUID | null) => ['projects', 'forNeedsYou', modelId] as const,
   proposedProjectCount: (modelId: UUID | null) => ['projects', 'proposedCount', modelId] as const,
 };

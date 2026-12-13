@@ -164,6 +164,8 @@ test('a freshly created model appears under Models, not Archived; archiving one 
   // Archive only the second model.
   const secondModelLink = page.getByRole('link', { name: new RegExp(secondModelName) });
   await secondModelLink.click();
+  // Opening a model now lands on the capability map (the default start page); these specs begin on Home, so go there by the nav link, as a person would.
+  await page.getByRole('link', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: 'Model actions' }).click();
   await page.getByRole('link', { name: 'Model settings' }).click();
   await expandAllSettingsSections(page);

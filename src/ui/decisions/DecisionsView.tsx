@@ -11,6 +11,7 @@ import type { DecisionPrefill } from './decisionPrefill';
 import { StartDecisionForm } from './StartDecisionForm';
 import { groupDecisionsList } from './decisionsListGroups';
 import { decisionStatusLabel, decisionStatusTone } from './decisionStatus';
+import { MineToggle, useWhoFilter } from '../work/MineToggle';
 import { useDecisions } from './useDecisions';
 import styles from './DecisionsView.module.css';
 import layoutStyles from '../styles/layout.module.css';
@@ -40,7 +41,9 @@ export interface DecisionsViewProps {
  */
 export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canCreate, prefill, designerAvailable = false, designerUnavailable = null }: DecisionsViewProps) {
   const { status, decisions } = useDecisions(modelId);
-  const standalone = decisions.filter((d) => d.project_id === null);
+  const { mine, setMine } = useWhoFilter();
+  // Mine: decisions this person owns (the same meaning My work used).
+  const standalone = decisions.filter((d) => d.project_id === null && (!mine || (userId !== null && d.owner_id === userId)));
 
   return (
     <div className={layoutStyles.page}>
@@ -74,8 +77,9 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
       <Text as="p" tone="muted" size="sm">
         A decision that belongs to a project is shown on that project, not here.
       </Text>
+      {userId !== null && <MineToggle mine={mine} onChange={setMine} what="decisions" />}
       {status === 'loading' && <Loading />}
-      {standalone.length === 0 && status !== 'loading' && <EmptyState>No decisions yet. {canCreate ? 'Start one above.' : 'Nobody has started one.'}</EmptyState>}
+      {standalone.length === 0 && status !== 'loading' && <EmptyState>{mine ? 'None of these decisions are yours.' : `No decisions yet. ${canCreate ? 'Start one above.' : 'Nobody has started one.'}`}</EmptyState>}
       {groupDecisionsList(standalone).map((section) => (
         <CollapsibleSection key={section.key} title={section.title} meta={`(${String(section.decisions.length)})`} defaultOpen={section.defaultOpen}>
           <ul className={styles.list}>

@@ -38,7 +38,7 @@ import { splitAndMergeSubset } from './split';
 import { getOrCreateManualSource } from './sources';
 import { createTag, listTagsForModel } from './tags';
 import { getUserPreferences, upsertUserPreferences } from './userPreferences';
-import { CAPABILITY_MAP_COLOUR_BY_MODES } from '../contracts/userPreferences';
+import { CAPABILITY_MAP_COLOUR_BY_MODES, START_PAGES } from '../contracts/userPreferences';
 import { publishCapabilityMap } from '../../scripts/publishCapabilityMap';
 
 const env = loadEnv();
@@ -508,6 +508,15 @@ describe('repository layer against a real local Supabase', () => {
         expect((await getUserPreferences(alice.client, alice.id))?.capability_map_colour_by).toBe(mode);
       }
       await expect(upsertUserPreferences(alice.client, { userId: alice.id, capabilityMapColourBy: 'metric:notAMode' as never })).rejects.toThrow();
+    });
+
+    it('accepts every start page the contract names (Portfolio and Projects included), and rejects one it does not', async () => {
+      for (const page of START_PAGES) {
+        const saved = await upsertUserPreferences(alice.client, { userId: alice.id, startPage: page });
+        expect(saved.start_page).toBe(page);
+        expect((await getUserPreferences(alice.client, alice.id))?.start_page).toBe(page);
+      }
+      await expect(upsertUserPreferences(alice.client, { userId: alice.id, startPage: 'dashboard' as never })).rejects.toThrow();
     });
 
     it('email_on_review_assigned defaults to true, round-trips false, and leaves notify_on_review_assigned alone', async () => {

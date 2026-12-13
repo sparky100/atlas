@@ -1,4 +1,6 @@
 import { parseProblemHandoff } from '../start/workKind';
+import { MakeStartPageButton } from '../profile/MakeStartPageButton';
+import { NeedsYouStrip } from '../work/NeedsYouStrip';
 import { Loading } from '../components/Loading/Loading';
 import { useParams, useSearchParams } from 'react-router';
 import { AppHeader } from '../components/AppHeader/AppHeader';
@@ -70,8 +72,10 @@ export function ProjectsPage() {
             <Text as="h1" size="2xl">
               Projects
             </Text>
+            <MakeStartPageButton page="projects" />
           </div>
           <PageIntro>{WORK_COPY.project}</PageIntro>
+          <NeedsYouStrip modelId={model.id} orgId={organisation?.id ?? null} userId={userId} role={role} modelHref={`/o/${orgSlug ?? ''}/m/${model.slug}`} />
           <ProjectsView modelId={model.id} orgId={organisation?.id ?? ''} userId={userId} orgSlug={orgSlug ?? ''} modelSlug={model.slug} canCreate={canCreate} canStartActive={canStartProjectActive(role)} prefill={prefill} />
         </main>
       </div>

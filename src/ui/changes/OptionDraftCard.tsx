@@ -117,7 +117,7 @@ export function OptionDraftCard({ branch, mainHeadCommitId, orgSlug, modelSlug }
         {actions.map((action) => (
           <LinkButton
             key={`${action.kind}-${action.custom === true ? 'custom' : 'std'}-${action.systemId ?? 'new'}`}
-            to={action.systemId === null ? `${base}?${ref}&add=system` : action.kind === 'add-module' ? `${base}?${ref}&add=module&platform=${action.systemId}&platformName=${encodeURIComponent(action.systemName)}` : action.kind === 'stop-using' ? `${base}/e/${action.systemId}?${ref}#relationships` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
+            to={action.systemId === null ? `${base}/portfolio?${ref}&add=system` : action.kind === 'add-module' ? `${base}/portfolio?${ref}&add=module&platform=${action.systemId}&platformName=${encodeURIComponent(action.systemName)}` : action.kind === 'stop-using' ? `${base}/e/${action.systemId}?${ref}#relationships` : `${base}/e/${action.systemId}?${ref}&action=${action.kind === 'extend' ? 'edit' : 'retire'}${action.kind !== 'extend' && action.custom ? '&sourcing=custom_build' : ''}${action.kind === 'retire-and-replace' && action.product ? `&sourcing=product&replacement=${encodeURIComponent(action.product)}` : ''}`}
             variant="secondary"
           >
             {optionDraftLabel(action)}

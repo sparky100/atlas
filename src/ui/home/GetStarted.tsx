@@ -6,6 +6,7 @@ import { countGettingStarted } from '../../db/landscape';
 import { reportError } from '../errors/errorBannerStore';
 import { supabase } from '../supabaseClient';
 import { Button } from '../components/Button/Button';
+import { LinkButton } from '../components/Button/LinkButton';
 import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import styles from './GetStarted.module.css';
@@ -25,7 +26,7 @@ function isDismissed(modelId: string): boolean {
  * counts on main's head; each step links into the existing screen that does
  * it. Dismissal is per browser (localStorage) — it is a nudge, not data.
  */
-export function GetStarted({ modelId, commitId, orgId, isOwner, orgSlug, modelSlug, onAddApplication }: { modelId: UUID; commitId: UUID | null; orgId: UUID; isOwner: boolean; orgSlug: string; modelSlug: string; onAddApplication: () => void }) {
+export function GetStarted({ modelId, commitId, orgId, isOwner, orgSlug, modelSlug, onAddApplication, addApplicationHref }: { modelId: UUID; commitId: UUID | null; orgId: UUID; isOwner: boolean; orgSlug: string; modelSlug: string; onAddApplication?: () => void; addApplicationHref?: string }) {
   const [steps, setSteps] = useState<GettingStartedStep[] | null>(null);
   const [dismissed, setDismissed] = useState(() => isDismissed(modelId));
 
@@ -94,9 +95,15 @@ export function GetStarted({ modelId, commitId, orgId, isOwner, orgSlug, modelSl
         ))}
       </ul>
       <div className={styles.actions}>
-        <Button variant="primary" onClick={onAddApplication}>
-          Add application
-        </Button>
+        {addApplicationHref !== undefined ? (
+          <LinkButton variant="primary" to={addApplicationHref}>
+            Add application
+          </LinkButton>
+        ) : (
+          <Button variant="primary" onClick={onAddApplication}>
+            Add application
+          </Button>
+        )}
         <Link to={`${base}/capture`} className={styles.actionLink}>
           Import inventory
         </Link>

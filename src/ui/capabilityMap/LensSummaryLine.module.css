@@ -1,0 +1,34 @@
+/* One line that wraps: problems, what needs you, health findings. Each part is a link with a 44px target; nothing is truncated. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.item a,
+.item button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--link, inherit);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.warn {
+  font-weight: 600;
+}
