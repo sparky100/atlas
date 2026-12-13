@@ -7,7 +7,7 @@
 import { expect, test } from '@playwright/test';
 import { addSystemFromHome, goToModelHome, mergeElementInto, signUpCreateOrgAndModel, homeSearchResult } from './fixtures/goldenPath';
 
-test('merge two near-duplicate systems, undo, then find a merged duplicate's old name by search', async ({ page }) => {
+test('merge two near-duplicate systems, undo, then find a merged duplicate old name by search', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'goldenpath-merge');
 
   // The survivor — the canonical system these two duplicates both describe.
