@@ -43,6 +43,7 @@ test('a decision you started typing is offered back after a refresh, and is gone
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await clickNavItem(page, 'Decisions');
+  await openStartForm(page);
   await expect(page.getByPlaceholder(TITLE_PLACEHOLDER)).toBeVisible();
   await expect(page.getByTestId('decision-draft-restore')).toHaveCount(0);
 });

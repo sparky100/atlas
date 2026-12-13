@@ -27,7 +27,6 @@ test('a decision tells the owner what to do next, and Projects says it is open',
   await expect(card).toContainText('Say what outcome you want');
   await expect(page.getByTestId('decision-packs').getByTestId('pack-freeze-blocked')).toContainText('Say what outcome we want before freezing a pack');
   await card.getByRole('button', { name: 'Add the outcome' }).click();
-  await openStartForm(page);
   const outcomeBox = page.getByTestId('decision-edit-outcome').getByLabel('Outcome: what will be better, for whom, by when');
   await expect(outcomeBox).toBeFocused();
   await outcomeBox.fill('Issue a quote in two days, not ten, by March 2027');

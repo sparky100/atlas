@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Loading } from '../components/Loading/Loading';
 import type { UUID } from '../../contracts/delta';
 import { Chip } from '../components/Chip/Chip';
@@ -8,6 +9,8 @@ import { StartPanel } from '../components/StartPanel/StartPanel';
 import { Text } from '../components/Text/Text';
 import type { DecisionRow } from '../../db/types';
 import type { DecisionPrefill } from './decisionPrefill';
+import { decisionFormDraftKey, loadDecisionFormDraft } from './decisionFormDraft';
+import { clockNow } from './pendingOptions';
 import { StartDecisionForm } from './StartDecisionForm';
 import { groupDecisionsList } from './decisionsListGroups';
 import { decisionStatusLabel, decisionStatusTone } from './decisionStatus';
@@ -41,6 +44,8 @@ export interface DecisionsViewProps {
  */
 export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canCreate, prefill, designerAvailable = false, designerUnavailable = null }: DecisionsViewProps) {
   const { status, decisions } = useDecisions(modelId);
+  // An unfinished decision kept on this device opens the form, so typed work is never hidden behind the button.
+  const [hasKeptDraft] = useState(() => userId !== null && loadDecisionFormDraft(localStorage, decisionFormDraftKey(orgId, userId, `decisions-${modelId}`), clockNow()) !== null);
   const { mine, setMine } = useWhoFilter();
   // Mine: decisions this person owns (the same meaning My work used).
   const standalone = decisions.filter((d) => d.project_id === null && (!mine || (userId !== null && d.owner_id === userId)));
@@ -48,7 +53,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   return (
     <div className={layoutStyles.page}>
       {canCreate && userId !== null && (
-        <StartPanel title="Start a decision" defaultOpen={prefill != null}>
+        <StartPanel title="Start a decision" defaultOpen={prefill != null || hasKeptDraft}>
           <StartDecisionForm
             orgId={orgId}
             modelId={modelId}
