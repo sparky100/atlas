@@ -87,7 +87,7 @@ test('add a system: search finds nothing, the create sheet asks description and 
   // Step 2/3: "Northgate" has no exact match — the create option appears,
   // type select defaulting to system (decision 3).
   await searchBox.fill('Northgate');
-  const typeSelect = page.getByRole('combobox');
+  const typeSelect = page.getByRole('combobox').filter({ has: page.getByRole('option', { name: 'container', exact: true }) });
   await expect(typeSelect).toHaveValue('system');
   await page.getByRole('button', { name: 'Create system "Northgate"' }).click();
 
