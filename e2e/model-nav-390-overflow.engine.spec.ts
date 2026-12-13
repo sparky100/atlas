@@ -44,6 +44,7 @@
  * at 390px width asserting no horizontal scroll — the check the bug
  * report itself asks for.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import type { CommitEnvelope } from '../src/contracts/delta';
@@ -143,6 +144,7 @@ test('model-scoped routes: no horizontal scroll at 390px, including a long branc
   // the fixed nav's edges before the fix.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = 'A deliberately long change title chosen to exceed 390 pixels of nav chip width';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   // Sticky ref: a successful create lands inside the new change's own page

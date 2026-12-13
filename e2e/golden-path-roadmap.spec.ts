@@ -16,7 +16,7 @@
  * replacement marker.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, retireElement, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, homeSearchResult, retireElement, signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 
 function isoDateDaysFromNow(days: number): string {
   const d = new Date();
@@ -47,6 +47,7 @@ test('a retire-and-replace change, once merged, appears as an arrow on the roadm
   // at, and merges in one click below without a review queue.
   await goToModelHome(page);
   await clickNavItem(page, 'Changes');
+  await openStartForm(page);
   await page.getByLabel("What's this change?").fill('sunset-legacy-crm');
   await page.locator('select').selectOption('record');
   const targetDate = isoDateDaysFromNow(120);

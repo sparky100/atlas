@@ -4,7 +4,7 @@ import { Chip } from '../components/Chip/Chip';
 import { CollapsibleSection } from '../components/CollapsibleSection/CollapsibleSection';
 import { EmptyState } from '../components/EmptyState/EmptyState';
 import { LinkButton } from '../components/Button/LinkButton';
-import { Panel } from '../components/Panel/Panel';
+import { StartPanel } from '../components/StartPanel/StartPanel';
 import { Text } from '../components/Text/Text';
 import type { DecisionRow } from '../../db/types';
 import type { DecisionPrefill } from './decisionPrefill';
@@ -48,10 +48,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
   return (
     <div className={layoutStyles.page}>
       {canCreate && userId !== null && (
-        <Panel className={layoutStyles.formCard}>
-          <Text as="h2" size="lg">
-            Start a decision
-          </Text>
+        <StartPanel title="Start a decision" defaultOpen={prefill != null}>
           <StartDecisionForm
             orgId={orgId}
             modelId={modelId}
@@ -68,7 +65,7 @@ export function DecisionsView({ modelId, orgId, userId, orgSlug, modelSlug, canC
               ...(prefill && prefill.sourceFindingKey !== '' ? { sourceFindingKey: prefill.sourceFindingKey } : {}),
             }}
           />
-        </Panel>
+        </StartPanel>
       )}
 
       <Text as="h2" size="lg">

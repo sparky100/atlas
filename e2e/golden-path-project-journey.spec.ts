@@ -5,12 +5,13 @@
  * at 1280 and 390.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 async function startProject(page: Page, title: string, purpose: string, capability: string): Promise<void> {
   await clickNavItem(page, 'Projects');
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await page.getByLabel('Project title').fill(title);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill(purpose);
   await page.getByLabel('Architect').selectOption({ index: 1 });
   // The words of the problem point to the capability; one click adds it.

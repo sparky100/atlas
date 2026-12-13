@@ -25,6 +25,7 @@
  * own module comment for why. Same "needs a real Supabase" limitation as
  * every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
@@ -47,6 +48,7 @@ test('a decision concerning a system directly, with an option that removes it fr
   await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Should we remove PM from the model? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('PM was never real — a data-entry mistake, not a system to retire.');
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('PM');
   // The result button's accessible name includes its type-glyph label

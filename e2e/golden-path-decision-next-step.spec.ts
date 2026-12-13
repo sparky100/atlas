@@ -5,7 +5,7 @@
  * by unit tests (decisionNextStep.test.ts); this spec covers the owner's path.
  */
 import { expect, test } from '@playwright/test';
-import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('a decision tells the owner what to do next, and Projects says it is open', async ({ page }) => {
   test.slow();
@@ -14,6 +14,7 @@ test('a decision tells the owner what to do next, and Projects says it is open',
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the quote tool? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The quote tool is slow.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();
@@ -25,6 +26,7 @@ test('a decision tells the owner what to do next, and Projects says it is open',
   await expect(card).toContainText('Say what outcome you want');
   await expect(page.getByTestId('decision-packs').getByTestId('pack-freeze-blocked')).toContainText('Say what outcome we want before freezing a pack');
   await card.getByRole('button', { name: 'Add the outcome' }).click();
+  await openStartForm(page);
   const outcomeBox = page.getByTestId('decision-edit-outcome').getByLabel('Outcome: what will be better, for whom, by when');
   await expect(outcomeBox).toBeFocused();
   await outcomeBox.fill('Issue a quote in two days, not ten, by March 2027');

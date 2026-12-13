@@ -5,7 +5,7 @@
  * filters narrow the list and can be cleared.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 test('the Projects list shows what each project is about and can be filtered', async ({ page }) => {
   test.slow();
@@ -14,6 +14,7 @@ test('the Projects list shows what each project is about and can be filtered', a
 
   await clickNavItem(page, 'Projects');
   await page.getByLabel('Project title').fill('Improve quote times');
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Customers wait two days for a quote.');
   await page.getByLabel('Architect').selectOption({ index: 1 });
   await page.getByPlaceholder(/Search a capability this project serves/).fill('Connection');

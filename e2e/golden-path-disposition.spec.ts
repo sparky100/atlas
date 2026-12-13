@@ -5,7 +5,7 @@
  * retires the system → the finding clears, and stays clear once merged.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, retireElement, signUpCreateOrgAndModel, openHealthView, openStartForm } from './fixtures/goldenPath';
 
 const SUMMARY = /planned to move or switch off with no open change retiring/;
 
@@ -62,6 +62,7 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
 
   // 4. A record change inside the project retires the system.
   await clickNavItem(page, 'Changes');
+  await openStartForm(page);
   const newChange = page.locator('form').filter({ has: page.getByLabel("What's this change?") });
   await newChange.getByLabel("What's this change?").fill('retire-legacy-payroll');
   await newChange.locator('select').selectOption('record');

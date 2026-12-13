@@ -20,7 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { changesSurface, optionCard } from './fixtures/decisionLayout';
 import { expect, test } from '@playwright/test';
-import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult } from './fixtures/goldenPath';
+import { addSystemFromHome, addUsesRelationship, goToModelHome, retireElement, signUpCreateOrgAndModel, clickNavItem, homeSearchResult, openStartForm } from './fixtures/goldenPath';
 
 test('an option that removes an IT/OT boundary crossing shows only the scoped-crossings row and the summary line, and "Also affected" lists the unrelated system it also retired', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisioncrossing');
@@ -54,6 +54,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Should we drop the A-to-B link? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The A-to-B integration may no longer be needed.');
   await page.getByPlaceholder('Search capabilities or systems in scope…').fill('System A');
   await page.getByRole('button', { name: 'System A' }).click();

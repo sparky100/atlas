@@ -6,7 +6,7 @@
  */
 import { compactDecision, optionSurface, ratingControl, chooseButton, optionAction } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel, openProblemsView } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel, openProblemsView, openStartForm } from './fixtures/goldenPath';
 
 const PROJECT_TITLE = 'Find support for Housing Repairs';
 
@@ -54,6 +54,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   await expect(nextStep.getByPlaceholder(/Search capabilities or systems in scope/)).toHaveCount(0);
   await expect(nextStep.getByText('Which capabilities does this concern?')).toHaveCount(0);
   // Item 3: the outcome the business wants goes with the need.
+  await openStartForm(page);
   await nextStep.getByLabel('Outcome: what will be better, for whom, by when').fill('Tenants book a repair in one call, by June 2027');
   // The starting points are offered on the start form too, as tick boxes; none is ticked, so none is added.
   await expect(nextStep.getByTestId('option-suggestions')).toContainText('Nothing is saved until you start the decision');

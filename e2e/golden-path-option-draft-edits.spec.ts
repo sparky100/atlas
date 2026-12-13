@@ -6,7 +6,7 @@
  * has no AI provider, so this proves the wiring only, not the quality of any drafted edit.
  */
 import { expect, test } from '@playwright/test';
-import { clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { clickNavItem, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 import { addOwnOption } from './fixtures/addOption';
 import { chooseButton, optionAction } from './fixtures/decisionLayout';
 
@@ -16,6 +16,7 @@ test('an option\'s change offers Draft the edits with AI, filled in from the opt
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `How do we connect a new customer? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('New customers wait weeks to be billed.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

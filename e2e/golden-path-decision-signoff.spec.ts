@@ -10,7 +10,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 
 test('a sole owner can sign the pack they froze, named and dated; only the latest version is open to sign', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'decisionsignoff');
@@ -18,6 +18,7 @@ test('a sole owner can sign the pack they froze, named and dated; only the lates
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Sign off the new ledger? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('We need a recorded sign-off before going ahead.');
   await page.getByLabel('Outcome: what will be better, for whom, by when').fill('A recorded sign-off before go-ahead, this quarter');
   await page.getByRole('button', { name: 'Start decision' }).click();

@@ -16,7 +16,7 @@
  */
 import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, openHealthView, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, openHealthView, signUpCreateOrgAndModel, openStartForm } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -98,6 +98,7 @@ test('with no key: the trial is offered with no countdown beside the button, and
   // The allowance countdown is not shown beside the button (Simon, 2026-12-11); the button leads and just says what it does.
   await expect(page.getByTestId('designer-trial-line')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Suggest options with the Designer' })).toBeVisible();
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Quotes for new connections take two days.');
   await page.getByRole('button', { name: 'Suggest options' }).click();
   await expect(page.getByTestId('suggestion-card')).toHaveCount(2);
@@ -139,6 +140,7 @@ test('if the function says the trial ran out while the page was open, the person
   const health = page.getByTestId('health-findings-panel');
   await expect(health.getByText('Loading…')).toHaveCount(0);
   await health.getByRole('link', { name: 'Keep, link or retire? →' }).click();
+  await openStartForm(page);
   const brief = page.getByLabel('What is the problem or need?');
   await brief.fill('Repairs are logged twice.');
   await page.getByRole('button', { name: 'Suggest options' }).click();

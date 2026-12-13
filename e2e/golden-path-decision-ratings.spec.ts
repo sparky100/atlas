@@ -10,7 +10,7 @@
  * options, not the (separately-covered) structural comparison table.
  */
 import { expect, test } from '@playwright/test';
-import { signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 import { optionSurface, ratingControl, chooseButton, ratedCount, optionAction } from './fixtures/decisionLayout';
 
 test('rate decision options on judgement criteria, leave some unrated, choose one with a rationale; ratings stay recorded and read-only afterwards', async ({ page }) => {
@@ -19,6 +19,7 @@ test('rate decision options on judgement criteria, leave some unrated, choose on
   await clickNavItem(page, 'Decisions');
   const decisionTitle = `Which replaces the ledger system? ${Date.now().toString()}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('The current ledger system is past its support end date.');
   await page.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: decisionTitle })).toBeVisible();

@@ -8,7 +8,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { submitForReviewWithReviewers } from './fixtures/changeBranchFixture';
-import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem } from './fixtures/goldenPath';
+import { acceptInviteViaSignUp, addSystemFromHome, goToModelHome, inviteMemberFromHome, signUpCreateOrgAndModel, clickNavItem, openStartForm } from './fixtures/goldenPath';
 
 test('comment on an element from a change\'s view, mention a member, see it in their tray, resolve after merge', async ({ page, browser }) => {
   const { orgName } = await signUpCreateOrgAndModel(page, 'goldenpath8');
@@ -41,6 +41,7 @@ test('comment on an element from a change\'s view, mention a member, see it in t
   await page.getByRole('link', { name: /goldenpath8 Model/ }).click();
   await clickNavItem(page, 'Changes');
   const changeTitle = 'Add a draft-only system';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeTitle })).toBeVisible();

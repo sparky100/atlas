@@ -9,7 +9,7 @@ import { Button } from '../components/Button/Button';
 import { LinkButton } from '../components/Button/LinkButton';
 import { Chip } from '../components/Chip/Chip';
 import { EmptyState } from '../components/EmptyState/EmptyState';
-import { Panel } from '../components/Panel/Panel';
+import { StartPanel } from '../components/StartPanel/StartPanel';
 import { Text } from '../components/Text/Text';
 import type { DecisionPrefill } from '../decisions/decisionPrefill';
 import { useMembers } from '../orgs/useMembers';
@@ -120,10 +120,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
   return (
     <div className={layoutStyles.page}>
       {canCreate && (
-        <Panel className={layoutStyles.formCard}>
-          <Text as="h2" size="lg">
-            {canStartActive ? 'Start a project' : 'Propose a project'}
-          </Text>
+        <StartPanel title={canStartActive ? 'Start a project' : 'Propose a project'} defaultOpen={prefill != null || draftKept}>
           <Text as="p" size="sm" tone="muted">
             Nothing is saved until you press {asProposal ? 'Propose project' : 'Start project'}. Cancel discards it.{draftKept ? ' Your unfinished answers were kept on this device.' : ''}
           </Text>
@@ -232,7 +229,7 @@ export function ProjectsView({ modelId, orgId, userId, orgSlug, modelSlug, canCr
               <Text as="p">{error} Nothing was saved, and your answers are still here. Press {asProposal ? 'Propose project' : 'Start project'} to try again.</Text>
             </div>
           )}
-        </Panel>
+        </StartPanel>
       )}
 
       {status === 'loading' && <Loading />}

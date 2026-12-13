@@ -6,6 +6,7 @@
  *
  * Same "needs a real Supabase" limitation as every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { createSupabaseClient } from '../src/db/client';
@@ -51,6 +52,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
 
   const decisionTitle = `What replaces Ledger Service? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
+  await openStartForm(page);
   await page.getByLabel('What is the problem or need?').fill('Ledger Service is past its support end date and needs a replacement.');
   // Owner and needed-by sit under "More details"; the owner is the person starting it unless they choose someone else.
   await page.getByTestId('start-decision-more-details').getByText('More details').click();

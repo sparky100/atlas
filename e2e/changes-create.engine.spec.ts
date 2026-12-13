@@ -14,6 +14,7 @@
  * really there; the second test (a *failed* create, which never navigates
  * anywhere) still runs entirely from the Changes page as before.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { expect, test } from '@playwright/test';
 import { loadEnv } from '../src/db/env';
 import { bootstrapChangeBranchFixture } from './fixtures/changeBranchFixture';
@@ -24,6 +25,7 @@ test('creates a change from the UI, lands inside it, and lists it', async ({ pag
 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = 'Retire the payments gateway';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByPlaceholder('Description (optional)').fill('Decommission the old gateway once the new one is live.');
   await page.getByRole('button', { name: 'Create change' }).click();
@@ -52,12 +54,14 @@ test('two changes with the same title can both be created — Atlas makes the sh
 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const sameTitle = 'Same title twice';
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(sameTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page).toHaveURL(/ref=branch(:|%3A)/);
 
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   await expect(page.locator('li', { hasText: sameTitle })).toHaveCount(1);
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(sameTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page).toHaveURL(/ref=branch(:|%3A)/);

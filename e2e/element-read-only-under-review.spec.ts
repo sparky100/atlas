@@ -8,6 +8,7 @@
  *
  * Same "needs a real Supabase" limitation as every other spec here.
  */
+import { openStartForm } from './fixtures/goldenPath';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { CommitEnvelope, Delta } from '../src/contracts/delta';
@@ -29,6 +30,7 @@ test('a contributor sees "Read-only: under review" on an element of a Proposed c
   // is about the read-only chip, not the create-a-system UI.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}/changes`);
   const changeTitle = `Under review ${randomUUID().slice(0, 8)}`;
+  await openStartForm(page);
   await page.getByPlaceholder("What's this change? (e.g. Retire the legacy CRM)").fill(changeTitle);
   await page.getByRole('button', { name: 'Create change' }).click();
   await expect(page.getByRole('heading', { name: changeTitle })).toBeVisible();
