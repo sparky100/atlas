@@ -10,12 +10,12 @@
  * get three tiles into the weak group for this test.
  */
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, goToModelHome, openProblemsView, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 async function openElementFromHome(page: Page, name: string): Promise<void> {
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill(name);
-  await page.getByRole('link', { name, exact: true }).first().click();
+  await page.getByRole('link', { name: new RegExp(`${name}.*relationship`) }).first().click();
   await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
@@ -25,22 +25,7 @@ async function setImportance(page: Page, level: string): Promise<void> {
   await page.getByRole('button', { name: 'Save' }).click();
 }
 
-/** `HomeModeSwitch`'s own toggle occasionally doesn't register on the very first click — pre-existing, unrelated to this test's own feature; retried rather than masked. */
-async function switchToDirectorView(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: 'Overview', exact: true });
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await button.click();
-    try {
-      await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 });
-      return;
-    } catch {
-      // retry
-    }
-  }
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-}
-
-test('setting importance on weak capabilities reorders Director home\'s weak tiles, high first, unset last', async ({ page }) => {
+test('setting importance on weak capabilities reorders the Problems view\'s weak tiles, high first, unset last', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'capimportance');
 
   await addCapability(page, 'Cap Low');
@@ -57,8 +42,7 @@ test('setting importance on weak capabilities reorders Director home\'s weak til
 
   // Cap Unset: never touched — reads as "not assessed."
 
-  await goToModelHome(page);
-  await switchToDirectorView(page);
+  await openProblemsView(page);
   await expect(page.getByText('Where to focus')).toBeVisible();
 
   // All three are weak (no supporting systems at all) and reordered:

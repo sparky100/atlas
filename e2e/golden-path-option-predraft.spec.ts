@@ -7,14 +7,14 @@
  */
 import { addOwnOption } from './fixtures/addOption';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, goToModelHome, homeSearchResult, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
 
 async function startDecisionOnQuoteTool(page: Page, handle: string) {
   await signUpCreateOrgAndModel(page, handle);
   await addCapability(page, 'Connect a new customer');
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(page.getByTestId('health-findings-panel').getByText('Loading…')).toHaveCount(0);
   await page.getByTestId('health-findings-panel').getByRole('link', { name: 'Keep, link or retire? →' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();

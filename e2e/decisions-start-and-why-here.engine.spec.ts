@@ -45,7 +45,7 @@ test('start a decision from a critical-support-end health finding, choose the on
   // only a *multi*-item decision-shaped finding opens the browse table
   // instead — see the separate `browse-table-decision-row-action.engine.spec.ts`
   // for that case).
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(page.getByText('1 critical system past or near vendor support end')).toBeVisible();
   await expect(page.getByText('SAP PM', { exact: true }).first()).toBeVisible();

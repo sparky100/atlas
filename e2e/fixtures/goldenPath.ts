@@ -225,7 +225,7 @@ export async function addContainerFromHome(page: Page, name: string, platformNam
 
   await expect(page.getByText('Which platform is this a module of? (required)')).toBeVisible();
   await page.getByPlaceholder('Search for the platform this is a module of…').fill(platformNameMatch);
-  await page.getByRole('button', { name: new RegExp(platformNameMatch) }).click();
+  await page.getByRole('button', { name: new RegExp(platformNameMatch) }).first().click();
   await page.getByRole('button', { name: 'Create', exact: true }).click();
 
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -377,4 +377,18 @@ export async function expectNavCurrent(page: Page, name: string): Promise<void> 
   const link = nav.getByRole('link', { name });
   if (await link.isVisible()) await expect(link).toHaveAttribute('aria-current', 'page');
   else await expect(nav.getByRole('button', { name: `More (current: ${name})` })).toBeVisible();
+}
+
+/** Opens the capability map's Problems view (Home's old "Where to focus"), from anywhere in the model, at any width. */
+export async function openProblemsView(page: Page): Promise<void> {
+  await clickNavItem(page, 'Capability map');
+  await page.getByRole('button', { name: 'Problems', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Where to focus' })).toBeVisible();
+}
+
+/** Opens Portfolio's Health view (Home's old Health findings and Assurance), from anywhere in the model, at any width. */
+export async function openHealthView(page: Page): Promise<void> {
+  await clickNavItem(page, 'Portfolio');
+  await page.getByRole('button', { name: 'Health', exact: true }).click();
+  await expect(page.getByTestId('health-findings-panel')).toBeVisible();
 }

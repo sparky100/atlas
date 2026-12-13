@@ -77,7 +77,7 @@ test('an option that removes a boundary crossing shows only that row plus the su
   // 1. Start the decision, linking Finance as its one concern (not the OT
   // system directly — "Also affected" is what surfaces it).
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('link', { name: 'Decisions' }).click();
+  await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   const decisionTitle = `Which removes the OT crossing? ${randomUUID().slice(0, 8)}`;
   await page.getByPlaceholder('Title (e.g. What replaces SAP PM?)').fill(decisionTitle);
   await page.getByLabel('What is the problem or need?').fill('The IT/OT crossing needs decommissioning.');

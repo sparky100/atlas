@@ -101,7 +101,7 @@ test('an option that removes an IT/OT boundary crossing shows only the scoped-cr
 
   await goToModelHome(page);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('System C');
-  await page.getByRole('link', { name: 'System C', exact: true }).first().click();
+  await page.getByRole('link', { name: /System C.*relationship/ }).first().click();
   await expect(page.getByRole('heading', { name: 'System C' })).toBeVisible();
   await retireElement(page, '2026-01-01');
   await expect(page.getByText('retiring', { exact: true }).first()).toBeVisible();

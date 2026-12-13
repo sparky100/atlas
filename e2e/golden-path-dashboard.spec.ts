@@ -16,7 +16,7 @@ test('build a dashboard from a saved report, export it and present it', async ({
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Ledger System', description: 'The financial ledger system.', capabilityName: 'Finance' });
 
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Portfolio');
   await expect(page.getByText('Ledger System').first()).toBeVisible();
   await page.getByRole('button', { name: 'Save as report…' }).click();
@@ -24,7 +24,7 @@ test('build a dashboard from a saved report, export it and present it', async ({
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByText('Saved “Estate costs”.')).toBeVisible();
 
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Elements');
   await page.getByRole('button', { name: 'Save as report…' }).click();
   await page.getByLabel('Report name').fill('Model inventory');
@@ -32,7 +32,7 @@ test('build a dashboard from a saved report, export it and present it', async ({
   await expect(page.getByText('Saved “Model inventory”.')).toBeVisible();
 
   // A new dashboard from the Reports hub.
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
   await clickNavItem(page, 'Reports');
   let finishLoadingTiles: () => void = () => undefined;
   const waitForTiles = new Promise<void>((resolve) => { finishLoadingTiles = resolve; });

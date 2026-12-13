@@ -46,7 +46,7 @@ test('start a decision with context/owner/needed-by/a linked system; see it list
 
   // 1. Start a decision from the model nav's own "Decisions" section.
   await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await page.getByRole('link', { name: 'Decisions' }).click();
+  await page.getByRole('link', { name: 'Decisions', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Decisions', level: 1 })).toBeVisible();
 
   const decisionTitle = `What replaces Ledger Service? ${randomUUID().slice(0, 8)}`;

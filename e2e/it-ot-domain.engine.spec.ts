@@ -56,7 +56,7 @@ test('a flow between an IT and an OT system is listed as a boundary crossing, an
   // navigation only (its count is two adjacent `<Text>` spans concatenated
   // with no separator, not a single stable string to assert on) — the list
   // page below is the real content check.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio?view=health`);
   await expect(page.getByRole('heading', { name: 'Health findings' })).toBeVisible();
   await page.getByRole('link', { name: 'View boundary crossings →' }).click();
   await expect(page.getByRole('heading', { name: 'Boundary crossings' })).toBeVisible();

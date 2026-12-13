@@ -158,7 +158,7 @@ test('model-scoped routes: no horizontal scroll at 390px, including a long branc
   // short and would never have caught this class of bug.
   const refQuery = `?ref=branch:${branchId}`;
   const routes: { path: string; heading: RegExp | string }[] = [
-    { path: `/o/${orgSlug}/m/${modelSlug}`, heading: 'Model Nav 390 Test Model' },
+    { path: `/o/${orgSlug}/m/${modelSlug}/portfolio`, heading: 'Portfolio' },
     { path: `/o/${orgSlug}/m/${modelSlug}/capability-map${refQuery}`, heading: 'Capability map' },
     { path: `/o/${orgSlug}/m/${modelSlug}/landscape${refQuery}`, heading: /^Landscape/ },
     { path: `/o/${orgSlug}/m/${modelSlug}/changes`, heading: 'Changes' },

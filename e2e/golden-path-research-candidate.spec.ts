@@ -20,7 +20,7 @@
 import { addOwnOption } from './fixtures/addOption';
 import { optionCards } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -68,7 +68,7 @@ test('research a candidate option, save a checked page, and it stays on the opti
   await addCapability(page, 'Connect a new customer');
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
-  await goToModelHome(page);
+  await openHealthView(page);
   await expect(page.getByTestId('health-findings-panel').getByText('Loading…')).toHaveCount(0);
   await page.getByTestId('health-findings-panel').getByRole('link', { name: 'Keep, link or retire? →' }).click();
   await page.getByRole('button', { name: 'Start decision' }).click();

@@ -111,7 +111,7 @@ test('front doors and browse: both doors render for a seeded model, switching pe
   const seedResult = await commitToBranch(signedIn, { modelId, branchId: main.id, expectedHeadCommitId: genesisCommitId, envelope });
   if (!seedResult.ok) throw new Error(`seeding front-doors fixture: ${seedResult.message}`);
 
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/capability-map?layout=problems`);
 
   // Sprint U4-2a item 6: the desktop header now collapses behind the same
   // single avatar menu mobile already used — "Sign out"/theme/density sit
@@ -119,29 +119,22 @@ test('front doors and browse: both doors render for a seeded model, switching pe
   await expect(page.getByRole('button', { name: 'Account menu' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out' })).not.toBeVisible();
 
-  // The org's creator is its owner, so the default door is architect
-  // (UI-principles §3: "Owners and Architects get the architect door").
-  // Nothing of the owner's own is in hand, so My work shows its one prompt rather than empty boxes.
-  await expect(page.getByText('Nothing of yours is in hand yet.')).toBeVisible();
-
-  // Switching to the director door renders the weakness grid (Handoff 7d):
-  // the exposed capability's own tile, naming the retiring system that
-  // exposes it, plus the "N capabilities exposed" summary chip.
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  // The Problems view renders the weakness grid (Handoff 7d): the exposed
+  // capability's own tile, naming the retiring system that exposes it, plus
+  // the "N capabilities exposed" summary chip.
   await expect(page.getByRole('heading', { name: 'Where to focus' })).toBeVisible();
   await expect(page.getByRole('link', { name: /Billing/ })).toBeVisible();
   await expect(page.getByRole('button', { name: '1 capability depends on a system at end of life' })).toBeVisible();
   await expect(page.getByText(/no replacement/)).toBeVisible();
   await expect(page.getByText('Legacy Mainframe')).toBeVisible();
 
-  // Switching persists: reloading the page keeps the director door, not
-  // just the in-memory toggle state.
+  // The view is in the address, so a reload keeps it.
   await page.reload();
   await expect(page.getByRole('link', { name: /Billing/ })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Overview', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-  // The search box is search-first and opens an existing element rather
-  // than creating a duplicate.
+  // The Portfolio search box is search-first and opens an existing element
+  // rather than creating a duplicate.
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   await page.getByPlaceholder('Search or create a capability, system, or actor…').fill('Payment Gateway');
   await homeSearchResult(page, 'Payment Gateway').click();
   await expect(page.getByRole('heading', { name: 'Payment Gateway' })).toBeVisible();

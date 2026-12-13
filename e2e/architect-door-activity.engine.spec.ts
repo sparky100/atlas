@@ -52,8 +52,8 @@ test('architect door: recent commits show a real author, a precise time, a diff 
 
   // The org's creator is its owner, so the default door is already
   // architect (architect-door-health-findings.spec.ts's own comment).
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
-  await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible();
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/versions`);
+  await expect(page.getByRole('heading', { name: 'What changed' })).toBeVisible();
 
   const commitRow = page.locator('li', { hasText: 'Add system Grid Sensor Array' });
   await expect(commitRow).toBeVisible();
@@ -75,7 +75,7 @@ test('architect door: recent commits show a real author, a precise time, a diff 
 
   // The row's own title links to the commit's diff, showing exactly this
   // one system as Added.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/versions`);
   await page.locator('li', { hasText: 'Add system Grid Sensor Array' }).getByRole('link', { name: 'Add system Grid Sensor Array' }).click();
   await expect(page.getByRole('heading', { name: /^Diff:/ })).toBeVisible();
   // Scoped to this element's own row, not DiffLegend's — the legend shows

@@ -92,7 +92,7 @@ test('accounts and access: invite, accept, assign a role, then share a model rea
   await expect(sharedModelLink).toBeVisible();
   await sharedModelLink.click();
 
-  await expect(page.getByRole('heading', { name: modelName })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Capability map', exact: true })).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/o/${firstOrgSlug}/m/${modelSlug}`));
   // Opened from the second organisation, the shared model is the owning
   // organisation's own model page. The person here owns that organisation

@@ -1,19 +1,19 @@
 /**
- * Home's "Get started" checklist has two plain first-step buttons: "Add
+ * The capability map's "Get started" checklist has two plain first-step buttons: "Add
  * application" (opens the add box, which still checks existing applications
  * and modules by name first) and "Import inventory" (links to Import).
- * Click-only from Home.
+ * Click-only from the nav.
  */
 import { expect, test } from '@playwright/test';
-import { addCapability, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, clickNavItem, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 test('Get started: Add application checks names first, and Import inventory opens Import', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'getstartedbuttons');
   await addCapability(page, 'Billing');
-  await goToModelHome(page);
+  await clickNavItem(page, 'Capability map');
 
   await expect(page.getByRole('heading', { name: 'Get started' })).toBeVisible();
-  await page.getByRole('button', { name: 'Add application' }).click();
+  await page.getByRole('link', { name: 'Add application' }).click();
   await expect(page.getByText(/Atlas checks the applications and modules you already have/)).toBeVisible();
 
   // Typing a name offers to create it (nothing with that name exists yet).

@@ -80,7 +80,7 @@ test('review queue split: accept one of two independent systems, preview, split,
   await expect(splitPanel.getByText('created — Accepted System')).not.toBeVisible({ timeout: 15_000 });
 
   // 4. Accepted System is on main; Remainder System is not.
-  await page.goto(`/o/${orgSlug}/m/${modelSlug}`);
+  await page.goto(`/o/${orgSlug}/m/${modelSlug}/portfolio`);
   const searchBox = page.getByPlaceholder('Search or create a capability, system, or actor…');
   await searchBox.fill('Accepted System');
   await expect(page.getByRole('link', { name: /Accepted System/ }).first()).toBeVisible();

@@ -6,7 +6,7 @@
  */
 import { compactDecision, optionSurface, ratingControl, chooseButton, optionAction } from './fixtures/decisionLayout';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, clickNavItem, expectNavCurrent, goToModelHome, signUpCreateOrgAndModel, openProblemsView } from './fixtures/goldenPath';
 
 const PROJECT_TITLE = 'Find support for Housing Repairs';
 
@@ -24,8 +24,7 @@ test('project lifecycle: start from a finding, decide inside it, deliver the cho
   // A capability nothing supports — flagged "nothing recorded" on Overview, that
   // finding's one home (UI-principles §3).
   await addCapability(page, 'Housing Repairs');
-  await goToModelHome(page);
-  await page.getByRole('button', { name: 'Overview', exact: true }).click();
+  await openProblemsView(page);
 
   // 1. Start a project from the finding: the form opens already filled in.
   await page.getByRole('link', { name: 'Start a project →' }).click();

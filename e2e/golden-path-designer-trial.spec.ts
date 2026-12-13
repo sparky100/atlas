@@ -16,7 +16,7 @@
  */
 import { TRIAL_RUNS } from '../src/contracts/trialAllowance';
 import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
+import { addCapability, addSystemFromHome, goToModelHome, openHealthView, signUpCreateOrgAndModel } from './fixtures/goldenPath';
 
 // A patched route may still be waiting on route.fetch() when the test ends;
 // unroute first so closing the page does not fail it after every check passed.
@@ -79,7 +79,7 @@ async function toDecisionFormFromFinding(page: Page, label: string) {
   await addCapability(page, 'Connect a new customer');
   await goToModelHome(page);
   await addSystemFromHome(page, { name: 'Quote Tool', description: 'Issues connection quotes.' });
-  await goToModelHome(page);
+  await openHealthView(page);
 }
 
 test('with no key: the trial is offered with no countdown beside the button, and a run fills in editable options', async ({ page }) => {

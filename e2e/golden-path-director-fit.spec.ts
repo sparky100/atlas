@@ -10,23 +10,8 @@
  * beyond org and user" S2 rule every other `golden-path-*.spec.ts`
  * follows.
  */
-import { expect, test, type Page } from '@playwright/test';
-import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel } from './fixtures/goldenPath';
-
-/** `HomeModeSwitch`'s own toggle occasionally doesn't register on the very first click right after a save+navigate — pre-existing, unrelated to this test's own feature; retried rather than masked, so a genuine break still fails loudly on the final assertion. */
-async function switchToDirectorView(page: Page): Promise<void> {
-  const button = page.getByRole('button', { name: 'Overview', exact: true });
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await button.click();
-    try {
-      await expect(button).toHaveAttribute('aria-pressed', 'true', { timeout: 2000 });
-      return;
-    } catch {
-      // retry
-    }
-  }
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
-}
+import { expect, test } from '@playwright/test';
+import { addCapability, addSystemFromHome, goToModelHome, signUpCreateOrgAndModel, openHealthView, openProblemsView } from './fixtures/goldenPath';
 
 test('rate a primary supporter a poor fit; the Director door flags the capability with its own pill, links to it, and starts a project for it', async ({ page }) => {
   await signUpCreateOrgAndModel(page, 'directorfit');
@@ -49,8 +34,7 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   await expect(page.getByText('Fit for purpose: poor', { exact: false })).toBeVisible();
 
   // Switch to the Director door (an owner defaults to My work).
-  await goToModelHome(page);
-  await switchToDirectorView(page);
+  await openProblemsView(page);
 
   // The Finance tile: no exposure (the system is active, not retiring) so no exposure chip at all, but the fit pill flags it independently.
   await expect(page.getByText('no known exposure', { exact: false })).toHaveCount(0);
@@ -80,8 +64,7 @@ test('rate a primary supporter a poor fit; the Director door flags the capabilit
   // Back on the Director door, the tile's one action starts a project.
   // Finance (the poor-fit capability) is its scope; the decision is started
   // from the project's own next step, with the same scope inherited.
-  await goToModelHome(page);
-  await switchToDirectorView(page);
+  await openProblemsView(page);
   await page.getByRole('link', { name: /^Start a project/ }).first().click();
   await expect(page.getByRole('heading', { name: 'Start a project' })).toBeVisible();
   await expect(page.getByLabel('Project title')).toHaveValue('Improve Finance');
@@ -114,13 +97,13 @@ test('an adequate fit is a weakness on Overview, named as adequate, and is not r
 
   // My work (an owner's default) no longer carries a fit finding at all —
   // Overview is fit weakness's one home (UI-principles §3, 2026-10-03).
-  await goToModelHome(page);
+  await openHealthView(page);
   const healthFindings = page.getByTestId('health-findings-panel');
   await expect(healthFindings.getByRole('heading', { name: 'Assurance' })).toBeVisible();
   await expect(healthFindings.getByText(/adequate fit/)).toHaveCount(0);
 
   // Overview flags the tile, naming the rating as adequate, never as poor.
-  await switchToDirectorView(page);
+  await openProblemsView(page);
   await expect(page.getByText('adequate fit: 1 capability', { exact: true })).toBeVisible();
   await expect(page.getByText(/poor fit/)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Payroll', exact: true })).toBeVisible();
