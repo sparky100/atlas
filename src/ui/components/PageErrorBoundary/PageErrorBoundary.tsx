@@ -8,6 +8,7 @@ export interface PageErrorBoundaryProps {
 
 interface PageErrorBoundaryState {
   failed: boolean;
+  detail: string;
 }
 
 /**
@@ -16,10 +17,10 @@ interface PageErrorBoundaryState {
  * logged to the browser console for whoever is looking into it.
  */
 export class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErrorBoundaryState> {
-  override state: PageErrorBoundaryState = { failed: false };
+  override state: PageErrorBoundaryState = { failed: false, detail: '' };
 
-  static getDerivedStateFromError(): PageErrorBoundaryState {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): PageErrorBoundaryState {
+    return { failed: true, detail: error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 300) : 'Unknown error' };
   }
 
   override componentDidCatch(error: unknown, info: ErrorInfo): void {
@@ -35,6 +36,9 @@ export class PageErrorBoundary extends Component<PageErrorBoundaryProps, PageErr
         </Text>
         <Text as="p" tone="muted">
           Nothing has been lost. Reloading usually fixes it, for example after Atlas has been updated. If it keeps happening, tell us which page you were on.
+        </Text>
+        <Text as="p" size="xs" tone="muted">
+          Details for support: {this.state.detail} ({window.location.pathname})
         </Text>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           <Button
