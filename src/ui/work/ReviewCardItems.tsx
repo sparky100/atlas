@@ -9,12 +9,10 @@ import { mergeRequestStatusLabel, mergeRequestStatusTone } from '../reviews/merg
 import { useReviewQueue } from '../reviews/useReviewQueue';
 import styles from '../routes/WorkPage.module.css';
 
-const SHOWN = 5;
-
 /**
  * The items behind the Work overview's "Waiting for review" count: the open merge requests and the import drafts with something left to decide, the same two things the review page lists, each linking to where the person reviews it. Without this the card showed only a number.
  */
-export function ReviewCardItems({ modelId, orgId, base, emptyText }: { modelId: UUID; orgId: UUID | null; base: string; emptyText: string }) {
+export function ReviewCardItems({ modelId, orgId, base, emptyText, limit }: { modelId: UUID; orgId: UUID | null; base: string; emptyText: string; limit: number }) {
   const state = useReviewQueue(modelId);
   const { userId } = useAuth();
   const { jobs } = useCaptureJobs(modelId, orgId ?? modelId, userId);
@@ -35,7 +33,7 @@ export function ReviewCardItems({ modelId, orgId, base, emptyText }: { modelId: 
   ];
   return (
     <>
-      {items.slice(0, SHOWN).map((item) => (
+      {items.slice(0, limit).map((item) => (
         <div key={item.key} className={styles.item}>
           <Link to={item.to}>{item.title}</Link>
           <div className={styles.itemMeta}>
