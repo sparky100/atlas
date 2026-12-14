@@ -20,6 +20,8 @@ import styles from './LandscapeCanvas.module.css';
 
 export interface LandscapeCanvasProps {
   layout: LandscapeLayout;
+  /** Systems with a poor or adequate fit rated on a supports link (`weakFitBySystem`): each tile gets a small amber "Weak fit" tag, and the side panel says which capability. */
+  weakFitById?: ReadonlyMap<UUID, readonly unknown[]> | undefined;
   systemsById: Map<UUID, ElementsHeadRow>;
   /** Landscape canvas, structural (item 3) — every actor drawn above the top band. */
   actorsById: Map<UUID, ElementsHeadRow>;
@@ -307,6 +309,7 @@ const EXTRA_LANE_MARKER_HIT_RADIUS = 12;
  */
 export function LandscapeCanvas({
   layout,
+  weakFitById,
   systemsById,
   actorsById,
   edges,
@@ -768,7 +771,7 @@ export function LandscapeCanvas({
         }
       }
 
-      const nodeLabels: { glyph: string; name: string; worldX: number; worldY: number; truncateToNarrow: boolean; aiAgent: boolean }[] = [];
+      const nodeLabels: { glyph: string; name: string; worldX: number; worldY: number; truncateToNarrow: boolean; aiAgent: boolean; weakFit: boolean }[] = [];
       const diffMarkers: { text: string; worldX: number; worldY: number; colour: string }[] = [];
       // B4's "no primary -> most recently added decides, with a '+N' chip
       // listing the rest" — top-right corner (diff markers already own
@@ -871,7 +874,7 @@ export function LandscapeCanvas({
         if (showLabels) {
           const glyph = elementType === 'actor' ? elementTypeGlyph('actor', attributesRecord(element.attributes).subtype as ActorSubtype | undefined) : elementTypeGlyph('system');
           // system-only: 'system' here is the canvas node kind (system lane versus actor lane); modules are drawn as system nodes.
-          nodeLabels.push({ glyph, name: element.name, worldX: x, worldY: y, truncateToNarrow: totalCount > 0, aiAgent: elementType === 'system' && usesAi(element) });
+          nodeLabels.push({ glyph, name: element.name, worldX: x, worldY: y, truncateToNarrow: totalCount > 0, aiAgent: elementType === 'system' && usesAi(element), weakFit: elementType === 'system' && (weakFitById?.get(elementId)?.length ?? 0) > 0 });
         }
         // system-only: 'system' here is the canvas node kind (system lane versus actor lane); modules are drawn as system nodes.
         if (diff && elementType === 'system' && DIFF_MARKER[nodeState] !== '') {
@@ -992,6 +995,24 @@ export function LandscapeCanvas({
             ctx.fillText('AI', tagX + tagW / 2, tagY + tagH / 2 + 0.5);
             ctx.textAlign = 'left';
           }
+          if (label.weakFit) {
+            // A small amber "Weak fit" tag, bottom-left (right of the AI tag when there is one), in the status-warn colour the capability map and the area tags use.
+            ctx.font = `600 ${(9 * textScale).toFixed(2)}px sans-serif`;
+            const tagW = (ctx.measureText('Weak fit').width + 8 * transform.scale);
+            const tagH = 13 * transform.scale;
+            const tagX = x + (label.aiAgent ? 30 : 6) * transform.scale;
+            const tagY = y + screenNodeHeight - 4 * transform.scale - tagH;
+            roundRectPath(ctx, tagX, tagY, tagW, tagH, 3 * transform.scale);
+            ctx.fillStyle = tokens.surfaceRaised;
+            ctx.fill();
+            ctx.strokeStyle = tokens.statusWarn;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            ctx.fillStyle = tokens.statusWarn;
+            ctx.textAlign = 'center';
+            ctx.fillText('Weak fit', tagX + tagW / 2, tagY + tagH / 2 + 0.5);
+            ctx.textAlign = 'left';
+          }
         }
 
         // S1 item 11a: an actor's own `uses` edge verb phrase, centred on
@@ -1068,7 +1089,7 @@ export function LandscapeCanvas({
     return () => {
       observer.disconnect();
     };
-  }, [layout, routedEdges, systemsById, actorsById, diff, diffByElementId, diffByRelationshipId, transform, hover, threadCounts, commentsOnlyFilter, colourBy, focusedElementId, focusNeighbourIds]);
+  }, [layout, routedEdges, systemsById, actorsById, diff, diffByElementId, diffByRelationshipId, transform, hover, threadCounts, commentsOnlyFilter, colourBy, focusedElementId, focusNeighbourIds, weakFitById]);
 
   function handlePointerDown(e: React.PointerEvent<HTMLCanvasElement>): void {
     e.currentTarget.setPointerCapture(e.pointerId);

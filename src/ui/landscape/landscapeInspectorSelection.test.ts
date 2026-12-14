@@ -47,7 +47,7 @@ describe('landscapeInspectorSupports', () => {
     const l1AncestorByCapabilityId = new Map([['leaf', l1]]);
     const supportsEdges = [relationship('sp1', 'supports', 's1', 'leaf', { role: 'primary' }), relationship('sp2', 'supports', 's2', 'leaf', { role: 'primary' })];
     const result = landscapeInspectorSupports('s1', supportsEdges, l1AncestorByCapabilityId);
-    expect(result).toEqual([{ capabilityId: 'c1', capabilityName: 'Customer Management', role: 'primary' }]);
+    expect(result).toEqual([{ capabilityId: 'c1', capabilityName: 'Customer Management', role: 'primary', fit: null, leafName: null }]);
   });
 
   it('omits a supports edge whose capability has no known level-1 ancestor', () => {

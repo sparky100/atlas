@@ -7,7 +7,7 @@ import type { ElementsHeadRow } from '../../contracts/rows';
 import { AppHeader } from '../components/AppHeader/AppHeader';
 import { Breadcrumb, type BreadcrumbSegment } from '../components/Breadcrumb/Breadcrumb';
 import { MakeStartPageButton } from '../profile/MakeStartPageButton';
-import { areaFlags, sumFlags, type AreaFlags } from '../landscape/landscapeAreaFlags';
+import { areaFlags, sumFlags, weakFitBySystem, weakFitInArea, type AreaFlags } from '../landscape/landscapeAreaFlags';
 import { PhoneMoreMenu } from '../portfolio/PhoneMoreMenu';
 import { domainCoverageSummary } from '../capabilityMap/domainSummary';
 import { Chip } from '../components/Chip/Chip';
@@ -297,8 +297,9 @@ export function LandscapePage() {
     () => (focusedElement && state.status === 'ready' ? ownersByRole(focusedElement.element_id, state.data.ownsEdges, state.data.actorsById) : new Map<string, ElementsHeadRow[]>()),
     [focusedElement, state],
   );
+  const weakFitById = useMemo(() => (state.status === 'ready' ? weakFitBySystem(state.data.supportsEdges, state.data.capabilitiesById, state.data.l1AncestorByCapabilityId) : new Map()), [state]);
   const inspectorSupports = useMemo(
-    () => (focusedElement && state.status === 'ready' ? landscapeInspectorSupports(focusedElement.element_id, state.data.supportsEdges, state.data.l1AncestorByCapabilityId) : []),
+    () => (focusedElement && state.status === 'ready' ? landscapeInspectorSupports(focusedElement.element_id, state.data.supportsEdges, state.data.l1AncestorByCapabilityId, state.data.capabilitiesById) : []),
     [focusedElement, state],
   );
 
@@ -499,6 +500,12 @@ export function LandscapePage() {
     const now = new Date();
     return new Map(displayState.display.groups.groups.map((group) => [group.key, areaFlags(group, state.data.supportsEdges, state.data.l1AncestorByCapabilityId, state.data.replacedIds, now)]));
   })();
+  // The weak-fit links behind each area's tag, so an opened area marks the same systems its card counted.
+  const phoneWeakFit = (() => {
+    if (!narrow || state.status !== 'ready' || displayState.status !== 'ready') return undefined;
+    return new Map(displayState.display.groups.groups.map((group) => [group.key, weakFitInArea(group, state.data.supportsEdges, state.data.l1AncestorByCapabilityId, state.data.capabilitiesById)]));
+  })();
+  // Wide screens: the same facts per system, for the tile tag and the side panel.
   const hasContent = displayState.status === 'ready' && (displayState.display.layout.nodes.length > 0 || displayState.display.layout.actorNodes.length > 0);
   const showCanvas = hasContent && !narrow;
   const showMatrix = showCanvas && matrixRequested && capabilityId === null;
@@ -830,6 +837,7 @@ export function LandscapePage() {
                 <AreaSummaryLine groups={displayState.display.groups.groups} flagsByKey={phoneAreaFlags} />
                 <LandscapeMobileList
                   flagsByKey={phoneAreaFlags}
+                  weakFitByKey={phoneWeakFit}
                   groups={displayState.display.groups}
                   elementHref={elementHref}
                   contextHref={nodeHref}
@@ -892,6 +900,7 @@ export function LandscapePage() {
                   actorHref={elementHref}
                   capabilityHref={capabilityHref}
                   threadCounts={threadCounts}
+                  weakFitById={weakFitById}
                   commentsOnlyFilter={commentsOnlyFilter}
                   colourBy={colourBy}
                   routeViaPlatforms={routeViaPlatforms}
