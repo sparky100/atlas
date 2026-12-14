@@ -130,6 +130,11 @@ test('start a project from the director door\'s own weak-capability tile, then s
   await expect(nextStep.getByLabel('Decision title')).toHaveValue('What should we do about Legacy Case System?');
   await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Adult Social Care');
   await expect(nextStep.getByTestId('decision-inherits-project-scope')).toContainText('Legacy Case System');
+  // The decision may leave out a project scope item, and take it back, without touching the project.
+  await nextStep.getByRole('checkbox', { name: 'Adult Social Care' }).uncheck();
+  await expect(nextStep.getByTestId('decision-scope-count')).toContainText('1 of 2');
+  await nextStep.getByRole('checkbox', { name: 'Adult Social Care' }).check();
+  await expect(nextStep.getByTestId('decision-scope-count')).toContainText('2 of 2');
   await nextStep.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What should we do about Legacy Case System?' })).toBeVisible();
   await expect(page.getByText('Adult Social Care', { exact: true }).first()).toBeVisible();
