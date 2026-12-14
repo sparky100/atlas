@@ -89,6 +89,14 @@
   background: var(--status-warn);
 }
 
+.configured {
+  width: 8px;
+  height: 8px;
+  border-radius: 1px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
 .replace {
   font-size: 18px;
   line-height: 1;

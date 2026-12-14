@@ -3,7 +3,7 @@ import type { BranchRow } from '../../db/types';
 import type { RoadmapBranchEvents } from '../../db/roadmapChangeEvents';
 import { EMPTY_ROADMAP_FILTERS, type RoadmapFilters } from './roadmapFilter';
 import type { RoadmapGroup, RoadmapLifecycleBar } from './roadmapLifecycleRows';
-import { computeRoadmapVisibleData, hiddenNoteFor, onlyChangingSystems, RECENT_CHANGES_LIMIT, recentRoadmapChanges, roadmapRangeFor } from './roadmapVisibleData';
+import { changeDescription, computeRoadmapVisibleData, eventsForSystem, hiddenNoteFor, onlyChangingSystems, RECENT_CHANGES_LIMIT, recentRoadmapChanges, roadmapRangeFor } from './roadmapVisibleData';
 
 const NOW = new Date('2026-06-15T00:00:00Z');
 
@@ -170,5 +170,25 @@ describe('onlyChangingSystems (every roadmap is about change)', () => {
     const kept = onlyChangingSystems(groups, [], 'asIs');
     expect(kept).toHaveLength(1);
     expect(kept[0]?.bars).toEqual([]);
+  });
+});
+
+describe('configure changes on the roadmap', () => {
+  const configure = { kind: 'configure' as const, elementId: 'sys-1', elementName: 'Asset System', what: ['criticality', 'how it supports Work scheduling'] };
+  const events = [{ branch: branch({ intent: 'record', status: 'merged', target_date: '2026-09-30' }), events: [configure] }];
+
+  it('describes the change in plain words', () => {
+    expect(changeDescription(configure)).toBe('Asset System configured: criticality, how it supports Work scheduling');
+  });
+
+  it('finds the change for its own system only', () => {
+    expect(eventsForSystem('sys-1', events, 'asIs')).toHaveLength(1);
+    expect(eventsForSystem('sys-2', events, 'asIs')).toHaveLength(0);
+  });
+
+  it('keeps a system that only a change configures on the roadmap', () => {
+    const groups = [group({ bars: [bar({ systemId: 'sys-1', name: 'Asset System' })] })];
+    expect(onlyChangingSystems(groups, events, 'asIs')).toHaveLength(1);
+    expect(onlyChangingSystems(groups, [], 'asIs')).toHaveLength(0);
   });
 });

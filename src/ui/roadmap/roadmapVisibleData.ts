@@ -78,6 +78,7 @@ export function roadmapRangeFor(groups: readonly RoadmapGroup[], branchEvents: r
 export function changeDescription(event: RoadmapBranchEvents['events'][number]): string {
   if (event.kind === 'add') return `${event.elementName} added`;
   if (event.kind === 'retire') return `${event.elementName} retired`;
+  if (event.kind === 'configure') return `${event.elementName} configured: ${event.what.join(', ')}`;
   return event.capabilityName === undefined
     ? `${event.fromSystemName} replaced by ${event.toSystemName}`
     : `${event.fromSystemName} replaced by ${event.toSystemName} (${event.capabilityName})`;
@@ -121,6 +122,7 @@ export function eventsForSystem(systemId: UUID, branchEvents: readonly RoadmapBr
     for (const event of events) {
       if (event.kind === 'add' && event.elementId === systemId) result.push({ event, branch });
       else if (event.kind === 'retire' && event.elementId === systemId) result.push({ event, branch });
+      else if (event.kind === 'configure' && event.elementId === systemId) result.push({ event, branch });
       else if (event.kind === 'replace' && (event.fromSystemId === systemId || event.toSystemId === systemId)) result.push({ event, branch });
     }
   }

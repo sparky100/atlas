@@ -95,11 +95,6 @@ export function useRoadmap(
       const [supportsEdges, ownsEdges, changeBranches, enablesEdges, mainBranch, projects] = await Promise.all([listSupportsEdgesForCapabilities(supabase, commitId, capabilityIds), listOwnsEdges(supabase, commitId), listChangeBranches(supabase, modelId), listAllEnablesEdges(supabase, commitId), getMainBranch(supabase, modelId), listProjectsForModel(supabase, modelId)]);
       const projectScope = await listOpenProjectScopeForModel(supabase, modelId);
 
-      const elementHref = (id: UUID): string => `/o/${orgSlug}/m/${modelSlug}/e/${id}`;
-      const systemGroups = groupRoadmapLifecycleBars(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, elementHref);
-      const { groups, unplaced: unplacedProjects } = attachProjectBars(systemGroups, { projects, scope: projectScope, capabilitiesById, elementHref, projectHref: (id) => `/o/${orgSlug}/m/${modelSlug}/projects/${id}` });
-      const valueStreamGroups = groupBarsByValueStream(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, valueStreamsById, enablesEdges, elementHref);
-
       const ownerActorIds = [...new Set(ownsEdges.map((edge) => edge.from_element_id))];
       const ownerActorsById = ownerActorIds.length > 0 ? await getElementsByIds(supabase, commitId, ownerActorIds) : new Map<UUID, ElementsHeadRow>();
 
@@ -113,8 +108,15 @@ export function useRoadmap(
       // (`deriveMainCommittedChangeEvents`), one pseudo-branch per event.
       const mainCommittedEvents = mainBranch ? await loadMainCommittedRoadmapEventsForModel(supabase, modelId, mainBranch, branchEvents, commitLoader) : [];
       const allBranchEvents = [...branchEvents, ...mainCommittedEvents];
+      // A system a change configures keeps a row even with no dates of its own.
+      const configuredIds = new Set<UUID>(allBranchEvents.flatMap(({ events }) => events.flatMap((e) => (e.kind === 'configure' ? [e.elementId] : []))));
+      const elementHref = (id: UUID): string => `/o/${orgSlug}/m/${modelSlug}/e/${id}`;
+      const systemGroups = groupRoadmapLifecycleBars(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, elementHref, configuredIds);
+      const { groups, unplaced: unplacedProjects } = attachProjectBars(systemGroups, { projects, scope: projectScope, capabilitiesById, elementHref, projectHref: (id) => `/o/${orgSlug}/m/${modelSlug}/projects/${id}` });
+      const valueStreamGroups = groupBarsByValueStream(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, valueStreamsById, enablesEdges, elementHref, configuredIds);
+
       const projectsById = new Map<UUID, RoadmapProjectRef>(projects.map((p) => [p.id, { id: p.id, title: p.title, href: `/o/${orgSlug}/m/${modelSlug}/projects/${p.id}` }]));
-      const projectGroups = groupBarsByProject(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, allBranchEvents, projectsById);
+      const projectGroups = groupBarsByProject(systemsAndModules, supportsEdges, ownsEdges, capabilitiesById, allBranchEvents, projectsById, configuredIds);
       const openProjectsById = new Map<UUID, RoadmapProjectRef>();
       for (const p of projects) {
         const ref = projectsById.get(p.id);

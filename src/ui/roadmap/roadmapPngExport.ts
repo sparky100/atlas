@@ -39,11 +39,12 @@ const PALETTE = {
   statusWarn: '#e69f00',
   statusDanger: '#c0392b',
   statusNeutral: '#8a93a1',
+  accent: '#2b5fd9',
 } as const;
 
 export interface RoadmapPngMarker {
   x: number;
-  kind: 'add' | 'retire' | 'replaceFrom' | 'replaceTo';
+  kind: 'add' | 'retire' | 'configure' | 'replaceFrom' | 'replaceTo';
 }
 
 export interface RoadmapPngRow {
@@ -102,6 +103,7 @@ function markersForBar(systemId: string, branchEvents: readonly RoadmapBranchEve
     const x = xAt(pct);
     if (event.kind === 'add') markers.push({ x, kind: 'add' });
     else if (event.kind === 'retire') markers.push({ x, kind: 'retire' });
+    else if (event.kind === 'configure') markers.push({ x, kind: 'configure' });
     else markers.push({ x, kind: event.fromSystemId === systemId ? 'replaceFrom' : 'replaceTo' });
   }
   return markers;
@@ -164,6 +166,7 @@ export function computeRoadmapPngPlan(groups: readonly RoadmapGroup[], branchEve
 function markerColor(kind: RoadmapPngMarker['kind']): string {
   if (kind === 'add') return PALETTE.statusOk;
   if (kind === 'retire') return PALETTE.statusWarn;
+  if (kind === 'configure') return PALETTE.accent;
   return PALETTE.text;
 }
 
@@ -244,6 +247,14 @@ export function drawRoadmapPng(ctx: CanvasRenderingContext2D, plan: RoadmapPngPl
           ctx.font = 'bold 11px sans-serif';
           ctx.fillText(marker.kind === 'replaceFrom' ? '→' : '←', marker.x, midY - 8);
           ctx.font = '12px sans-serif';
+        } else if (marker.kind === 'configure') {
+          ctx.beginPath();
+          ctx.moveTo(marker.x, midY - 11);
+          ctx.lineTo(marker.x + 4, midY - 7);
+          ctx.lineTo(marker.x, midY - 3);
+          ctx.lineTo(marker.x - 4, midY - 7);
+          ctx.closePath();
+          ctx.fill();
         } else {
           ctx.beginPath();
           ctx.arc(marker.x, midY - 6, 4, 0, Math.PI * 2);

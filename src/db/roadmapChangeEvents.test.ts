@@ -108,6 +108,46 @@ describe('deriveRoadmapChangeEvents', () => {
     expect(events).toEqual([]);
   });
 
+  it('marks a settings edit on an existing system as a configure event, in plain words', () => {
+    const asIs = emptyHead();
+    asIs.elements.set('sys-1', system('Asset System'));
+    const toBe = emptyHead();
+    toBe.elements.set('sys-1', system('Asset System'));
+    const fitUpdate: Delta = { kind: 'element.update', id: 'd1', elementId: 'sys-1', elementType: 'system', attribute: 'criticality', value: 'high', previousDeltaId: 'create-1', sourceId: 'src', confidence: 1 };
+
+    const events = deriveRoadmapChangeEvents([fitUpdate, otherUpdate('d2', 'sys-1', 'create-1')], asIs, toBe);
+
+    expect(events).toEqual([{ kind: 'configure', elementId: 'sys-1', elementName: 'Asset System', what: ['criticality'] }]);
+  });
+
+  it('marks a supports link added to an existing system as configure, not as a replacement', () => {
+    const asIs = emptyHead();
+    asIs.elements.set('sys-1', system('Asset System'));
+    asIs.elements.set('cap-1', capability('Work scheduling'));
+    const toBe = emptyHead();
+    toBe.elements.set('sys-1', system('Asset System'));
+    toBe.elements.set('cap-1', capability('Work scheduling'));
+
+    const events = deriveRoadmapChangeEvents([relationshipCreate('d1', 'rel-1', 'sys-1', 'cap-1')], asIs, toBe);
+
+    expect(events).toEqual([{ kind: 'configure', elementId: 'sys-1', elementName: 'Asset System', what: ['how it supports Work scheduling'] }]);
+  });
+
+  it('gives a retired or replaced system no configure marker, and a new system only its add marker', () => {
+    const asIs = emptyHead();
+    asIs.elements.set('old', system('Old'));
+    asIs.elements.set('cap-1', capability('Cap'));
+    asIs.relationships.set('rel-old', supports('old', 'cap-1'));
+    const toBe = emptyHead();
+    toBe.elements.set('old', system('Old'));
+    toBe.elements.set('new', system('New'));
+    toBe.elements.set('cap-1', capability('Cap'));
+
+    const events = deriveRoadmapChangeEvents([elementCreate('d1', 'new', 'New'), relationshipCreate('d2', 'rel-new', 'new', 'cap-1'), relationshipRetract('d3', 'rel-old', 'create-supports'), retireUpdate('d4', 'old', 'create-old')], asIs, toBe);
+
+    expect(events.map((e) => e.kind).sort()).toEqual(['add', 'replace', 'retire']);
+  });
+
   it('pairs a supports retract and a supports create into the same capability as a replacement arrow', () => {
     const asIs = emptyHead();
     asIs.elements.set('sys-old', system('Old System'));
@@ -144,7 +184,8 @@ describe('deriveRoadmapChangeEvents', () => {
 
     const events = deriveRoadmapChangeEvents([relationshipRetract('d1', 'rel-old', 'create-rel-old')], asIs, toBe);
 
-    expect(events).toEqual([]);
+    // Never a replacement; it is a plain configure change (the system stops supporting Housing).
+    expect(events).toEqual([{ kind: 'configure', elementId: 'sys-old', elementName: 'Old System', what: ['how it supports Housing'] }]);
   });
 
   it('pairs a module (Container) being replaced by a system into the same capability as a replacement arrow', () => {

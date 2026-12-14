@@ -47,7 +47,7 @@ function lifecycleRow(groupName: string, bar: RoadmapLifecycleBar): string[] {
 function changeRowCells(branch: RoadmapBranchEvents['branch'], event: RoadmapBranchEvents['events'][number]): string[] {
   const date = branch.target_date ?? '';
   if (event.kind === 'add') return ['Change', '', event.elementName, '', '', '', '', '', date, changeDescription(event)];
-  if (event.kind === 'retire') return ['Change', '', event.elementName, '', '', '', '', '', date, changeDescription(event)];
+  if (event.kind === 'retire' || event.kind === 'configure') return ['Change', '', event.elementName, '', '', '', '', '', date, changeDescription(event)];
   return ['Change', event.capabilityName ?? '', event.toSystemName, '', '', '', '', '', date, changeDescription(event)];
 }
 

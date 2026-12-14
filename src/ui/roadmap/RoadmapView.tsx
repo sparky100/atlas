@@ -109,6 +109,9 @@ function RoadmapRow({ bar, events, range, todayPct, now, showPast, orgSlug, mode
           if (event.kind === 'retire') {
             return <span key={key} className={styles.marker} data-kind="retire" style={{ left: `${String(pct)}%` }} title={`Retired — ${branch.title ?? branch.name}`} aria-hidden="true" />;
           }
+          if (event.kind === 'configure') {
+            return <span key={key} className={styles.marker} data-kind="configure" style={{ left: `${String(pct)}%` }} title={`Configured: ${event.what.join(', ')} — ${branch.title ?? branch.name}`} aria-hidden="true" />;
+          }
           const isFrom = event.fromSystemId === bar.systemId;
           return (
             <span key={key} className={styles.marker} data-kind="replace" style={{ left: `${String(pct)}%` }} title={isFrom ? `Replaced by ${event.toSystemName} — ${branch.title ?? branch.name}` : `Replaces ${event.fromSystemName} — ${branch.title ?? branch.name}`} aria-hidden="true">

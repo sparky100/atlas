@@ -98,6 +98,7 @@ function groupingCapabilityId(systemId: UUID, supportsEdges: readonly Relationsh
 
 /** One plain line under a bar's name saying what its ends mean, so a bar with a single date doesn't read as an unexplained stripe. */
 export function roadmapBarCaption(bar: Pick<RoadmapLifecycleBar, 'introduced' | 'plannedEnd' | 'supportEndsAt'>): string {
+  if (bar.introduced === undefined && bar.plannedEnd === undefined && bar.supportEndsAt === undefined) return 'No dates recorded for the system';
   const parts: string[] = [];
   parts.push(bar.introduced !== undefined ? `From ${bar.introduced}` : 'Start date not recorded');
   parts.push(bar.plannedEnd !== undefined ? `to ${bar.plannedEnd}` : 'no end date planned');
@@ -124,16 +125,19 @@ function supportedCapabilityIdsOf(systemId: UUID, supportsEdges: readonly Relati
   return [...ids];
 }
 
+const NO_IDS: ReadonlySet<UUID> = new Set();
+
 function optionalTag(tag: LifecycleTagProps | undefined): { lifecycleTag?: LifecycleTagProps } {
   return tag ? { lifecycleTag: tag } : {};
 }
 
-function lifecycleBarOf(system: ElementsHeadRow, ownsEdges: readonly RelationshipsHeadRow[], supportsEdges: readonly RelationshipsHeadRow[], capabilitiesById: ReadonlyMap<UUID, ElementsHeadRow>): RoadmapLifecycleBar | null {
+function lifecycleBarOf(system: ElementsHeadRow, ownsEdges: readonly RelationshipsHeadRow[], supportsEdges: readonly RelationshipsHeadRow[], capabilitiesById: ReadonlyMap<UUID, ElementsHeadRow>, keepWithoutDates: ReadonlySet<UUID> = NO_IDS): RoadmapLifecycleBar | null {
   const attrs = attributesRecord(system.attributes);
   const introduced = typeof attrs.introduced === 'string' ? attrs.introduced : undefined;
   const plannedEnd = typeof attrs.plannedEnd === 'string' ? attrs.plannedEnd : undefined;
   const supportEndsAt = typeof attrs.supportEndsAt === 'string' ? attrs.supportEndsAt : undefined;
-  if (introduced === undefined && plannedEnd === undefined && supportEndsAt === undefined) return null;
+  // A system a change configures keeps its row with no bar, so the change has somewhere to sit (the marker-only row).
+  if (introduced === undefined && plannedEnd === undefined && supportEndsAt === undefined && !keepWithoutDates.has(system.element_id)) return null;
   return {
     systemId: system.element_id,
     name: system.name,
@@ -178,11 +182,12 @@ export function groupRoadmapLifecycleBars(
   ownsEdges: readonly RelationshipsHeadRow[],
   capabilitiesById: ReadonlyMap<UUID, ElementsHeadRow>,
   elementHref: ElementHref,
+  keepWithoutDates: ReadonlySet<UUID> = NO_IDS,
 ): RoadmapGroup[] {
   const groups = new Map<string, RoadmapGroup>();
 
   for (const system of systems) {
-    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById);
+    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById, keepWithoutDates);
     if (!bar) continue;
 
     const primaryCapabilityId = groupingCapabilityId(system.element_id, supportsEdges, capabilitiesById);
@@ -218,11 +223,12 @@ export function groupBarsByValueStream(
   valueStreamsById: ReadonlyMap<UUID, ElementsHeadRow>,
   enablesEdges: readonly RelationshipsHeadRow[],
   elementHref: ElementHref,
+  keepWithoutDates: ReadonlySet<UUID> = NO_IDS,
 ): RoadmapGroup[] {
   const groups = new Map<string, RoadmapGroup>();
 
   for (const system of systems) {
-    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById);
+    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById, keepWithoutDates);
     if (!bar) continue;
 
     const primaryCapabilityId = groupingCapabilityId(system.element_id, supportsEdges, capabilitiesById);
@@ -276,8 +282,9 @@ export function groupBarsByProject(
   supportsEdges: readonly RelationshipsHeadRow[],
   ownsEdges: readonly RelationshipsHeadRow[],
   capabilitiesById: ReadonlyMap<UUID, ElementsHeadRow>,
-  branchEvents: readonly { branch: { project_id: UUID | null }; events: readonly ({ kind: 'add' | 'retire'; elementId: UUID } | { kind: 'replace'; fromSystemId: UUID; toSystemId: UUID })[] }[],
+  branchEvents: readonly { branch: { project_id: UUID | null }; events: readonly ({ kind: 'add' | 'retire' | 'configure'; elementId: UUID } | { kind: 'replace'; fromSystemId: UUID; toSystemId: UUID })[] }[],
   projectsById: ReadonlyMap<UUID, RoadmapProjectRef>,
+  keepWithoutDates: ReadonlySet<UUID> = NO_IDS,
 ): RoadmapGroup[] {
   const projectsBySystem = new Map<UUID, Set<UUID>>();
   const note = (systemId: UUID, projectId: UUID) => {
@@ -299,7 +306,7 @@ export function groupBarsByProject(
 
   const groups = new Map<string, RoadmapGroup>();
   for (const system of systems) {
-    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById);
+    const bar = lifecycleBarOf(system, ownsEdges, supportsEdges, capabilitiesById, keepWithoutDates);
     if (!bar) continue;
     const primaryCapabilityId = groupingCapabilityId(system.element_id, supportsEdges, capabilitiesById);
     const l1 = primaryCapabilityId !== null ? l1AncestorOf(primaryCapabilityId, capabilitiesById) : null;

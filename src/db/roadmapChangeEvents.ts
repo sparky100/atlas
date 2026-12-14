@@ -79,7 +79,33 @@ export interface RoadmapReplacementArrow {
   toSystemName: string;
 }
 
-export type RoadmapChangeEvent = RoadmapAddMarker | RoadmapRetireMarker | RoadmapReplacementArrow;
+/** A change that edits a system or module that already exists (settings such as fit or criticality, or how it supports a capability) without adding, retiring or replacing it. */
+export interface RoadmapConfigureMarker {
+  kind: 'configure';
+  elementId: UUID;
+  elementName: string;
+  /** Plain words for what changes, in a stable order: attribute names first (for example "fit"), then "how it supports <capability>". Never empty. */
+  what: string[];
+}
+
+export type RoadmapChangeEvent = RoadmapAddMarker | RoadmapRetireMarker | RoadmapReplacementArrow | RoadmapConfigureMarker;
+
+/** Attributes whose edit is naming, not configuring — a rename or a description never moves a marker on the Roadmap. */
+const NOT_CONFIGURATION: ReadonlySet<string> = new Set(['name', 'description']);
+
+const ATTRIBUTE_WORDS: Readonly<Record<string, string>> = {
+  lifecycleStatus: 'lifecycle',
+  plannedEnd: 'planned end',
+  supportEndsAt: 'vendor support end',
+  criticality: 'criticality',
+  isExternal: 'whether it is external',
+  aiAutonomy: 'AI autonomy',
+};
+
+/** `fit` -> "fit"; `someOtherKey` -> "some other key" when no plain word is recorded above. */
+function attributeWords(attribute: string): string {
+  return ATTRIBUTE_WORDS[attribute] ?? attribute.replace(/([a-z0-9])([A-Z])/g, '$1 $2').toLowerCase();
+}
 
 function elementNameOf(head: Head, fallbackHead: Head, elementId: UUID): string {
   return (head.elements.get(elementId) ?? fallbackHead.elements.get(elementId))?.name ?? elementId;
@@ -164,6 +190,39 @@ export function deriveRoadmapChangeEvents(ownDeltas: readonly Delta[], asIsHead:
       toSystemId: newSystemId,
       toSystemName: elementNameOf(toBeHead, asIsHead, newSystemId),
     });
+  }
+
+  // Configure: an edit to a system or module the change did not create, and is not retiring or replacing.
+  const created = new Set<UUID>();
+  for (const e of events) if (e.kind === 'add') created.add(e.elementId);
+  const retiredOrReplaced = new Set<UUID>();
+  for (const e of events) {
+    if (e.kind === 'retire') retiredOrReplaced.add(e.elementId);
+    if (e.kind === 'replace') retiredOrReplaced.add(e.fromSystemId);
+  }
+  const replacePairs = events.filter((e) => e.kind === 'replace');
+  const inReplace = (capabilityId: UUID, systemId: UUID): boolean => replacePairs.some((e) => (e.capabilityId === undefined || e.capabilityId === capabilityId) && (e.fromSystemId === systemId || e.toSystemId === systemId));
+  const configured = new Map<UUID, { attributes: Set<string>; capabilities: Set<string> }>();
+  const note = (elementId: UUID): { attributes: Set<string>; capabilities: Set<string> } | null => {
+    const existing = asIsHead.elements.get(elementId);
+    if (existing === undefined || !isSystemLikeType(existing.elementType) || created.has(elementId) || retiredOrReplaced.has(elementId)) return null;
+    const entry = configured.get(elementId) ?? { attributes: new Set<string>(), capabilities: new Set<string>() };
+    configured.set(elementId, entry);
+    return entry;
+  };
+  for (const delta of ownDeltas) {
+    if (delta.kind === 'element.update' && !NOT_CONFIGURATION.has(delta.attribute) && !(delta.attribute === 'lifecycleStatus' && delta.value === 'retiring')) {
+      note(delta.elementId)?.attributes.add(attributeWords(delta.attribute));
+    } else if (delta.kind === 'relationship.create' && delta.relationshipType === 'supports') {
+      if (!inReplace(delta.toElementId, delta.fromElementId)) note(delta.fromElementId)?.capabilities.add(elementNameOf(toBeHead, asIsHead, delta.toElementId));
+    } else if (delta.kind === 'relationship.retract') {
+      const rel = asIsHead.relationships.get(delta.relationshipId);
+      if (rel?.relationshipType === 'supports' && !inReplace(rel.toElementId, rel.fromElementId)) note(rel.fromElementId)?.capabilities.add(elementNameOf(toBeHead, asIsHead, rel.toElementId));
+    }
+  }
+  for (const [elementId, { attributes, capabilities }] of configured) {
+    const what = [...[...attributes].sort(), ...[...capabilities].sort().map((name) => `how it supports ${name}`)];
+    if (what.length > 0) events.push({ kind: 'configure', elementId, elementName: elementNameOf(toBeHead, asIsHead, elementId), what });
   }
 
   return events;
