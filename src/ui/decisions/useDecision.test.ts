@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BranchRow, DecisionArgumentRow, DecisionLinkRow, DecisionOptionRow, DecisionRow } from '../../db/types';
 import { decisionComparisonKey } from './decisionComparisonKey';
-import { applyDecisionUpdate, applyNewConcern, applyNewOption, type DecisionPageState } from './useDecision';
+import { applyDecisionUpdate, applyNewConcern, applyNewOption, applyRemovedConcern, type DecisionPageState } from './useDecision';
 
 const DECISION_ID = 'decision-1';
 const BRANCH_ID = 'branch-1';
@@ -154,6 +154,22 @@ describe('applyNewConcern', () => {
   it('is a no-op before the first load completes', () => {
     const loading: DecisionPageState = { status: 'loading' };
     expect(applyNewConcern(loading, makeLink(), { element_id: 'x', element_type: 'system', name: 'X', parent_id: null, attributes: {}, exists_delta_id: 'd' })).toBe(loading);
+  });
+});
+
+describe('applyRemovedConcern', () => {
+  it('drops only that element link and keeps options and other concerns', () => {
+    const optionLink = makeLink();
+    const keep = makeLink({ linked_type: 'element', linked_id: 'cap-1' });
+    const gone = makeLink({ linked_type: 'element', linked_id: 'cap-2' });
+    const next = applyRemovedConcern(readyState({ links: [optionLink, keep, gone] }), 'cap-2');
+    if (next.status !== 'ready') throw new Error('expected ready');
+    expect(next.links).toEqual([optionLink, keep]);
+  });
+
+  it('is a no-op before the first load completes', () => {
+    const loading: DecisionPageState = { status: 'loading' };
+    expect(applyRemovedConcern(loading, 'x')).toBe(loading);
   });
 });
 

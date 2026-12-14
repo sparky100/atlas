@@ -138,4 +138,9 @@ test('start a project from the director door\'s own weak-capability tile, then s
   await nextStep.getByRole('button', { name: 'Start decision' }).click();
   await expect(page.getByRole('heading', { name: 'What should we do about Legacy Case System?' })).toBeVisible();
   await expect(page.getByText('Adult Social Care', { exact: true }).first()).toBeVisible();
+
+  // The decision can leave one scope item out later; the record names it and the project keeps it.
+  await page.getByRole('button', { name: 'Remove Adult Social Care from this decision' }).click();
+  await expect(page.getByTestId('decision-scope-removed')).toContainText('Adult Social Care');
+  await expect(page.getByRole('button', { name: 'Remove Adult Social Care from this decision' })).toHaveCount(0);
 });

@@ -39,7 +39,7 @@ export function DecisionPage() {
   // fetching its own second, independent copy (it used to; see
   // `DecisionView.tsx`'s own doc comment on why that duplication was
   // worth removing, not just wasteful).
-  const { state, applyCreatedOption, applyNewConcern, applyDecisionUpdate, refreshOptionsAndArguments } = useDecision(model?.id ?? '', decisionId ?? '');
+  const { state, applyCreatedOption, applyNewConcern, applyRemovedConcern, applyDecisionUpdate, refreshOptionsAndArguments } = useDecision(model?.id ?? '', decisionId ?? '');
   const title = state.status === 'ready' ? state.decision.title : 'Decision';
 
   // The decision page is main-context by design ("decisions are model-wide,
@@ -102,6 +102,7 @@ export function DecisionPage() {
             state={state}
             applyCreatedOption={applyCreatedOption}
             applyNewConcern={applyNewConcern}
+            applyRemovedConcern={applyRemovedConcern}
             applyDecisionUpdate={applyDecisionUpdate}
             refreshOptionsAndArguments={refreshOptionsAndArguments}
           />

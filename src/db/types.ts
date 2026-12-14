@@ -593,6 +593,14 @@ export interface DecisionOptionRow {
 }
 
 /** The literal shape of a row in `decision_links` — a polymorphic link from a decision to whatever it concerns (`element`/`relationship`) or offers as an option (`branch`, F3's own options mechanism) or cites (`assumption`/`evidence`). Primary key `(decision_id, linked_type, linked_id)`, so no `id` column of its own. */
+/** The literal shape of a row in `decision_scope_removals` (`20261214180000_decision_scope_removals.sql`): an element taken out of a decision's scope, by whom and when. */
+export interface DecisionScopeRemovalRow {
+  decision_id: UUID;
+  element_id: UUID;
+  removed_by: UUID;
+  removed_at: string;
+}
+
 /** The literal shape of a row in `decision_option_marks` (`20261120010000_decision_option_marks.sql`). */
 export interface DecisionOptionMarkRow {
   decision_id: UUID;
