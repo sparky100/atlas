@@ -793,9 +793,9 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                       onClick={() => {
                         void (async () => {
                           try {
-                            await removeDecisionConcern(supabase, decision.id, link.linked_id);
+                            const removal = await removeDecisionConcern(supabase, decision.id, link.linked_id, userId);
                             applyRemovedConcern(link.linked_id);
-                            scopeRemovals.record({ decisionId: decision.id, elementId: link.linked_id, removedBy: userId, removedAt: new Date().toISOString() }, element?.name ?? 'An element no longer in the live model');
+                            scopeRemovals.record(removal, element?.name ?? 'An element no longer in the live model');
                           } catch (e) {
                             reportError('Could not remove this from the scope.', e);
                           }

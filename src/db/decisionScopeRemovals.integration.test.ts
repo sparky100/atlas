@@ -1,6 +1,6 @@
 /**
- * Integration tests for `atlas.remove_decision_concern` and
- * `decision_scope_removals`
+ * Integration tests for `decision_scope_removals` and the
+ * `decision_links` delete policy
  * (`supabase/migrations/20261214180000_decision_scope_removals.sql`) against a
  * real local Supabase: the round trip (the link goes, the record stays), who
  * may do it (contributor yes, viewer no), that a signed-in user from a
@@ -71,7 +71,7 @@ describe('remove_decision_concern against a real local Supabase', () => {
 
   it('takes one element out of the scope and records who and when', async () => {
     const { decisionId, keep, leave } = await seed();
-    await removeDecisionConcern(alice.client, decisionId, leave);
+    await removeDecisionConcern(alice.client, decisionId, leave, alice.id);
     const links = await listDecisionLinksForDecision(alice.client, decisionId);
     expect(links.map((l) => l.linked_id)).toEqual([keep]);
     const removals = await listScopeRemovalsForDecision(alice.client, decisionId);
@@ -85,9 +85,9 @@ describe('remove_decision_concern against a real local Supabase', () => {
     await alice.client.from('members').insert({ org_id: orgId, user_id: bob.id, role: 'contributor', invited_by: alice.id });
     const carol = await createSignedInUser('scope-carol');
     await alice.client.from('members').insert({ org_id: orgId, user_id: carol.id, role: 'viewer', invited_by: alice.id });
-    await expect(removeDecisionConcern(carol.client, decisionId, leave)).rejects.toThrow();
+    await expect(removeDecisionConcern(carol.client, decisionId, leave, carol.id)).rejects.toThrow();
     expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(2);
-    await removeDecisionConcern(bob.client, decisionId, leave);
+    await removeDecisionConcern(bob.client, decisionId, leave, bob.id);
     expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(1);
     // A viewer can still read what was recorded.
     expect(await listScopeRemovalsForDecision(carol.client, decisionId)).toHaveLength(1);
@@ -97,33 +97,42 @@ describe('remove_decision_concern against a real local Supabase', () => {
 
   it('a signed-in user from a different organisation can neither remove nor read', async () => {
     const { decisionId, leave } = await seed();
-    await expect(removeDecisionConcern(outsider.client, decisionId, leave)).rejects.toThrow();
+    await expect(removeDecisionConcern(outsider.client, decisionId, leave, outsider.id)).rejects.toThrow();
     expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(2);
-    await removeDecisionConcern(alice.client, decisionId, leave);
+    await removeDecisionConcern(alice.client, decisionId, leave, alice.id);
     expect(await listScopeRemovalsForDecision(outsider.client, decisionId)).toEqual([]);
   });
 
   it('refuses once the decision is no longer proposed, and for an element that is not in the scope', async () => {
     const { decisionId, leave } = await seed();
-    await expect(removeDecisionConcern(alice.client, decisionId, randomUUID())).rejects.toThrow(/not in the decision/);
+    await expect(removeDecisionConcern(alice.client, decisionId, randomUUID(), alice.id)).rejects.toThrow();
     await cancelDecision(alice.client, decisionId, 'No longer needed');
-    await expect(removeDecisionConcern(alice.client, decisionId, leave)).rejects.toThrow(/only a proposed decision/);
+    await expect(removeDecisionConcern(alice.client, decisionId, leave, alice.id)).rejects.toThrow();
     expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(2);
   });
 
-  it('never lets a client write, edit or delete the record directly', async () => {
+  it('refuses a plain delete of a link with no record, and a record for someone else', async () => {
     const { decisionId, leave } = await seed();
-    await removeDecisionConcern(alice.client, decisionId, leave);
+    const direct = await alice.client.from('decision_links').delete().eq('decision_id', decisionId).eq('linked_id', leave).select();
+    expect(direct.data ?? []).toEqual([]);
+    expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(2);
+    const forged = await alice.client.from('decision_scope_removals').insert({ decision_id: decisionId, element_id: leave, removed_by: randomUUID() });
+    expect(forged.error).not.toBeNull();
+    const anon = createSupabaseClient(env);
+    const anonDelete = await anon.from('decision_links').delete().eq('decision_id', decisionId).select();
+    expect(anonDelete.data ?? []).toEqual([]);
+    expect(await listDecisionLinksForDecision(alice.client, decisionId)).toHaveLength(2);
+  });
+
+  it('never lets a client edit or delete the record', async () => {
+    const { decisionId, leave } = await seed();
+    await removeDecisionConcern(alice.client, decisionId, leave, alice.id);
     const insert = await alice.client.from('decision_scope_removals').insert({ decision_id: decisionId, element_id: randomUUID(), removed_by: alice.id });
-    expect(insert.error).not.toBeNull();
+    expect(insert.error).not.toBeNull(); // not an element of the decision's scope
     const update = await alice.client.from('decision_scope_removals').update({ removed_by: randomUUID() }).eq('decision_id', decisionId).select();
     expect(update.data ?? []).toEqual([]);
     const del = await alice.client.from('decision_scope_removals').delete().eq('decision_id', decisionId).select();
     expect(del.data ?? []).toEqual([]);
     expect(await listScopeRemovalsForDecision(alice.client, decisionId)).toHaveLength(1);
-    // And the function cannot be called without signing in.
-    const anon = createSupabaseClient(env);
-    const { error } = await anon.schema('atlas').rpc('remove_decision_concern', { p_decision_id: decisionId, p_element_id: leave });
-    expect(error).not.toBeNull();
   });
 });

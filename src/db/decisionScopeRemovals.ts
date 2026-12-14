@@ -10,16 +10,23 @@ export function scopeRemovalFromRow(row: DecisionScopeRemovalRow): DecisionScope
 }
 
 /**
- * Takes one element out of a proposed decision's scope: `atlas.remove_decision_concern`
- * (`20261214180000_decision_scope_removals.sql`). Deletes the decision's own link and
- * records who and when in one step. The project's scope is never touched. The function
- * checks the caller's role and the decision's status itself.
+ * Takes one element out of a proposed decision's scope
+ * (`20261214180000_decision_scope_removals.sql`): records who and when, then deletes the
+ * decision's own link. Both steps are gated by row level security (owner, architect or
+ * contributor, decision still proposed, an `element` link), and the delete policy refuses
+ * unless the record exists, so a link cannot leave without its record. The project's scope
+ * is never touched. Returns the record.
  */
-export async function removeDecisionConcern(supabase: Client, decisionId: UUID, elementId: UUID): Promise<void> {
+export async function removeDecisionConcern(supabase: Client, decisionId: UUID, elementId: UUID, removedBy: UUID): Promise<DecisionScopeRemoval> {
   assertRealId('removeDecisionConcern', 'decision_id', decisionId);
   assertRealId('removeDecisionConcern', 'element_id', elementId);
-  const { error } = await supabase.schema('atlas').rpc('remove_decision_concern', { p_decision_id: decisionId, p_element_id: elementId });
-  if (error) throw new Error(`removeDecisionConcern: ${error.message}`);
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- untyped client; see branches.ts's module comment.
+  const { data: recorded, error: recordError } = await supabase.from('decision_scope_removals').insert({ decision_id: decisionId, element_id: elementId, removed_by: removedBy }).select('*').single();
+  if (recordError) throw new Error(`removeDecisionConcern: ${recordError.message}`);
+  const { data: deleted, error: deleteError } = await supabase.from('decision_links').delete().eq('decision_id', decisionId).eq('linked_type', 'element').eq('linked_id', elementId).select('linked_id');
+  if (deleteError) throw new Error(`removeDecisionConcern: ${deleteError.message}`);
+  if ((deleted as unknown[]).length === 0) throw new Error('removeDecisionConcern: that element is not in the decision\'s scope');
+  return scopeRemovalFromRow(recorded as DecisionScopeRemovalRow);
 }
 
 export async function listScopeRemovalsForDecision(supabase: Client, decisionId: UUID): Promise<DecisionScopeRemoval[]> {
