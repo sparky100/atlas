@@ -34,6 +34,8 @@ import { chooseNote } from './chooseNote';
 import { askToChooseComment, decisionNextStep } from './decisionNextStep';
 import { DecisionNextStepCard } from './DecisionNextStepCard';
 import { concernsSummary, decisionSectionDefault, decisionStage, nextStepSection, optionsSummary, type DecisionSectionId } from './decisionSections';
+import { useDecisionScopeRemovals } from './useDecisionScopeRemovals';
+import { removeDecisionConcern } from '../../db/decisionScopeRemovals';
 import { useDecisionSectionsState } from './useDecisionSectionsState';
 import { createComment } from '../../db/comments';
 import { canAddDecisionConcern, canCancelDecision, canChooseDecisionOption, canCreateChangeBranch, canEditDecision, canRateDecisionOption } from '../orgs/useMembership';
@@ -123,6 +125,7 @@ export interface DecisionViewProps {
   /** `useDecision.ts`'s own patches — see that file's doc comments. Passed straight through to `useDecisionOptions` so Add-an-option/Choose never trigger this page's own full `reload()`/loading flash any more. */
   applyCreatedOption: (option: DecisionOptionRow) => void;
   applyNewConcern: (link: DecisionLinkRow, element: ElementsHeadRow) => void;
+  applyRemovedConcern: (elementId: UUID) => void;
   applyDecisionUpdate: (decision: DecisionRow) => void;
   refreshOptionsAndArguments: () => Promise<void>;
 }
@@ -142,11 +145,12 @@ export interface DecisionViewProps {
  * this here" (an element's own linked decisions) are also PR6, but live on
  * `DecisionsView.tsx`/`ElementDecisionsSection.tsx` respectively, not here.
  */
-export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, role, assistantEnabled, agentsEnabled, keySet, webSearchEnabled, shareCost, state, applyCreatedOption, applyNewConcern, applyDecisionUpdate, refreshOptionsAndArguments }: DecisionViewProps) {
+export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, role, assistantEnabled, agentsEnabled, keySet, webSearchEnabled, shareCost, state, applyCreatedOption, applyNewConcern, applyRemovedConcern, applyDecisionUpdate, refreshOptionsAndArguments }: DecisionViewProps) {
   const { userId } = useAuth();
   const compact = useCompactDecisionLayout();
   const { branch: main } = useMainBranch(modelId);
   const { members } = useMembers(orgId);
+  const scopeRemovals = useDecisionScopeRemovals(decisionId, main?.head_commit_id ?? null);
   const optionsState = useDecisionOptions(applyCreatedOption, applyDecisionUpdate, refreshOptionsAndArguments);
   // Options kept from the Designer's suggestions are saved here as the page opens (journey proposal step 2).
   const pendingOptions = usePendingOptions({ orgId, decisionId, userId, canAdd: state.status === 'ready' && state.decision.status === 'proposed' && canCreateChangeBranch(role), applyCreatedOption });
@@ -782,10 +786,41 @@ export function DecisionView({ modelId, decisionId, orgId, orgSlug, modelSlug, r
                       A linked element that no longer resolves on main.
                     </Text>
                   )}
+                  {canAddDecisionConcern(role, decision) && userId !== null && (
+                    <Button
+                      variant="ghost"
+                      aria-label={`Remove ${element?.name ?? 'this item'} from this decision`}
+                      onClick={() => {
+                        void (async () => {
+                          try {
+                            await removeDecisionConcern(supabase, decision.id, link.linked_id);
+                            applyRemovedConcern(link.linked_id);
+                            scopeRemovals.record({ decisionId: decision.id, elementId: link.linked_id, removedBy: userId, removedAt: new Date().toISOString() }, element?.name ?? 'An element no longer in the live model');
+                          } catch (e) {
+                            reportError('Could not remove this from the scope.', e);
+                          }
+                        })();
+                      }}
+                    >
+                      Remove from this decision
+                    </Button>
+                  )}
                 </li>
               );
             })}
           </ul>
+        )}
+        {scopeRemovals.removals.length > 0 && (
+          <div data-testid="decision-scope-removed">
+            <Text as="p" size="sm" tone="muted">Left out of this decision (the project keeps them):</Text>
+            <ul className={styles.linkList}>
+              {scopeRemovals.removals.filter((r) => !elementLinks.some((l) => l.linked_id === r.elementId)).map((r) => (
+                <li key={`${r.elementId}-${r.removedAt}`} className={styles.linkRow}>
+                  <Text as="span" size="sm" tone="muted">{scopeRemovals.nameOf(r.elementId)}, removed by {memberName(r.removedBy)} on {new Date(r.removedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</Text>
+                </li>
+              ))}
+            </ul>
+          </div>
         )}
         {canAddDecisionConcern(role, decision) && userId !== null && main?.head_commit_id && (
           <DecisionLinkPicker

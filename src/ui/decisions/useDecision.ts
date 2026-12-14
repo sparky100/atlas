@@ -69,6 +69,12 @@ export function applyNewConcern(state: DecisionPageState, link: DecisionLinkRow,
   return { ...state, links: [...state.links, link], linkedElementsById };
 }
 
+/** A concern taken out of the scope on the decision page: its link is dropped directly, no fetch. The element stays in the map so the "Removed from this decision" list can still name it. */
+export function applyRemovedConcern(state: DecisionPageState, elementId: UUID): DecisionPageState {
+  if (state.status !== 'ready') return state;
+  return { ...state, links: state.links.filter((l) => !(l.linked_type === 'element' && l.linked_id === elementId)) };
+}
+
 /**
  * F6.2 (fast rating saves): `decision_option_ratings` is deliberately
  * *not* fetched here — `useDecisionRatings.ts` owns that data as its own
@@ -112,6 +118,8 @@ export interface UseDecisionResult {
   applyNewOption: (link: DecisionLinkRow, branch: BranchRow) => void;
   /** A newly added concern's link and element — see `applyNewConcern`'s own doc comment. */
   applyNewConcern: (link: DecisionLinkRow, element: ElementsHeadRow) => void;
+  /** A concern taken out of the scope — see `applyRemovedConcern`'s own doc comment. */
+  applyRemovedConcern: (elementId: UUID) => void;
   /**
    * Re-reads the links, branch-linked options, candidates and arguments
    * after a write whose side effects the client cannot know exactly. It is
@@ -182,6 +190,10 @@ export function useDecision(modelId: UUID, decisionId: UUID): UseDecisionResult 
     setState((prev) => applyNewConcern(prev, link, element));
   }, []);
 
+  const applyRemovedConcernCallback = useCallback((elementId: UUID) => {
+    setState((prev) => applyRemovedConcern(prev, elementId));
+  }, []);
+
   const refreshOptionsAndArguments = useCallback(async () => {
     if (state.status !== 'ready') return;
     const [links, args, options] = await Promise.all([
@@ -196,5 +208,5 @@ export function useDecision(modelId: UUID, decisionId: UUID): UseDecisionResult 
     setState((prev) => (prev.status === 'ready' ? { ...prev, links, linkedBranchesById: new Map(branches.map((b) => [b.id, b])), options, args } : prev));
   }, [state, decisionId]);
 
-  return { state, reload, applyDecisionUpdate: applyDecisionUpdateCallback, applyCreatedOption: applyCreatedOptionCallback, applyNewOption: applyNewOptionCallback, applyNewConcern: applyNewConcernCallback, refreshOptionsAndArguments };
+  return { state, reload, applyDecisionUpdate: applyDecisionUpdateCallback, applyCreatedOption: applyCreatedOptionCallback, applyNewOption: applyNewOptionCallback, applyNewConcern: applyNewConcernCallback, applyRemovedConcern: applyRemovedConcernCallback, refreshOptionsAndArguments };
 }
