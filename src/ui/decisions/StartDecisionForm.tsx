@@ -12,6 +12,7 @@ import { useProblemCapabilities } from '../start/useProblemCapabilities';
 import { WorkKindHint } from '../start/WorkKindHint';
 import { DecisionDraftBanner } from './DecisionDraftBanner';
 import { DecisionLinkPicker } from './DecisionLinkPicker';
+import { toggleScopeItem } from './decisionScopePick';
 import { DesignerSuggestions, type SuggestionSelection } from './DesignerSuggestions';
 import { OutcomeField } from './OutcomeField';
 import { AddYourOwnOption } from './AddYourOwnOption';
@@ -213,14 +214,31 @@ export function StartDecisionForm({ orgId, modelId, userId, orgSlug, modelSlug, 
         />
       ) : (
         <div data-testid="decision-inherits-project-scope">
-          <Text as="p" size="sm" tone="muted">
-            About this project&#39;s scope:{' '}
-            {prefill.links.length === 0 ? (
-              <>nothing recorded yet. Add it {scopeEditor}.</>
-            ) : (
-              <>{prefill.links.map((l) => l.name).join(' · ')}. Change the scope {scopeEditor}.</>
-            )}
-          </Text>
+          {prefill.links.length === 0 ? (
+            <Text as="p" size="sm" tone="muted">About this project&#39;s scope: nothing recorded yet. Add it {scopeEditor}.</Text>
+          ) : (
+            <fieldset className={styles.scopePick}>
+              <legend>What is this decision about?</legend>
+              <Text as="p" size="sm" tone="muted">Taken from the project&#39;s scope. Untick anything this decision is not about.</Text>
+              {prefill.links.map((l) => (
+                <label key={l.elementId} className={styles.scopePickRow}>
+                  <input
+                    type="checkbox"
+                    checked={links.some((x) => x.elementId === l.elementId)}
+                    onChange={(e) => {
+                      setLinks((prev) => toggleScopeItem(prefill.links, prev, l.elementId, e.target.checked));
+                    }}
+                  />
+                  {l.name}
+                </label>
+              ))}
+              <div data-testid="decision-scope-count"><Text as="p" size="sm" tone="muted">
+                {links.length === 0
+                  ? <>Nothing is ticked, so this decision is about nothing yet. Tick one above, or add it {scopeEditor}.</>
+                  : <>{links.length} of {prefill.links.length} project scope {prefill.links.length === 1 ? 'item' : 'items'}. The project&#39;s own scope is not changed; change it {scopeEditor}.</>}
+              </Text></div>
+            </fieldset>
+          )}
         </div>
       )}
       {/* Inside a project the choice between a project and a decision has already been made. */}
