@@ -31,6 +31,13 @@ function owns(actorId: string, systemId: string): RelationshipsHeadRow {
 }
 
 describe('groupRoadmapLifecycleBars', () => {
+  it('keeps a system with no dates when a change configures it, with a plain caption and no bar dates', () => {
+    const groups = groupRoadmapLifecycleBars([system('sys-1', 'Asset System')], [], [], new Map(), href, new Set(['sys-1']));
+    const kept = groups[0]?.bars[0];
+    expect(kept?.name).toBe('Asset System');
+    expect(roadmapBarCaption(kept ?? { introduced: undefined, plannedEnd: undefined, supportEndsAt: undefined })).toBe('No dates recorded for the system');
+  });
+
   it('drops a system with none of the three lifecycle dates recorded', () => {
     const groups = groupRoadmapLifecycleBars([system('sys-1', 'No Dates')], [], [], new Map(), href);
     expect(groups).toEqual([]);

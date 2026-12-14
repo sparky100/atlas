@@ -50,6 +50,10 @@ export function RoadmapLegend({ showProjects }: { showProjects: boolean }) {
           Retired by a change
         </li>
         <li className={styles.item}>
+          <span className={styles.configured} aria-hidden="true" />
+          Configured by a change (settings or links, not replaced)
+        </li>
+        <li className={styles.item}>
           <span className={styles.replace} aria-hidden="true">
             ⇄
           </span>
