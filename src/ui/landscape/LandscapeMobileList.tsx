@@ -13,7 +13,7 @@ import { ElementTypeGlyph } from '../components/ElementTypeGlyph/ElementTypeGlyp
 import { Text } from '../components/Text/Text';
 import { attributesRecord } from '../elements/attributesRecord';
 import { lifecycleToneFor } from '../elements/lifecycleTone';
-import { flagTotal, type AreaFlags } from './landscapeAreaFlags';
+import { flagTotal, weakFitSummary, type AreaFlags, type WeakFitLink } from './landscapeAreaFlags';
 import type { LandscapeGroupMember, LandscapeGroups } from './landscapeGroups';
 import { supportsRoleLabel } from './supportsRoleLabel';
 import styles from './LandscapeMobileList.module.css';
@@ -39,6 +39,8 @@ export interface LandscapeMobileListProps {
   revealElement?: { elementId: UUID } | null | undefined;
   /** What is wrong in each area (`landscapeAreaFlags.ts`), by area key. When given, a card says so in words and flagged areas come first; an area absent from the map is plain. */
   flagsByKey?: ReadonlyMap<string, AreaFlags> | undefined;
+  /** The weak-fit links behind each area's "N weak fit" tag (`weakFitInArea`), by area key then system id, so each flagged row says so and the count and the rows agree. */
+  weakFitByKey?: ReadonlyMap<string, ReadonlyMap<UUID, readonly WeakFitLink[]>> | undefined;
 }
 
 
@@ -56,7 +58,7 @@ const ACTORS_GROUP_KEY = '$actors';
  * for the identical UI problem (a long list of named collections, each
  * with its own members, on a narrow screen).
  */
-export function LandscapeMobileList({ groups, elementHref, contextHref, threadCounts, onCommentMarkerClick, revealElement = null, flagsByKey }: LandscapeMobileListProps) {
+export function LandscapeMobileList({ groups, elementHref, contextHref, threadCounts, onCommentMarkerClick, revealElement = null, flagsByKey, weakFitByKey }: LandscapeMobileListProps) {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
   const [highlightedId, setHighlightedId] = useState<UUID | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -131,6 +133,7 @@ export function LandscapeMobileList({ groups, elementHref, contextHref, threadCo
                   highlighted={highlightedId === member.system.element_id}
                   elementHref={elementHref}
                   contextHref={contextHref}
+                  weakFit={weakFitByKey?.get(group.key)?.get(member.system.element_id)}
                   marker={commentMarkerFor(member.system.element_id, threadCounts)}
                   onCommentMarkerClick={onCommentMarkerClick}
                 />
@@ -237,6 +240,7 @@ function SystemRow({
   elementHref,
   contextHref,
   marker,
+  weakFit,
   onCommentMarkerClick,
   highlighted,
 }: {
@@ -244,6 +248,7 @@ function SystemRow({
   elementHref: (id: UUID) => string;
   contextHref: (id: UUID) => string;
   marker: CommentMarkerState | undefined;
+  weakFit: readonly WeakFitLink[] | undefined;
   onCommentMarkerClick: ((elementId: UUID) => void) | undefined;
   highlighted: boolean;
 }) {
@@ -281,7 +286,13 @@ function SystemRow({
             which have no single `supports` edge to name a role from. */}
         {role !== undefined && <Chip tone={role === 'primary' ? 'info' : 'neutral'}>{supportsRoleLabel(role)}</Chip>}
         {extraLaneCount !== undefined && <Chip tone="neutral">+{extraLaneCount}</Chip>}
+        {weakFit !== undefined && weakFit.length > 0 && <Chip tone="warn">{weakFitSummary(weakFit).label}</Chip>}
       </Link>
+      {weakFit !== undefined && weakFit.length > 0 && (
+        <Text as="p" size="sm" tone="muted" className={styles.weakFitLine} data-testid="weak-fit-detail">
+          {weakFitSummary(weakFit).detail}
+        </Text>
+      )}
       <div className={styles.rowSecondary}>
         <Text as="span" size="sm" tone="muted">
           uses {usesCount} · used by {usedByCount}

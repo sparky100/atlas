@@ -160,11 +160,23 @@ export function LandscapeInspectorContent({
                   {supports.map((s) => (
                     <li key={s.capabilityId}>
                       <Link to={elementHref(s.capabilityId)}>{s.capabilityName}</Link>
+                      {s.leafName !== null && (
+                        <Text as="span" size="sm" tone="muted">
+                          {' '}
+                          · {s.leafName}
+                        </Text>
+                      )}
                       {s.role && (
                         <Text as="span" size="sm" tone="muted">
                           {' '}
                           ({s.role})
                         </Text>
+                      )}
+                      {(s.fit === 'poor' || s.fit === 'adequate') && (
+                        <>
+                          {' '}
+                          <Chip tone="warn">{s.fit === 'poor' ? 'Poor fit' : 'Adequate fit'}</Chip>
+                        </>
                       )}
                     </li>
                   ))}

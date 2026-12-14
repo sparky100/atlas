@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementsHeadRow, RelationshipsHeadRow } from '../../contracts/rows';
-import { areaFlags, sumFlags } from './landscapeAreaFlags';
+import { areaFlags, sumFlags, weakFitBySystem, weakFitInArea, weakFitSummary } from './landscapeAreaFlags';
 import type { LandscapeGroup } from './landscapeGroups';
 
 const now = new Date('2026-12-13T00:00:00Z');
@@ -30,5 +30,32 @@ describe('areaFlags', () => {
 
   it('sums areas and counts the ones with something flagged', () => {
     expect(sumFlags([{ retired: 1, retiring: 0, weakFit: 1 }, { retired: 0, retiring: 0, weakFit: 0 }, { retired: 0, retiring: 2, weakFit: 0 }])).toEqual({ retired: 1, retiring: 2, weakFit: 1, areas: 2 });
+  });
+});
+
+describe('weak fit by system', () => {
+  const cap = (id: string, name: string) => ({ element_id: id, name }) as unknown as ElementsHeadRow;
+  const l1 = new Map([['leaf', cap('lane', 'Records')]]);
+  const names = new Map([['leaf', cap('leaf', 'Retention')]]);
+
+  it('lists, for every counted system, the links behind the area count — the same systems, never more or fewer', () => {
+    const g = group('lane', [system('a'), system('b'), system('c')]);
+    const edges = [supports('a', 'leaf', 'adequate'), supports('a', 'leaf', 'poor'), supports('b', 'leaf', 'good'), supports('c', 'elsewhere', 'poor')];
+    const byAdd = weakFitInArea(g, edges, l1, names);
+    expect([...byAdd.keys()]).toEqual(['a']);
+    expect(byAdd.size).toBe(areaFlags(g, edges, l1, new Set(), now).weakFit);
+    expect(byAdd.get('a')?.map((link) => link.fit)).toEqual(['poor', 'adequate']);
+    expect(byAdd.get('a')?.[0]?.capabilityName).toBe('Retention');
+  });
+
+  it('says the worse rating and names each capability once', () => {
+    const links = weakFitInArea(group('lane', [system('a')]), [supports('a', 'leaf', 'adequate')], l1, names).get('a') ?? [];
+    expect(weakFitSummary(links)).toEqual({ label: 'Adequate fit', detail: 'Adequate fit for Retention' });
+  });
+
+  it('wide screens: every weak link of a system, whatever the area', () => {
+    const all = weakFitBySystem([supports('a', 'leaf', 'poor'), supports('a', 'other', 'adequate'), supports('b', 'leaf')], names, l1);
+    expect([...all.keys()]).toEqual(['a']);
+    expect(all.get('a')).toHaveLength(2);
   });
 });

@@ -5,7 +5,8 @@
  * `react-refresh/only-export-components`, same "pure logic, separate file"
  * shape `landscapeFilter.ts` already gives `LandscapeFilterBar.tsx`.
  */
-import type { UUID } from '../../contracts/delta';
+import type { FitForPurpose, UUID } from '../../contracts/delta';
+import { fitForPurposeOf } from '../../engine/elementRead/fitAndExposure';
 import type { ElementsHeadRow, RelationshipsHeadRow } from '../../contracts/rows';
 import { attributesRecord } from '../elements/attributesRecord';
 import { INBOUND_VERB, OUTBOUND_VERB } from '../elements/relationshipVerbs';
@@ -25,6 +26,10 @@ export interface LandscapeInspectorSupport {
   capabilityName: string;
   capabilityId: UUID;
   role: string | null;
+  /** The fit rated on this link, when one is rated. */
+  fit: FitForPurpose | null;
+  /** The exact capability the link goes to, when it is a level 2 or deeper capability under `capabilityName`. */
+  leafName: string | null;
 }
 
 /** `neighbours` for `LandscapeInspectorContent`, computed from the raw `uses`/`flows_to` edges `useLandscape` already loads — the same one-hop shape `LandscapePage.tsx`'s own `focusNeighbourCount` already counts, extended here to the full name/verb/direction list the Inspector's Connections section needs. */
@@ -60,6 +65,7 @@ export function landscapeInspectorSupports(
   focusedElementId: UUID,
   supportsEdges: readonly RelationshipsHeadRow[],
   l1AncestorByCapabilityId: ReadonlyMap<UUID, ElementsHeadRow>,
+  capabilitiesById: ReadonlyMap<UUID, ElementsHeadRow> = new Map(),
 ): LandscapeInspectorSupport[] {
   const result: LandscapeInspectorSupport[] = [];
   for (const edge of supportsEdges) {
@@ -67,7 +73,8 @@ export function landscapeInspectorSupports(
     const l1 = l1AncestorByCapabilityId.get(edge.to_element_id);
     if (!l1) continue;
     const role = attributesRecord(edge.attributes).role;
-    result.push({ capabilityId: l1.element_id, capabilityName: l1.name, role: typeof role === 'string' ? role : null });
+    const leaf = capabilitiesById.get(edge.to_element_id);
+    result.push({ capabilityId: l1.element_id, capabilityName: l1.name, role: typeof role === 'string' ? role : null, fit: fitForPurposeOf(edge), leafName: leaf !== undefined && leaf.element_id !== l1.element_id ? leaf.name : null });
   }
   return result;
 }
