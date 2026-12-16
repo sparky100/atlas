@@ -54,12 +54,7 @@ export function ReviewQueueView({ modelId, orgId, orgSlug, modelSlug }: ReviewQu
   return (
     <div>
       {state.rows.length === 0 ? (
-        <div>
-          <EmptyState>Nothing is waiting for review. A change reaches this queue once its author submits it for review.</EmptyState>
-          <LinkButton to={`/o/${orgSlug}/m/${modelSlug}/changes`} variant="secondary">
-            Changes →
-          </LinkButton>
-        </div>
+        <EmptyState>Nothing is waiting for review. A change reaches this queue once its author submits it for review.</EmptyState>
       ) : (
         <ul className={styles.list}>
           {state.rows.map((row) => (

@@ -438,7 +438,7 @@ export async function openStartForm(page: Page, title?: string): Promise<void> {
   const named: string | RegExp | undefined =
     title ?? (/\/decisions\/?$/.test(path) ? 'Start a decision' : /\/projects\/?$/.test(path) ? /^(Start a project|Propose a project)$/ : /\/changes\/?$/.test(path) ? 'New change' : undefined);
   const button = page.getByRole('button', { name: named ?? /^(Start a project|Propose a project|Start a decision|New change)$/, exact: typeof named === 'string' });
-  const open = named ? page.getByRole('heading', { name: named, exact: typeof named === 'string' }) : page.getByLabel(/^(What is the problem or need\?|Decision title|Project title|What's this change\?)/);
+  const open = named ? page.getByRole('heading', { name: named, exact: typeof named === 'string' }) : page.getByLabel(/^(What is the problem or need\?|Decision title|Project title|Title$)/);
   await button.or(open).first().waitFor();
   if ((await button.count()) > 0) await button.first().click();
 }

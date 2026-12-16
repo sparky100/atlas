@@ -434,10 +434,6 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
       {/* Only appears when the model has moved on (or an edit needs a decision). */}
       {branch.status === 'draft' && openRequest === null && <BranchRebasePanel modelId={modelId} branch={branch} userId={userId} canEdit={canEdit} onRebased={reload} />}
 
-      {summaryState.status === 'ready' && hasEdits && !['merged', 'cancelled', 'rejected', 'archived'].includes(branch.status) && (
-        <ChangeImpactPreview modelId={modelId} branch={branch} affectedCapabilities={summaryState.summary.affectedCapabilities} base={`/o/${orgSlug}/m/${modelSlug}`} />
-      )}
-
       <div className={impactHasContent ? styles.layout : styles.layoutSingle}>
         {/* Change information */}
         <div className={styles.column}>
@@ -651,6 +647,9 @@ export function ChangeView({ orgId, modelId, branchId, orgSlug, modelSlug, role,
                     )),
                   )}
                 </ul>
+              )}
+              {!['merged', 'cancelled', 'rejected', 'archived'].includes(branch.status) && (
+                <ChangeImpactPreview modelId={modelId} branch={branch} affectedCapabilities={summaryState.summary.affectedCapabilities} base={`/o/${orgSlug}/m/${modelSlug}`} />
               )}
             </Panel>
           )}

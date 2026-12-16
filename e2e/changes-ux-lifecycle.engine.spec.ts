@@ -53,7 +53,7 @@ test('propose a change from an element page as a contributor, edit, submit; appr
 
   const changeName = `retire-ledger-vendor-${randomUUID().slice(0, 8)}`;
   await openStartForm(contributorPage);
-  await contributorPage.getByLabel("What's this change?").fill(changeName);
+  await contributorPage.getByLabel('Title', { exact: true }).fill(changeName);
   await contributorPage.getByRole('button', { name: 'Create & continue' }).click();
 
   // 2. Landed back on the same element, now selected into the new change —

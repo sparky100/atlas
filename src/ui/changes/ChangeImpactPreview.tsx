@@ -2,7 +2,6 @@ import { useState } from 'react';
 import type { UUID } from '../../contracts/delta';
 import type { AffectedCapability } from '../../db/changeSummary';
 import type { BranchRow } from '../../db/types';
-import { Panel } from '../components/Panel/Panel';
 import { Text } from '../components/Text/Text';
 import { useMainBranch } from '../branches/useMainBranch';
 import { ProjectBeforeAfter } from '../projects/ProjectBeforeAfter';
@@ -53,13 +52,13 @@ export function ChangeImpactPreview({ modelId, branch, affectedCapabilities, bas
 }) {
   const [open, setOpen] = useState(false);
   return (
-    <Panel data-testid="change-impact-preview">
+    <div className={styles.preview} data-testid="change-impact-preview">
       <details open={open} onToggle={(event) => { setOpen(event.currentTarget.open); }}>
         <summary className={styles.summary}>Preview impact <Text as="span" size="sm" tone="muted">— today and this draft</Text></summary>
         <div className={styles.body}>
           <ChangeImpactPreviewBody modelId={modelId} branch={branch} affectedCapabilities={affectedCapabilities} base={base} />
         </div>
       </details>
-    </Panel>
+    </div>
   );
 }

@@ -33,6 +33,8 @@ interface DraftWithAiProps {
   onOpenChange?: (open: boolean) => void;
   /** Opens the form straight away, for a page that offers the start from its own menu instead of this button. */
   startOpen?: boolean;
+  /** Sits inside the start-change form (under its fields): its open form is a div, never a nested form. */
+  embedded?: boolean;
   /**
    * A decision option's change: the form opens from one button with the title and brief already written from the option,
    * and the review that follows adds the edits to this same change (`intoBranchId`) instead of making a new one.
@@ -49,7 +51,7 @@ interface DraftWithAiProps {
   };
 }
 
-export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, startOpen = false, prefill }: DraftWithAiProps) {
+export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, commitId = null, onOpenChange, startOpen = false, embedded = false, prefill }: DraftWithAiProps) {
   const navigate = useNavigate();
   const { createJob, status, error } = useCaptureJobs(modelId, orgId, userId, false);
   const [open, setOpenState] = useState(startOpen);
@@ -91,6 +93,21 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
     setBrief('');
   };
 
+  const generate = () => {
+    if (submitting.current || !validTitle || brief.trim() === '' || brief.length > limit || missing.length > 0) return;
+    submitting.current = true;
+    void createJob({
+      inputKind: 'change_brief',
+      inputName: title.trim(),
+      bytes: new TextEncoder().encode(context + brief.trim()),
+      documentDate: null,
+      reimportOfJobId: null,
+    }).then((job) => {
+      submitting.current = false;
+      if (job) void navigate(`${basePath}/review/capture/${job.id}${prefill ? `?into=${prefill.intoBranchId}` : ''}`);
+    });
+  };
+
   const setSlot = (key: string, name: string) => {
     if (!template) return;
     const next: BriefSlotValues = { ...values, [key]: { name } };
@@ -123,7 +140,7 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
     return (
       <section className={draftStyles.block} aria-label="Draft with AI">
         <Text as="p" size="sm">
-          Draft with AI: start from a common change and Atlas suggests the edits for you to review. Or fill in the form below yourself.
+          Draft with AI: start from a common change and Atlas suggests the edits for you to review. Or fill in the form above yourself.
         </Text>
         <div className={draftStyles.pills} role="group" aria-label="Common changes">
           {CHANGE_BRIEF_TEMPLATES.map((t) => (
@@ -139,25 +156,8 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
     );
   }
 
-  return (
-    <form
-      className={draftStyles.form}
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (submitting.current || !validTitle || brief.trim() === '' || brief.length > limit || missing.length > 0) return;
-        submitting.current = true;
-        void createJob({
-          inputKind: 'change_brief',
-          inputName: title.trim(),
-          bytes: new TextEncoder().encode(context + brief.trim()),
-          documentDate: null,
-          reimportOfJobId: null,
-        }).then((job) => {
-          submitting.current = false;
-          if (job) void navigate(`${basePath}/review/capture/${job.id}${prefill ? `?into=${prefill.intoBranchId}` : ''}`);
-        });
-      }}
-    >
+  const body = (
+    <>
       {(prefill?.heading ?? elementName) && (
         <Text as="p" size="sm">
           <strong>Changing:</strong> {prefill?.heading ?? elementName}
@@ -246,6 +246,33 @@ export function DraftWithAi({ modelId, orgId, userId, basePath, elementName, com
           Still to fill in: {missing.join(', ')}.
         </Text>
       )}
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className={[draftStyles.form, draftStyles.embedded].join(' ')}>
+        {body}
+        <div className={styles.formRow}>
+          <Button type="button" variant="primary" disabled={busy || !validTitle || brief.trim() === '' || missing.length > 0} onClick={generate}>
+            {busy ? 'Starting draft…' : 'Generate draft'}
+          </Button>
+          <Button variant="ghost" disabled={busy} onClick={close}>Cancel</Button>
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className={draftStyles.form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        generate();
+      }}
+    >
+      {body}
       <div className={styles.formRow}>
         <Button type="submit" variant="primary" disabled={busy || !validTitle || brief.trim() === '' || missing.length > 0}>
           {busy ? 'Starting draft…' : 'Generate draft'}
