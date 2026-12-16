@@ -65,8 +65,8 @@ test('disposition: Migrate raises a finding, a project retires the system, the f
   // 4. A record change inside the project retires the system.
   await clickNavItem(page, 'Changes');
   await openStartForm(page);
-  const newChange = page.locator('form').filter({ has: page.getByLabel("What's this change?") });
-  await newChange.getByLabel("What's this change?").fill('retire-legacy-payroll');
+  const newChange = page.locator('form').filter({ has: page.getByLabel('Title', { exact: true }) });
+  await newChange.getByLabel('Title', { exact: true }).fill('retire-legacy-payroll');
   await newChange.locator('select').selectOption('record');
   await newChange.locator('input[type="date"]').fill(isoDateDaysFromNow(120));
   await newChange.getByRole('button', { name: 'Create change' }).click();

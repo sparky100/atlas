@@ -133,36 +133,47 @@ export function ChangesView({ modelId, orgId, userId, orgSlug, modelSlug, canCre
     <div className={layoutStyles.page}>
       {canCreate && (
         <StartPanel title="New change">
-          {mainHeadCommitId !== null && !aiOpen && (
-            <GuidedChange modelId={modelId} commitId={mainHeadCommitId} busy={status === 'creating'} onStart={startGuided} />
-          )}
-          {aiEnabled && userId && (
-            <DraftWithAi
-              modelId={modelId}
-              orgId={orgId}
-              userId={userId}
-              basePath={`/o/${orgSlug}/m/${modelSlug}`}
-              commitId={mainHeadCommitId}
-              onOpenChange={setAiOpen}
-            />
-          )}
-          {!aiEnabled && (
-            <Text as="p" tone="muted" size="sm">
-              Draft with AI is off for this organisation.{' '}
-              {isOwner ? (
+          <div ref={formRef} key={formKey}>
+            <StartChangeForm
+              createChange={createChange}
+              busy={status === 'creating'}
+              error={error}
+              onCreated={createdChange}
+              prefill={changePrefill}
+              disabled={!mainHeadCommitId}
+              fieldsVisible={!aiOpen}
+              startOptions={
                 <>
-                  Switch it on under Ask Atlas in <Link to={`/o/${orgSlug}/settings`}>organisation settings</Link>.
+                  {mainHeadCommitId !== null && !aiOpen && (
+                    <GuidedChange modelId={modelId} commitId={mainHeadCommitId} busy={status === 'creating'} onStart={startGuided} />
+                  )}
+                  {aiEnabled && userId && (
+                    <DraftWithAi
+                      modelId={modelId}
+                      orgId={orgId}
+                      userId={userId}
+                      basePath={`/o/${orgSlug}/m/${modelSlug}`}
+                      commitId={mainHeadCommitId}
+                      embedded
+                      onOpenChange={setAiOpen}
+                    />
+                  )}
+                  {!aiEnabled && (
+                    <Text as="p" tone="muted" size="sm">
+                      Draft with AI is off for this organisation.{' '}
+                      {isOwner ? (
+                        <>
+                          Switch it on under Ask Atlas in <Link to={`/o/${orgSlug}/settings`}>organisation settings</Link>.
+                        </>
+                      ) : (
+                        'Ask an owner to switch it on.'
+                      )}
+                    </Text>
+                  )}
                 </>
-              ) : (
-                'Ask an owner to switch it on.'
-              )}
-            </Text>
-          )}
-          {!aiOpen && (
-            <div ref={formRef} key={formKey}>
-              <StartChangeForm createChange={createChange} busy={status === 'creating'} error={error} onCreated={createdChange} prefill={changePrefill} disabled={!mainHeadCommitId} />
-            </div>
-          )}
+              }
+            />
+          </div>
           {!mainHeadCommitId && (
             <Text as="p" tone="muted" size="sm">
               This model has nothing on main yet — there is nothing to base a change on.

@@ -178,7 +178,7 @@ test('add a system on a change branch: a contributor at main gets the propose-a-
   // the propose-a-change picker appears instead of the description sheet.
   await expect(contributorPage.getByText('You can propose this as part of a change, not add it to the live model directly.')).toBeVisible();
   await openStartForm(contributorPage);
-  await contributorPage.getByLabel("What's this change?").fill('retire-southgate');
+  await contributorPage.getByLabel('Title', { exact: true }).fill('retire-southgate');
   await contributorPage.getByRole('button', { name: 'Create & continue' }).click();
 
   // Resolving the picker reveals the description sheet, kicker'd to the

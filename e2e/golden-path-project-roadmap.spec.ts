@@ -43,8 +43,8 @@ test('roadmap grouped by project: the project\'s change lands under the project,
 
   await clickNavItem(page, 'Changes');
   await openStartForm(page);
-  const newChange = page.locator('form').filter({ has: page.getByLabel("What's this change?") });
-  await newChange.getByLabel("What's this change?").fill('sunset-legacy-crm');
+  const newChange = page.locator('form').filter({ has: page.getByLabel('Title', { exact: true }) });
+  await newChange.getByLabel('Title', { exact: true }).fill('sunset-legacy-crm');
   await newChange.locator('select').selectOption('record');
   await newChange.locator('input[type="date"]').fill(isoDateDaysFromNow(120));
   await newChange.getByRole('button', { name: 'Create change' }).click();

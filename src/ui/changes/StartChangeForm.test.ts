@@ -37,4 +37,20 @@ describe('StartChangeForm', () => {
   it('says the error it was given', () => {
     expect(render({ error: 'Could not start this change.' })).toContain('Could not start this change.');
   });
+
+  it('labels every field and puts the start options under the fields, before Create change', () => {
+    const html = render({ startOptions: createElement('button', { type: 'button' }, 'Retire a system') });
+    expect(html).toContain('>Title<');
+    expect(html).toContain('>Description<');
+    expect(html).toContain('>Why<');
+    expect(html.indexOf('>Title<')).toBeLessThan(html.indexOf('Retire a system'));
+    expect(html.indexOf('Retire a system')).toBeLessThan(html.indexOf('Create change'));
+  });
+
+  it('keeps start options mounted while Draft with AI hides the fields and submit', () => {
+    const html = render({ fieldsVisible: false, startOptions: createElement('button', { type: 'button' }, 'Generate draft') });
+    expect(html).toContain('Generate draft');
+    expect(html).not.toContain('>Title<');
+    expect(html).not.toContain('Create change');
+  });
 });

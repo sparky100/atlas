@@ -88,7 +88,7 @@ test('propose a change from an element page, leave and re-enter it, submit; revi
 
   const changeName = 'retire-ledger-vendor';
   await openStartForm(proposerPage);
-  await proposerPage.getByLabel("What's this change?").fill(changeName);
+  await proposerPage.getByLabel('Title', { exact: true }).fill(changeName);
   await proposerPage.getByRole('button', { name: 'Create & continue' }).click();
   await expect(proposerPage.getByText(`Editing in change: ${changeName}`)).toBeVisible();
 

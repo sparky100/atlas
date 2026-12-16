@@ -48,7 +48,7 @@ test('a retire-and-replace change, once merged, appears as an arrow on the roadm
   await goToModelHome(page);
   await clickNavItem(page, 'Changes');
   await openStartForm(page);
-  await page.getByLabel("What's this change?").fill('sunset-legacy-crm');
+  await page.getByLabel('Title', { exact: true }).fill('sunset-legacy-crm');
   await page.locator('select').selectOption('record');
   const targetDate = isoDateDaysFromNow(120);
   await page.locator('input[type="date"]').fill(targetDate);
