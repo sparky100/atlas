@@ -88,9 +88,19 @@ describe('security hardening: who can call what', () => {
   });
 
   it('trigger-only functions are not callable through the API', async () => {
-    for (const name of ['record_member_joined', 'on_organisation_created', 'guard_branch_project']) {
+    for (const name of ['record_member_joined', 'on_organisation_created', 'guard_branch_project', 'guard_decision_project']) {
       const result = await attacker.client.schema('atlas').rpc(name);
       expect(result.error).not.toBeNull();
     }
+  });
+
+  it('a signed-in user from another organisation cannot probe a project through the helper function', async () => {
+    const result = await attacker.client.schema('atlas').rpc('assert_project_accepts_members', { p_project_id: randomUUID(), p_model_id: randomUUID(), p_what: 'x' });
+    expect(result.error).not.toBeNull();
+    expect(result.error?.message ?? '').toMatch(/permission denied|not found|Could not find/i);
+    // The owner of an organisation is refused too: the helper is for the project triggers only.
+    const asOwner = await owner.client.schema('atlas').rpc('assert_project_accepts_members', { p_project_id: randomUUID(), p_model_id: randomUUID(), p_what: 'x' });
+    expect(asOwner.error).not.toBeNull();
+    expect(asOwner.error?.message ?? '').toMatch(/permission denied|not found|Could not find/i);
   });
 });
